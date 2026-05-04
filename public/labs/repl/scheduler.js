@@ -31,11 +31,81 @@
     let originTime = 0;
       const missingSampleSeen = new Set();
       let onMissingCallback = null;
+      let runtimeEpoch = 0;
+      const pendingEditorPulseTimers = new Set();
+
+      function nextRuntimeEpoch(reason) {
+        runtimeEpoch += 1;
+        for (const id of Array.from(pendingEditorPulseTimers)) {
+          try { root.clearTimeout(id); } catch (_) {}
+        }
+        pendingEditorPulseTimers.clear();
+        emitEditorPulse({ kind: 'reset', reason: reason || 'runtime', epoch: runtimeEpoch });
+        return runtimeEpoch;
+      }
 
       function emitEditorPulse(payload) {
         const bus = root.ReplEditorPulse;
         if (!bus || typeof bus.emit !== 'function') return;
         try { bus.emit(payload || {}); } catch (_) {}
+      }
+
+      function emitEditorPulseAt(payload, time) {
+        const when = Number(time);
+        const delayMs = Number.isFinite(when)
+          ? Math.max(0, (when - audioCtx.currentTime) * 1000)
+          : 0;
+        const epoch = runtimeEpoch;
+        const event = { ...(payload || {}), epoch };
+        if (delayMs > 4 && typeof root.setTimeout === 'function') {
+          const id = root.setTimeout(() => {
+            pendingEditorPulseTimers.delete(id);
+            if (epoch !== runtimeEpoch || !running) return;
+            emitEditorPulse(event);
+          }, Math.min(delayMs, 1000));
+          pendingEditorPulseTimers.add(id);
+          return;
+        }
+        if (epoch !== runtimeEpoch || !running) return;
+        emitEditorPulse(event);
+      }
+
+      function leafTokenLabel(tok) {
+        if (!tok) return '';
+        if (tok.raw) return String(tok.raw);
+        if (tok.kind === 'rest') return tok.raw ? String(tok.raw) : '.';
+        if (tok.kind === 'sustain') return tok.raw ? String(tok.raw) : '~';
+        if (tok.kind === 'note' && tok.value) return tok.value.name || String(tok.value.freq || 'note');
+        if (tok.kind === 'note-random' && tok.value && tok.value.raw) return String(tok.value.raw);
+        if (tok.kind === 'note-random') return '*';
+        if (tok.kind === 'sample') return tok.value || 'sample';
+        if (tok.kind === 'sample-selector' && tok.value) return tok.value.raw || 'sample';
+        return tok.kind || '';
+      }
+
+      function emitLeafPulse(block, time, detail) {
+        if (!block) return;
+        const count = Math.max(1, Number(detail && detail.leafCount) || Number(block._leafTotal) || 1);
+        const rawIndex = Number(detail && detail.leafIndex);
+        const index = Number.isFinite(rawIndex)
+          ? ((Math.floor(rawIndex) % count) + count) % count
+          : 0;
+        emitEditorPulseAt({
+          kind: 'leaf',
+          line: blockLine(block),
+          blockId: block.id || block.line || null,
+          voice: block.voice,
+          leafIndex: index,
+          leafCount: count,
+          leafPath: detail && Array.isArray(detail.leafPath) ? detail.leafPath.slice() : [],
+          slotIndex: detail && detail.slotIndex,
+          sourceLeafIndex: detail && Number.isFinite(Number(detail.sourceLeafIndex)) ? Number(detail.sourceLeafIndex) : null,
+          state: detail && detail.state ? detail.state : 'hit',
+          token: detail && detail.token ? detail.token : '',
+          scheduledAt: time,
+          duration: detail && detail.duration,
+          intensity: detail && detail.intensity != null ? detail.intensity : 1,
+        }, time);
       }
 
       function blockLine(block) {
@@ -221,6 +291,7 @@
         if (running) return;
         running = true;
         originTime = audioCtx.currentTime + 0.05;
+        nextRuntimeEpoch('start');
         if (program) {
             for (const block of program.blocks) {
               block._scheduledThrough = 0;
@@ -250,7 +321,8 @@
           timer = null;
         }
 
-          stopAllVoices();
+        nextRuntimeEpoch('stop');
+        stopAllVoices();
 
         if (program) {
             for (const block of program.blocks) {
@@ -268,7 +340,8 @@
           timer = null;
         }
 
-          stopAllVoices();
+        nextRuntimeEpoch('replay');
+        stopAllVoices();
 
         running = true;
         originTime = audioCtx.currentTime + 0.05;
@@ -307,6 +380,7 @@
           }
         }
 
+        nextRuntimeEpoch('update');
         program = newProgram;
         for (const block of program.blocks) {
           if (block._scheduledThrough == null) block._scheduledThrough = 0;
@@ -322,14 +396,13 @@
         }
       if (running && oldBarSec) {
         const newBarSec = barSeconds(program);
-        const elapsed = audioCtx.currentTime - originTime;
+        const now = audioCtx.currentTime;
+        const elapsed = now - originTime;
         const elapsedBars = elapsed / oldBarSec;
-        originTime = audioCtx.currentTime - elapsedBars * newBarSec;
+        originTime = now - elapsedBars * newBarSec;
           for (const block of program.blocks) {
-            block._scheduledThrough = 0;
             clearBlockRuntimeState(block);
-            block._speedSlotIdx = Math.max(0, Math.floor((audioCtx.currentTime - originTime) / (newBarSec / block.slotsPerBar)));
-            block._speedNextTime = Math.max(audioCtx.currentTime, originTime);
+            alignBlockCursorToGrid(block, now, newBarSec);
           }
       }
     }
@@ -341,6 +414,43 @@
       missingSampleSeen.add(name);
       if (onMissingCallback) onMissingCallback(name);
     }
+
+      function alignBlockCursorToGrid(block, referenceTime, barSecValue) {
+        if (!block) return;
+        const secPerBar = Number(barSecValue);
+        const slotsPerBar = Math.max(1, Number(block.slotsPerBar) || 1);
+        const slotSec = secPerBar / slotsPerBar;
+        const ref = Number.isFinite(Number(referenceTime)) ? Number(referenceTime) : audioCtx.currentTime;
+
+        if (!Number.isFinite(slotSec) || slotSec <= 0 || !Number.isFinite(originTime)) {
+          block._speedSlotIdx = Math.max(0, Math.floor(Number(block._speedSlotIdx) || 0));
+          block._speedNextTime = Math.max(ref, originTime || ref);
+          return;
+        }
+
+        // Per-block cursor recovery. This is intentionally NOT based on the
+        // densest voice in the program: every block owns its own top-level
+        // cursor, while nested groups only subdivide their own parent slot.
+        const elapsed = Math.max(0, ref - originTime);
+        let slotIdx = Math.max(0, Math.floor((elapsed + 0.000001) / slotSec));
+        let slotTime = originTime + slotIdx * slotSec;
+
+        // If the candidate slot is already behind the audio clock, skip it
+        // instead of emitting catch-up leaves at the same instant as another
+        // voice's subdivision. This prevents lower-density rows from appearing
+        // to inherit faster nested rhythms after evaluate/hot swap.
+        while (slotTime < ref - 0.002) {
+          slotIdx += 1;
+          slotTime = originTime + slotIdx * slotSec;
+        }
+
+        block._speedSlotIdx = slotIdx;
+        block._speedNextTime = slotTime;
+        block._scheduledThrough = slotIdx;
+        block._lastDispatchedSlotIdx = null;
+        block._lastDispatchedTime = null;
+        block._lastDispatchedDuration = null;
+      }
 
       function clamp(v, lo, hi) {
         const n = Number(v);
@@ -2317,10 +2427,10 @@
       function ensureSpeedCursor(block) {
         if (!Number.isFinite(block._speedSlotIdx)) block._speedSlotIdx = 0;
         if (!Number.isFinite(block._speedNextTime)) {
-          block._speedNextTime = Math.max(originTime, audioCtx.currentTime);
+          alignBlockCursorToGrid(block, audioCtx.currentTime, program ? barSeconds(program) : 0);
         }
       }
-      
+
       function countLeaves(node) {
         if (!node) return 0;
         if (node.kind === 'leaf') return 1;
@@ -2443,14 +2553,52 @@
           const tok = node.token;
           const leafIndex = ctx.leafCursor.index;
           ctx.leafCursor.index += 1;
+          const sourceLeafCursor = ctx.sourceLeafCursor || ctx.leafCursor;
+          const sourceLeafIndex = sourceLeafCursor.index;
+          if (sourceLeafCursor !== ctx.leafCursor) sourceLeafCursor.index += 1;
+          const eventIndex = ((ctx.leafBase + leafIndex) % ctx.leafTotal + ctx.leafTotal) % ctx.leafTotal;
+          const leafPath = Array.isArray(ctx.leafPath) ? ctx.leafPath.slice() : [];
+          const tokenLabel = leafTokenLabel(tok);
 
-          if (tok.kind === 'rest') return;
+          if (tok.kind === 'rest' || tok.kind === 'sustain') {
+            emitLeafPulse(ctx.block, time, {
+              leafIndex: eventIndex,
+              leafCount: ctx.leafTotal,
+              leafPath,
+              slotIndex: ctx.slotIndex,
+              sourceLeafIndex,
+              state: tok.kind === 'sustain' ? 'held' : 'rest',
+              token: tokenLabel || '~',
+              duration,
+              intensity: tok.kind === 'sustain' ? 0.12 : 0.08,
+            });
+            return;
+          }
 
-            const eventIndex = ((ctx.leafBase + leafIndex) % ctx.leafTotal + ctx.leafTotal) % ctx.leafTotal;
             const baseParams = resolveParamsForEvent(ctx.block, eventIndex, time);
             const effects = resolveEffectsForEvent(ctx.block, eventIndex, time);
             const attractorMod = attractorModForBlock(ctx.block, time);
             const params = applyAttractorToParams(ctx.block, baseParams, ctx.voice, time, duration, attractorMod);
+            ctx.block._lastSurfaceState = {
+              eventIndex,
+              speed: Number.isFinite(ctx.speed) ? ctx.speed : 1,
+              params: { ...params },
+              baseParams: { ...baseParams },
+              effects: { ...effects },
+              time,
+              duration,
+            };
+            const emitPlayedLeafPulse = (intensity) => emitLeafPulse(ctx.block, time, {
+              leafIndex: eventIndex,
+              leafCount: ctx.leafTotal,
+              leafPath,
+              slotIndex: ctx.slotIndex,
+              sourceLeafIndex,
+              state: attractorMod ? 'mutated' : 'hit',
+              token: tokenLabel,
+              duration,
+              intensity: intensity == null ? Math.max(0.12, Math.min(1, numericParamValue(params.gain, 1))) : intensity,
+            });
             const eventBus = outputBusForBlock(ctx.block, time, attractorMod, effects);
 
             const gated = tokenIsGated(tok);
@@ -2462,6 +2610,7 @@
             const rateGestureDuration = gestureDurationForEvent('rate', params.rate, ctx.voice, params, gateDuration, duration);
 
             if (ctx.voice === 'input') {
+              emitPlayedLeafPulse(Math.max(0.12, Math.min(1, numericParamValue(params.gain, 1))));
               syncInputBlock(ctx.block, eventBus, params, time);
               return;
             }
@@ -2480,11 +2629,13 @@
 
               if (!note || !Number.isFinite(note.freq)) return;
 
+                const stringLeafIntensity = Math.max(0.12, Math.min(1, numericParamValue(params.gain, 1)));
+                emitPlayedLeafPulse(stringLeafIntensity);
                 emitEditorPulse({
                   kind: 'voice',
                   line: blockLine(ctx.block),
                   voice: 'string',
-                  intensity: Math.max(0.12, Math.min(1, numericParamValue(params.gain, 1))),
+                  intensity: stringLeafIntensity,
                 });
 
                 root.StringVoice.playString({
@@ -2522,12 +2673,10 @@
 
               const items = Array.isArray(plan) ? plan : [plan];
 
-              emitEditorPulse({
-                kind: 'sample',
-                line: blockLine(ctx.block),
-                voice: 'sample',
-                intensity: Math.max(0.16, Math.min(1, numericParamValue(params.gain, 1))),
-              });
+              const sampleLeafIntensity = Math.max(0.16, Math.min(1, numericParamValue(params.gain, 1)));
+              let emittedSampleLeaf = false;
+              let validSamplePlan = false;
+              let scheduledSampleAudio = false;
 
             for (const item of items) {
               if (!item || !item.name) continue;
@@ -2537,9 +2686,10 @@
                 continue;
               }
 
+              validSamplePlan = true;
               const gainMul = Number.isFinite(item.gainMul) ? item.gainMul : 1;
 
-                root.SampleVoice.playSample({
+                const didScheduleSample = root.SampleVoice.playSample({
                   audioCtx,
                   masterBus: eventBus,
                   time,
@@ -2551,7 +2701,26 @@
                   gateDuration,
                   panGestureDuration,
                   rateGestureDuration,
-                });
+                }) === true;
+
+              if (didScheduleSample) scheduledSampleAudio = true;
+            }
+
+            // Visual leaf activity is a scheduler/readout event, not a proof that
+            // the lazy sample buffer was already decoded. Random selectors can
+            // otherwise keep selecting not-yet-cached files and appear dead while
+            // their rests still pulse. Emit exactly one sample leaf pulse for the
+            // selected valid sample leaf, after the plan is known to reference the
+            // manifest. Missing selectors remain silent/unhighlighted.
+            if (validSamplePlan && !emittedSampleLeaf) {
+              emitPlayedLeafPulse(scheduledSampleAudio ? sampleLeafIntensity : Math.max(0.1, sampleLeafIntensity * 0.72));
+              emitEditorPulse({
+                kind: 'sample',
+                line: blockLine(ctx.block),
+                voice: 'sample',
+                intensity: scheduledSampleAudio ? sampleLeafIntensity : Math.max(0.1, sampleLeafIntensity * 0.72),
+              });
+              emittedSampleLeaf = true;
             }
 
             return;
@@ -2566,7 +2735,10 @@
 
           const subDur = duration / n;
           for (let i = 0; i < n; i++) {
-            dispatchSlotTree(node.children[i], time + i * subDur, subDur, ctx);
+            dispatchSlotTree(node.children[i], time + i * subDur, subDur, {
+              ...ctx,
+              leafPath: (Array.isArray(ctx.leafPath) ? ctx.leafPath : []).concat(i),
+            });
           }
         }
       }
@@ -2821,7 +2993,7 @@
         });
       }
 
-      function dispatchTopSlot(block, slotIdx, slotAbsTime, slotDuration) {
+      function dispatchTopSlot(block, slotIdx, slotAbsTime, slotDuration, speed) {
         ensureLeafOffsets(block);
 
         const pos = resolveBlockPosition(block, slotIdx, slotAbsTime);
@@ -2840,6 +3012,10 @@
           leafBase,
           leafTotal: block._leafTotal,
           leafCursor: { index: 0 },
+          sourceLeafCursor: { index: 0 },
+          leafPath: [inBlockIdx],
+          slotIndex: inBlockIdx,
+          speed,
         });
       }
 
@@ -2865,6 +3041,15 @@
               const effects = resolveEffectsForEvent(block, 0, nowAbs);
               const attractorMod = numericParamValue(baseParams.listen, 1) <= 0 ? null : attractorModForBlock(block, nowAbs);
               const params = applyAttractorToParams(block, baseParams, block.voice, nowAbs, baseSlotSec, attractorMod);
+              block._lastSurfaceState = {
+                eventIndex: 0,
+                speed: 1,
+                params: { ...params },
+                baseParams: { ...baseParams },
+                effects: { ...effects },
+                time: nowAbs,
+                duration: baseSlotSec,
+              };
               const eventBus = outputBusForBlock(block, nowAbs, attractorMod, effects);
               syncInputBlock(block, eventBus, params, nowAbs);
             }
@@ -2877,6 +3062,14 @@
 
           let guard = 0;
 
+          // Each block advances from its own next top-level slot time. Nested
+          // groups subdivide only the duration of that one slot; they never
+          // create extra top-level opportunities for neighboring voices. This
+          // is the critical independence guarantee for cases like:
+          //   string  * (* *) . ~
+          //   sample  * ~     . .
+          // where the sample sustain must remain one sample-owned slot, not two
+          // leaves copied from the string subdivision.
           while (block._speedNextTime < horizonAbs && guard < 2048) {
             const slotIdx = Math.max(0, Math.floor(block._speedSlotIdx));
             const slotAbsTime = block._speedNextTime;
@@ -2891,7 +3084,7 @@
             }
 
             if (slotAbsTime + 0.001 >= nowAbs) {
-              dispatchTopSlot(block, slotIdx, slotAbsTime, slotDuration);
+              dispatchTopSlot(block, slotIdx, slotAbsTime, slotDuration, speed);
               block._lastDispatchedSlotIdx = slotIdx;
               block._lastDispatchedTime = slotAbsTime;
               block._lastDispatchedDuration = slotDuration;
@@ -2928,6 +3121,8 @@
       const totalBeats = (elapsed / barSec) * program.meter.num;
       const bar = Math.floor(elapsed / barSec);
       const beat = totalBeats - bar * program.meter.num;
+      const beatIndex = program.meter.num > 0 ? Math.floor(beat) % program.meter.num : 0;
+      const beatProgress = beat - Math.floor(beat);
         const blockStates = program.blocks.map((block, i) => {
           const lastIdx = Number.isFinite(block._lastDispatchedSlotIdx)
             ? block._lastDispatchedSlotIdx
@@ -2940,7 +3135,7 @@
             ? block._lastDispatchedDuration
             : (barSec / block.slotsPerBar);
           const subProgress = clamp((audioCtx.currentTime - lastTime) / lastDur, 0, 1);
-          const pos = resolveBlockPosition(block, slotIdx, slotAbsTime);
+          const pos = resolveBlockPosition(block, slotIdx, audioCtx.currentTime);
             const attractor = block.attractor
               ? (attractorSignalsForBlock(block, audioCtx.currentTime) || blockAttractor(block))
               : null;
@@ -2965,9 +3160,10 @@
                 fadeState: block.fade ? fadeStateForBlock(block, audioCtx.currentTime) : null,
                 input: block.input || null,
                 inputState,
+                surfaceState: block._lastSurfaceState || null,
             };
       });
-      return { bar, beat, transport: elapsed, blockStates };
+      return { bar, beat, beatIndex, beatProgress, transport: elapsed, blockStates };
     }
 
       return {
