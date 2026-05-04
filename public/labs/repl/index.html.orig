@@ -1,0 +1,2871 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>seb’s repl</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #fafafa; font-family: "Times New Roman", Times, serif; }
+    .shell { max-width: 64em; margin: 0 auto; padding: 1.2em 1em 2em; }
+    .shell.repl-shell { max-width: min(96rem, calc(100vw - 2rem)); }
+
+    .repl-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .repl-workspace.reference-closed {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .repl-main {
+      min-width: 0;
+      max-width: 72em;
+    }
+    h1 { margin: 0 0 0.2em; font-size: 1.6em; }
+    .lede { color: #444; margin: 0.2em 0 1em; }
+    .status {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.95em;
+      color: #555;
+      margin: 0.2em 0 0.4em;
+      min-height: 1.4em;
+    }
+      .editor-wrap {
+        position: relative;
+        border: 2px solid #101114;
+        background:
+          radial-gradient(circle at 12% 18%, rgba(20, 99, 255, 0.08), transparent 22%),
+          radial-gradient(circle at 86% 12%, rgba(226, 59, 46, 0.07), transparent 20%),
+          radial-gradient(circle at 70% 92%, rgba(244, 196, 48, 0.13), transparent 24%),
+          linear-gradient(180deg, #fffdf7, #fff8e8);
+        height: clamp(24em, 52vh, 42em);
+        overflow: hidden;
+        box-shadow:
+          0 18px 50px rgba(16, 17, 20, 0.12),
+          5px 5px 0 rgba(20, 99, 255, 0.18),
+          -5px -5px 0 rgba(226, 59, 46, 0.13);
+      }
+
+      .editor-wrap::before {
+        content: "CYBERNETIC SCORE";
+        position: absolute;
+        top: 0.58rem;
+        right: 0.72rem;
+        z-index: 2;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: #101114;
+        background: rgba(244, 196, 48, 0.54);
+        border: 1px solid rgba(16, 17, 20, 0.54);
+        padding: 0.12rem 0.34rem;
+        pointer-events: none;
+      }
+
+      .repl-editor,
+      .repl-editor .cm-editor {
+        height: 100%;
+      }
+
+      .cm-editor { background: transparent; }
+      .cm-editor.cm-focused { outline: none; }
+
+      .cm-scroller {
+        height: 100%;
+        overflow: auto;
+        font-family: "Courier New", Courier, monospace;
+      }
+
+      .repl-editor .cm-content {
+        min-height: 100%;
+      }
+    /* fallback styling if the codemirror bundle fails to load */
+    textarea#editor {
+      width: 100%;
+      min-height: 22em;
+      box-sizing: border-box;
+      border: 0;
+      outline: 0;
+      padding: 1em;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 14px;
+      line-height: 1.55;
+      tab-size: 2;
+      resize: vertical;
+      background: #fffaf0;
+      color: #101114;
+    }
+    .controls {
+      margin: 0.6em 0 0.2em;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.95em;
+    }
+    .controls button, .controls select {
+      font-family: inherit;
+      font-size: inherit;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+    }
+    .controls .sep { color: #888; }
+    .controls .bracket { color: #888; }
+    .controls a { color: inherit; }
+    ul#errors {
+      list-style: none;
+      padding: 0;
+      margin: 0.6em 0 0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.9em;
+      color: #a04;
+      min-height: 1.3em;
+    }
+    ul#errors li { margin: 0.1em 0; }
+    .help { color: #666; font-size: 0.88em; margin-top: 1.5em; line-height: 1.6; }
+    .help code { background: #efefef; padding: 0 0.3em; }
+    a { color: #0000cc; }
+
+    /* transport / coupling strip */
+    .transport-viz {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.84em;
+      color: #4f4f4f;
+      margin: 0.5em 0 0.6em;
+      background: #f7f7f3;
+      border: 1px solid #ddd;
+      padding: 0.58em 0.75em;
+      line-height: 1.35;
+    }
+
+    .transport-viz .beat-row,
+    .transport-viz .coupling-row,
+    .transport-viz .block-row {
+      display: grid;
+      grid-template-columns: 7.5em minmax(9em, auto) minmax(12em, 1fr) auto;
+      align-items: center;
+      gap: 0.75em;
+      min-height: 1.45em;
+      padding: 0.08em 0;
+    }
+
+    .transport-viz .beat-label,
+    .transport-viz .block-label,
+    .transport-viz .coupling-label {
+      color: #777;
+      font-size: 0.92em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.01em;
+    }
+
+    .transport-viz .beat-meta,
+    .transport-viz .coupling-value,
+    .transport-viz .block-coupling {
+      color: #555;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .transport-viz .coupling-row {
+      color: #555;
+    }
+
+    .transport-viz .coupling-row[hidden] {
+      display: none !important;
+    }
+
+    .transport-viz .coupling-separator {
+      height: 1px;
+      background: #e0e0d8;
+      margin: 0.35em 0 0.3em;
+    }
+
+    .transport-viz .beat-dots,
+    .transport-viz .slot-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .transport-viz .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #c8c8c8;
+      transition: transform 60ms ease, background 60ms ease, border-color 60ms ease;
+      box-sizing: border-box;
+    }
+
+    .transport-viz .dot.note {
+      background: #8d8d8d;
+    }
+
+    .transport-viz .dot.rest {
+      background: transparent;
+      border: 1px solid #aaa;
+    }
+
+    .transport-viz .dot.group {
+      background: #888;
+      box-shadow: inset 0 0 0 1.5px #f7f7f3;
+    }
+
+    .transport-viz .dot.sample {
+      background: #9b4d62;
+    }
+
+    .transport-viz .dot.beat {
+      background: #c8c8c8;
+      width: 9px;
+      height: 9px;
+    }
+
+    .transport-viz .dot.live {
+      box-shadow: 0 0 0 1px rgba(0, 0, 204, 0.18);
+    }
+
+    .transport-viz .dot.fallback {
+      opacity: 0.72;
+    }
+
+    .transport-viz .dot.active {
+      transform: scale(1.52);
+      background: #0000cc;
+      border-color: #0000cc;
+    }
+
+    .transport-viz .dot.active.rest {
+      transform: scale(1.42);
+      background: transparent;
+      border: 1.5px solid #0000cc;
+      animation: rest-pulse 0.7s infinite ease-in-out;
+    }
+
+    .transport-viz .dot.active.sample {
+      background: #c33;
+      border-color: #c33;
+    }
+
+    @keyframes rest-pulse {
+      0%, 100% { transform: scale(1.35); }
+      50%      { transform: scale(1.75); }
+    }
+
+    .transport-viz .surface-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25em;
+      align-items: center;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+
+    .transport-viz .surface-chip {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid #d8d8d0;
+      color: #666;
+      background: #fbfbf7;
+      padding: 0 0.32em;
+      line-height: 1.35;
+      white-space: nowrap;
+      font-size: 0.88em;
+    }
+
+    .transport-viz .surface-chip.active {
+      color: #222;
+      border-color: #bdbdb5;
+      background: #fff;
+    }
+
+    .transport-viz .signal-token {
+      display: inline-block;
+      margin-right: 0.65em;
+      white-space: nowrap;
+    }
+
+    .transport-viz .signal-token abbr {
+      text-decoration: none;
+      border: 0;
+      color: #777;
+      margin-right: 0.16em;
+    }
+
+    .transport-viz .source-live {
+      color: #0000cc;
+    }
+
+    .transport-viz .source-fallback {
+      color: #9a6a00;
+    }
+
+    .transport-viz .silent-tag {
+      color: #aaa;
+      font-style: italic;
+      font-size: 0.9em;
+      white-space: nowrap;
+    }
+
+    .transport-viz .empty-msg {
+      color: #999;
+      font-style: italic;
+    }
+
+      @media (max-width: 900px) {
+        .shell.repl-shell {
+          max-width: 64em;
+        }
+
+        .repl-workspace {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .repl-main {
+          max-width: none;
+        }
+
+        .reference-panel {
+          position: static;
+          max-height: 32em;
+        }
+      }
+      
+    @media (max-width: 720px) {
+      .transport-viz .beat-row,
+      .transport-viz .coupling-row,
+      .transport-viz .block-row {
+        grid-template-columns: 6.3em minmax(8em, 1fr);
+        gap: 0.45em 0.65em;
+      }
+
+      .transport-viz .beat-meta,
+      .transport-viz .coupling-value,
+      .transport-viz .block-coupling,
+      .transport-viz .surface-chips {
+        grid-column: 2;
+        justify-content: flex-start;
+      }
+    }
+
+      /* reference sidebar */
+      .reference-panel {
+        border: 1px solid #ddd;
+        background: #f7f7f3;
+        color: #555;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 0.84em;
+        line-height: 1.35;
+        padding: 0.72em 0.78em 0.86em;
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow: auto;
+      }
+
+      .reference-section-note {
+        margin-top: 0.42em;
+        color: #666;
+        border-top: 1px solid #e0e0d8;
+        padding-top: 0.42em;
+      }
+      
+      .reference-panel[hidden] {
+        display: none !important;
+      }
+
+      .reference-panel-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1em;
+        margin-bottom: 0.72em;
+        padding-bottom: 0.45em;
+        border-bottom: 1px solid #e0e0d8;
+      }
+
+      .reference-title {
+        color: #222;
+        font-weight: 600;
+      }
+
+      .reference-subtitle {
+        color: #777;
+        font-size: 0.92em;
+        margin-top: 0.12em;
+      }
+
+      .reference-close {
+        font-family: inherit;
+        font-size: inherit;
+        background: transparent;
+        border: 0;
+        color: #666;
+        cursor: pointer;
+        padding: 0;
+        white-space: nowrap;
+      }
+
+      .reference-close:hover,
+      .reference-close:focus {
+        color: #0000cc;
+        outline: none;
+      }
+
+      .reference-section {
+        margin-top: 0.82em;
+      }
+
+      .reference-section:first-of-type {
+        margin-top: 0;
+      }
+
+      .reference-section-title {
+        color: #777;
+        font-size: 0.92em;
+        letter-spacing: 0.02em;
+        margin-bottom: 0.22em;
+      }
+
+      .reference-table {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 0.16em 0.75em;
+      }
+
+      .reference-key {
+        color: #222;
+        white-space: nowrap;
+      }
+
+      .reference-value {
+        color: #666;
+        min-width: 0;
+      }
+
+      .reference-panel code {
+        background: transparent;
+        color: #222;
+        padding: 0;
+      }
+      
+    /* samples browse panel */
+    .samples-panel {
+      margin: 0.6em 0 0;
+      border: 1px solid #ccc;
+      background: #fff;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.88em;
+      max-height: 22em;
+      display: flex;
+      flex-direction: column;
+    }
+    .samples-panel[hidden] { display: none !important; }
+    .input-panel {
+      margin: 0.6em 0 0;
+      border: 1px solid #ccc;
+      background: #fff;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.88em;
+      padding: 0.55em 0.7em;
+    }
+    .input-panel[hidden] { display: none !important; }
+    .input-panel-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.55em 0.75em;
+      margin: 0.35em 0;
+    }
+    .input-panel button, .input-panel select {
+      font-family: inherit;
+      font-size: inherit;
+    }
+    .input-meter {
+      position: relative;
+      width: 8.5em;
+      height: 0.7em;
+      border: 1px solid #bbb;
+      background: #f4f4f0;
+      overflow: hidden;
+    }
+    .input-meter-fill {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: #333;
+      transition: width 80ms linear;
+    }
+    .input-status { color: #666; }
+    .input-status.source-live { color: #050; }
+    .input-status.source-fallback, .input-status.source-error { color: #a04; }
+    .samples-panel-head {
+      display: flex;
+      align-items: center;
+      gap: 0.8em;
+      padding: 0.5em 0.7em;
+      border-bottom: 1px solid #ddd;
+      background: #f5f5f0;
+      flex: 0 0 auto;
+    }
+    .samples-panel-title {
+      font-weight: bold;
+      color: #333;
+    }
+    .samples-panel-hint {
+      color: #888;
+      font-size: 0.92em;
+      margin-left: auto;
+    }
+    #samples-filter {
+      flex: 1 1 auto;
+      max-width: 22em;
+      font-family: inherit;
+      font-size: inherit;
+      padding: 0.2em 0.4em;
+      border: 1px solid #ccc;
+      background: #fff;
+      color: #111;
+    }
+    .samples-groups {
+      overflow-y: auto;
+      padding: 0.4em 0.7em 0.7em;
+      flex: 1 1 auto;
+    }
+    .samples-group {
+      margin-top: 0.6em;
+    }
+    .samples-group:first-child { margin-top: 0.2em; }
+    .samples-group-head {
+      color: #666;
+      font-size: 0.92em;
+      margin-bottom: 0.25em;
+      letter-spacing: 0.02em;
+    }
+    .samples-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+    }
+    .samples-pill {
+      font-family: inherit;
+      font-size: 0.95em;
+      padding: 0.1em 0.5em;
+      border: 1px solid #ddd;
+      background: #fafafa;
+      color: #333;
+      border-radius: 3px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .samples-pill:hover {
+      background: #eef;
+      border-color: #aab;
+    }
+    .samples-pill:active {
+      background: #dde;
+    }
+    .samples-empty {
+      color: #999;
+      font-style: italic;
+      padding: 0.4em 0;
+    }
+
+    /* Cybernetic Score — neobrutalist transport edition. */
+    :root {
+      --cs-white: #ffffff;
+      --cs-paper: #fffefa;
+      --cs-ink: #070707;
+      --cs-line: #070707;
+      --cs-red: #e3342f;
+      --cs-blue: #0057ff;
+      --cs-yellow: #ffd400;
+      --cs-green: #008f5a;
+      --cs-violet: #6c2cff;
+      --cs-muted: #5f6368;
+      --cs-faint: #d8d8d8;
+    }
+
+    html,
+    body {
+      background: #f2f2f2;
+      color: var(--cs-ink);
+    }
+
+    .shell.repl-shell {
+      position: relative;
+      margin-top: 1.2rem;
+      margin-bottom: 2rem;
+      padding: 1rem 1rem 1.35rem;
+      background: var(--cs-white);
+      border: 2px solid var(--cs-line);
+      border-radius: 0;
+      box-shadow: 6px 6px 0 var(--cs-line), 11px 11px 0 rgba(0, 87, 255, 0.28);
+    }
+
+    .shell.repl-shell::before {
+      content: "CYBERNETIC SCORE / LIVE REPL / TRANSPORT-LANGUAGE";
+      display: block;
+      margin: -1rem -1rem 0.9rem;
+      padding: 0.42rem 0.72rem;
+      background: var(--cs-line);
+      color: var(--cs-white);
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.74rem;
+      font-weight: 900;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .shell.repl-shell::after {
+      content: "AUDIO · WEATHER · SIGNALS · SURFACES";
+      position: absolute;
+      top: 0.38rem;
+      right: 0.72rem;
+      color: var(--cs-yellow);
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.62rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    h1 {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 i { font-style: normal; }
+
+    .lede,
+    .status {
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    .lede {
+      color: var(--cs-ink);
+      border-left: 8px solid var(--cs-blue);
+      padding-left: 0.7rem;
+      line-height: 1.45;
+    }
+
+    .lede code,
+    .help code {
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      border: 1.5px solid var(--cs-line);
+      box-shadow: 2px 2px 0 var(--cs-line);
+      padding: 0.04rem 0.25rem;
+    }
+
+    .status {
+      color: var(--cs-ink);
+      border: 2px solid var(--cs-line);
+      border-left-width: 8px;
+      padding: 0.38rem 0.55rem;
+      background: var(--cs-white);
+      box-shadow: 3px 3px 0 var(--cs-line);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .editor-wrap {
+      background: var(--cs-white) !important;
+      border: 2px solid var(--cs-line) !important;
+      border-radius: 0 !important;
+      box-shadow: 6px 6px 0 var(--cs-line), 10px 10px 0 rgba(0, 87, 255, 0.25) !important;
+    }
+
+    .editor-wrap::before {
+      content: "CYBERNETIC SCORE" !important;
+      top: 0 !important;
+      right: 0 !important;
+      color: var(--cs-white) !important;
+      background: var(--cs-line) !important;
+      border: 0 !important;
+      border-left: 2px solid var(--cs-line) !important;
+      border-bottom: 2px solid var(--cs-line) !important;
+      padding: 0.28rem 0.5rem !important;
+      letter-spacing: 0.14em !important;
+      box-shadow: -4px 4px 0 var(--cs-blue);
+    }
+
+    .editor-wrap::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 5.5rem;
+      height: 0.48rem;
+      background: linear-gradient(90deg, var(--cs-red) 0 33%, var(--cs-yellow) 33% 66%, var(--cs-blue) 66% 100%);
+      border-top: 2px solid var(--cs-line);
+      border-right: 2px solid var(--cs-line);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    textarea#editor {
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      border-radius: 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.38rem;
+      margin: 0.72rem 0 0.32rem;
+      padding: 0.6rem;
+      border: 2px solid var(--cs-line);
+      background: var(--cs-white);
+      box-shadow: 4px 4px 0 var(--cs-line);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 900;
+    }
+
+    .controls::before {
+      content: "TRANSPORT";
+      display: inline-flex;
+      align-items: center;
+      align-self: stretch;
+      margin: -0.6rem 0.2rem -0.6rem -0.6rem;
+      padding: 0 0.55rem;
+      background: var(--cs-line);
+      color: var(--cs-white);
+      border-right: 2px solid var(--cs-line);
+      letter-spacing: 0.12em;
+    }
+
+    .controls .bracket,
+    .controls .sep {
+      display: none;
+    }
+
+    .controls button,
+    .controls select,
+    .controls a {
+      min-height: 1.95rem;
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      border: 2px solid var(--cs-line);
+      border-radius: 0;
+      box-shadow: 3px 3px 0 var(--cs-line);
+      padding: 0.26rem 0.48rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 900;
+      text-decoration: none;
+    }
+
+    .controls button:hover,
+    .controls button:focus,
+    .controls select:focus,
+    .controls a:hover,
+    .controls a:focus {
+      outline: 0;
+      background: var(--cs-yellow);
+      color: var(--cs-ink);
+    }
+
+    .controls button:active,
+    .controls a:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--cs-line);
+    }
+
+    #play,
+    #safe-play { border-left-width: 8px; border-left-color: var(--cs-blue); }
+    #stop { border-left-width: 8px; border-left-color: var(--cs-red); }
+    #input-toggle { border-left-width: 8px; border-left-color: var(--cs-green); }
+    #samples-toggle,
+    #reference-toggle { border-left-width: 8px; border-left-color: var(--cs-yellow); }
+
+    .transport-viz {
+      color: var(--cs-ink);
+      background: var(--cs-white);
+      border: 2px solid var(--cs-line);
+      border-radius: 0;
+      box-shadow: 4px 4px 0 var(--cs-line);
+      padding: 0;
+      line-height: 1.25;
+    }
+
+    .transport-viz .beat-row,
+    .transport-viz .coupling-row,
+    .transport-viz .block-row {
+      grid-template-columns: 8.4em minmax(8em, auto) minmax(12em, 1fr) auto;
+      gap: 0.45em 0.75em;
+      min-height: 2.05em;
+      padding: 0.38em 0.55em;
+      border-bottom: 2px solid var(--cs-line);
+      background: var(--cs-white);
+    }
+
+    .transport-viz .beat-row { border-top: 0; }
+    .transport-viz .block-row:last-child { border-bottom: 0; }
+
+    .transport-viz .beat-label,
+    .transport-viz .block-label,
+    .transport-viz .coupling-label {
+      align-self: stretch;
+      display: inline-flex;
+      align-items: center;
+      width: auto;
+      margin: -0.38em 0 -0.38em -0.55em;
+      padding: 0 0.52em;
+      background: var(--cs-line);
+      color: var(--cs-white);
+      font-size: 0.78em;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .transport-viz .beat-label { color: var(--cs-yellow); }
+    .transport-viz .block-label { color: var(--cs-white); }
+    .transport-viz .coupling-label { color: var(--cs-green); }
+
+    .transport-viz .coupling-value,
+    .transport-viz .block-coupling,
+    .transport-viz .beat-meta {
+      color: var(--cs-ink);
+      font-weight: 800;
+    }
+
+    .transport-viz .coupling-row {
+      color: var(--cs-ink);
+    }
+
+    .transport-viz .coupling-separator {
+      height: 0;
+      background: transparent;
+      margin: 0;
+      border-top: 2px solid var(--cs-line);
+    }
+
+    .transport-viz .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 0;
+      border: 2px solid var(--cs-line);
+      background: var(--cs-white);
+      transition: transform 60ms ease, background 60ms ease, border-color 60ms ease, box-shadow 60ms ease;
+    }
+
+    .transport-viz .dot.note,
+    .transport-viz .dot.group {
+      background: var(--cs-ink);
+      box-shadow: none;
+    }
+
+    .transport-viz .dot.sample {
+      background: var(--cs-red);
+    }
+
+    .transport-viz .dot.beat {
+      width: 11px;
+      height: 11px;
+      background: var(--cs-white);
+    }
+
+    .transport-viz .dot.live {
+      box-shadow: 2px 2px 0 var(--cs-blue);
+    }
+
+    .transport-viz .dot.fallback {
+      opacity: 1;
+      box-shadow: 2px 2px 0 var(--cs-yellow);
+    }
+
+    .transport-viz .dot.active {
+      transform: scale(1.32);
+      background: var(--cs-blue);
+      border-color: var(--cs-line);
+      box-shadow: 2px 2px 0 var(--cs-line);
+    }
+
+    .transport-viz .dot.active.rest {
+      transform: scale(1.22);
+      background: var(--cs-white);
+      border: 2px solid var(--cs-blue);
+      animation: rest-pulse 0.7s infinite steps(2, end);
+    }
+
+    .transport-viz .dot.active.sample {
+      background: var(--cs-red);
+      border-color: var(--cs-line);
+    }
+
+    .transport-viz .surface-chips {
+      gap: 0.32em;
+      justify-content: flex-end;
+    }
+
+    .transport-viz .surface-chip,
+    .samples-pill {
+      border: 1.5px solid var(--cs-line);
+      border-radius: 0;
+      color: var(--cs-ink);
+      background: var(--cs-white);
+      box-shadow: 2px 2px 0 var(--cs-line);
+      padding: 0.06em 0.38em;
+      font-size: 0.78em;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .transport-viz .surface-chip.active {
+      color: var(--cs-white);
+      border-color: var(--cs-line);
+      background: var(--cs-blue);
+    }
+
+    .transport-viz .signal-token {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.22em;
+      margin: 0 0.34em 0.26em 0;
+      border: 1.5px solid var(--cs-line);
+      background: var(--cs-white);
+      box-shadow: 2px 2px 0 var(--cs-line);
+      padding: 0.02em 0.34em 0.02em 0;
+      font-weight: 900;
+    }
+
+    .transport-viz .signal-token abbr {
+      display: inline-flex;
+      align-items: center;
+      min-width: 1.25em;
+      align-self: stretch;
+      justify-content: center;
+      margin: 0;
+      padding: 0.08em 0.18em;
+      background: var(--cs-line);
+      color: var(--cs-white);
+      font-weight: 900;
+    }
+
+    .transport-viz .source-live {
+      color: var(--cs-blue);
+      font-weight: 900;
+    }
+
+    .transport-viz .source-fallback {
+      color: var(--cs-ink);
+      background: var(--cs-yellow);
+      outline: 1px solid var(--cs-line);
+      outline-offset: 2px;
+      font-weight: 900;
+    }
+
+    .transport-viz .silent-tag,
+    .transport-viz .empty-msg {
+      color: var(--cs-muted);
+      font-style: normal;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .reference-panel,
+    .samples-panel,
+    .input-panel {
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      border: 2px solid var(--cs-line);
+      border-radius: 0;
+      box-shadow: 5px 5px 0 var(--cs-line);
+    }
+
+    .reference-panel-head,
+    .samples-panel-head,
+    .input-panel-row:first-child {
+      margin: -0.72em -0.78em 0.72em;
+      padding: 0.48em 0.72em;
+      background: var(--cs-line);
+      color: var(--cs-white);
+      border-bottom: 2px solid var(--cs-line);
+    }
+
+    .input-panel-row:first-child {
+      margin: -0.55em -0.7em 0.55em;
+    }
+
+    .reference-title,
+    .samples-panel-title,
+    .input-panel strong {
+      color: var(--cs-white);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .reference-subtitle,
+    .samples-panel-hint {
+      color: var(--cs-yellow);
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .reference-close,
+    .input-panel button,
+    .input-panel select,
+    #samples-filter {
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      border: 2px solid var(--cs-line);
+      border-radius: 0;
+      box-shadow: 2px 2px 0 var(--cs-line);
+      padding: 0.14em 0.36em;
+      font-weight: 900;
+    }
+
+    .reference-section-title,
+    .samples-group-head {
+      display: inline-block;
+      background: var(--cs-line);
+      color: var(--cs-white);
+      padding: 0.1em 0.34em;
+      font-size: 0.78em;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .reference-section-note,
+    .reference-panel-head {
+      border-color: var(--cs-line);
+    }
+
+    .reference-key,
+    .reference-panel code {
+      color: var(--cs-ink);
+      font-weight: 900;
+    }
+
+    .reference-value,
+    .samples-panel-hint,
+    .input-status {
+      color: var(--cs-muted);
+      font-weight: 800;
+    }
+
+    .input-meter {
+      border: 2px solid var(--cs-line);
+      background: var(--cs-white);
+      border-radius: 0;
+      box-shadow: 2px 2px 0 var(--cs-line);
+    }
+
+    .input-meter-fill {
+      background: var(--cs-blue);
+    }
+
+    .input-status.source-live { color: var(--cs-green); }
+    .input-status.source-fallback { color: #6b4f00; }
+    .input-status.source-error { color: var(--cs-red); }
+
+
+    /* Layout pass — instrument-panel composition + white R/Y/B example picker. */
+    .shell.repl-shell {
+      max-width: min(110rem, calc(100vw - 2rem));
+    }
+
+    .shell.repl-shell h1 {
+      margin-bottom: 0.28rem;
+    }
+
+    .shell.repl-shell .lede {
+      margin: 0 0 0.72rem;
+      max-width: none;
+      font-size: 0.95rem;
+      border-left-width: 6px;
+    }
+
+    .repl-workspace {
+      gap: 1.05rem;
+    }
+
+    .repl-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem);
+      grid-template-areas:
+        "status status"
+        "controls controls"
+        "editor telemetry"
+        "input input"
+        "samples samples"
+        "errors errors";
+      gap: 0.85rem 1rem;
+      align-items: stretch;
+      max-width: none;
+      min-width: 0;
+    }
+
+    .status {
+      grid-area: status;
+      margin: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .controls {
+      grid-area: controls;
+      margin: 0;
+      min-width: 0;
+    }
+
+    .editor-wrap {
+      grid-area: editor;
+      height: clamp(34rem, 72vh, 58rem) !important;
+      min-width: 0;
+      align-self: stretch;
+    }
+
+    .transport-viz {
+      grid-area: telemetry;
+      margin: 0;
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .transport-viz .beat-row,
+    .transport-viz .coupling-row,
+    .transport-viz .block-row {
+      grid-template-columns: 5.8rem minmax(0, 1fr);
+      grid-template-areas:
+        "label primary"
+        "label secondary"
+        "label surfaces";
+      gap: 0.36rem 0.55rem;
+      align-items: start;
+      min-height: 0;
+      padding: 0.5rem 0.55rem;
+    }
+
+    .transport-viz .beat-label,
+    .transport-viz .block-label,
+    .transport-viz .coupling-label {
+      grid-area: label;
+      min-height: 100%;
+      margin: -0.5rem 0 -0.5rem -0.55rem;
+      padding: 0.52rem 0.48rem;
+      align-items: flex-start;
+      justify-content: flex-start;
+      line-height: 1.1;
+    }
+
+    .transport-viz .beat-dots,
+    .transport-viz .slot-dots {
+      grid-area: primary;
+    }
+
+    .transport-viz .coupling-value,
+    .transport-viz .block-coupling,
+    .transport-viz .beat-meta {
+      grid-area: secondary;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      line-height: 1.3;
+    }
+
+    .transport-viz .surface-chips {
+      grid-area: surfaces;
+      justify-content: flex-start;
+      align-content: flex-start;
+    }
+
+    .transport-viz .signal-token {
+      margin-bottom: 0.32rem;
+    }
+
+    #input-panel {
+      grid-area: input;
+    }
+
+    #samples-panel {
+      grid-area: samples;
+    }
+
+    #errors {
+      grid-area: errors;
+    }
+
+    .controls .example-picker {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-width: 13.5rem;
+      z-index: 20;
+    }
+
+    .controls .native-example-select {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      overflow: hidden !important;
+      clip: rect(0 0 0 0) !important;
+      clip-path: inset(50%) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      box-shadow: none !important;
+    }
+
+    .controls .example-picker-button {
+      width: 100%;
+      min-height: 1.95rem;
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+      border: 2px solid var(--cs-line) !important;
+      border-left-width: 8px !important;
+      border-left-color: var(--cs-blue) !important;
+      border-radius: 0 !important;
+      box-shadow: 3px 3px 0 var(--cs-line) !important;
+      padding: 0.26rem 2rem 0.26rem 0.48rem !important;
+      text-align: left;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 900;
+    }
+
+    .controls .example-picker-button::after {
+      content: "▾";
+      position: absolute;
+      right: 0.52rem;
+      top: 50%;
+      transform: translateY(-54%);
+      color: var(--cs-ink);
+      font-weight: 900;
+      pointer-events: none;
+    }
+
+    .controls .example-picker-button:hover,
+    .controls .example-picker-button:focus {
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+      outline: 2px solid var(--cs-blue);
+      outline-offset: 2px;
+    }
+
+    .example-picker-list {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 0.45rem);
+      z-index: 50;
+      min-width: min(28rem, 86vw);
+      max-height: min(30rem, 58vh);
+      overflow: auto;
+      margin: 0;
+      padding: 0.38rem;
+      list-style: none;
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      border: 2px solid var(--cs-line);
+      box-shadow: 6px 6px 0 var(--cs-line), 10px 10px 0 rgba(0, 87, 255, 0.22);
+    }
+
+    .example-picker-list[hidden] {
+      display: none !important;
+    }
+
+    .example-picker-option {
+      width: 100%;
+      display: block;
+      min-height: 2rem;
+      margin: 0 0 0.32rem;
+      padding: 0.32rem 0.48rem;
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+      border: 2px solid var(--cs-line) !important;
+      border-radius: 0 !important;
+      box-shadow: 2px 2px 0 var(--cs-line) !important;
+      text-align: left;
+      font: inherit;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .example-picker-option:last-child {
+      margin-bottom: 0;
+    }
+
+    .example-picker-option.ryb-red:hover,
+    .example-picker-option.ryb-red:focus {
+      background: var(--cs-red) !important;
+      color: var(--cs-white) !important;
+    }
+
+    .example-picker-option.ryb-yellow:hover,
+    .example-picker-option.ryb-yellow:focus {
+      background: var(--cs-yellow) !important;
+      color: var(--cs-ink) !important;
+    }
+
+    .example-picker-option.ryb-blue:hover,
+    .example-picker-option.ryb-blue:focus {
+      background: var(--cs-blue) !important;
+      color: var(--cs-white) !important;
+    }
+
+    .example-picker-option:hover,
+    .example-picker-option:focus {
+      outline: 0;
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 var(--cs-line) !important;
+    }
+
+    @media (max-width: 74rem) {
+      .repl-main {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          "status"
+          "controls"
+          "telemetry"
+          "editor"
+          "input"
+          "samples"
+          "errors";
+      }
+
+      .editor-wrap {
+        height: clamp(30rem, 66vh, 48rem) !important;
+      }
+
+      .transport-viz .beat-row,
+      .transport-viz .coupling-row,
+      .transport-viz .block-row {
+        grid-template-columns: 8.4em minmax(8em, auto) minmax(12em, 1fr) auto;
+        grid-template-areas: none;
+      }
+
+      .transport-viz .beat-label,
+      .transport-viz .block-label,
+      .transport-viz .coupling-label,
+      .transport-viz .beat-dots,
+      .transport-viz .slot-dots,
+      .transport-viz .coupling-value,
+      .transport-viz .block-coupling,
+      .transport-viz .beat-meta,
+      .transport-viz .surface-chips {
+        grid-area: auto;
+      }
+    }
+
+    @media (max-width: 48rem) {
+      .shell.repl-shell {
+        max-width: calc(100vw - 1rem);
+        margin-top: 0.6rem;
+        padding-left: 0.65rem;
+        padding-right: 0.65rem;
+      }
+
+      .shell.repl-shell::after {
+        display: none;
+      }
+
+      .controls::before {
+        flex-basis: 100%;
+        margin: -0.6rem -0.6rem 0.2rem;
+        min-height: 1.8rem;
+      }
+
+      .controls .example-picker {
+        min-width: 100%;
+      }
+    }
+
+
+    /* Transport hierarchy pass — execution-gate controls + compact telemetry rail. */
+    .controls {
+      gap: 0.62rem;
+      row-gap: 0.72rem;
+      align-items: center;
+      overflow: visible;
+      padding: 0.72rem;
+      line-height: 1;
+    }
+
+    .controls::before {
+      flex: 0 0 auto;
+      min-height: 2.15rem;
+      margin: 0 0.35rem 0 0;
+      padding: 0.48rem 0.72rem;
+      border: 2px solid var(--cs-line);
+      box-shadow: 3px 3px 0 var(--cs-line);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .controls button,
+    .controls select,
+    .controls a,
+    .controls .example-picker-button {
+      position: relative;
+      min-height: 2.25rem;
+      padding: 0.42rem 0.72rem;
+      line-height: 1;
+      overflow: visible;
+    }
+
+    #play {
+      min-width: 9.8rem;
+      padding: 0.28rem 0.48rem;
+      border-left-width: 2px;
+      border-left-color: var(--cs-line);
+      background:
+        repeating-linear-gradient(135deg, var(--cs-line) 0 0.42rem, var(--cs-white) 0.42rem 0.84rem) !important;
+      color: var(--cs-white);
+    }
+
+    #play::before {
+      content: "EVALUATE";
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 1.42rem;
+      padding: 0.18rem 0.72rem;
+      background: var(--cs-line);
+      color: var(--cs-white);
+      border: 2px solid var(--cs-line);
+      box-shadow: 2px 2px 0 var(--cs-white);
+      letter-spacing: 0.12em;
+    }
+
+    #play {
+      font-size: 0;
+    }
+
+    #play:hover,
+    #play:focus {
+      background:
+        repeating-linear-gradient(135deg, var(--cs-line) 0 0.34rem, var(--cs-white) 0.34rem 0.68rem) !important;
+      outline: 2px solid var(--cs-line);
+      outline-offset: 2px;
+      filter: contrast(1.08);
+    }
+
+    #play:hover::before,
+    #play:focus::before {
+      background: var(--cs-blue);
+      color: var(--cs-white);
+      box-shadow: 2px 2px 0 var(--cs-line);
+    }
+
+    #safe-play {
+      border-left-width: 10px;
+      border-left-color: var(--cs-yellow);
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+    }
+
+    #safe-play::after {
+      content: "";
+      position: absolute;
+      left: 0.42rem;
+      right: 0.42rem;
+      top: 0.24rem;
+      height: 0.28rem;
+      background: var(--cs-yellow);
+      border-bottom: 2px solid var(--cs-line);
+      pointer-events: none;
+    }
+
+    #safe-play:hover,
+    #safe-play:focus {
+      background: var(--cs-yellow) !important;
+      color: var(--cs-ink) !important;
+      outline: 2px solid var(--cs-line);
+      outline-offset: 2px;
+    }
+
+    #stop {
+      min-width: 5.5rem;
+      border-left-width: 2px;
+      border-left-color: var(--cs-line);
+      background: var(--cs-red) !important;
+      color: var(--cs-white) !important;
+    }
+
+    #stop:hover,
+    #stop:focus {
+      background: #c61f27 !important;
+      color: var(--cs-white) !important;
+      outline: 2px solid var(--cs-line);
+      outline-offset: 2px;
+    }
+
+    #input-toggle {
+      border-left-width: 10px;
+      border-left-color: var(--cs-green);
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+    }
+
+    #input-toggle[aria-expanded="true"],
+    #input-toggle:hover,
+    #input-toggle:focus {
+      background: var(--cs-blue) !important;
+      color: var(--cs-white) !important;
+      outline: 2px solid var(--cs-line);
+      outline-offset: 2px;
+    }
+
+    #samples-toggle,
+    #reference-toggle {
+      border-left-width: 8px;
+      border-left-color: var(--cs-yellow);
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+    }
+
+    #share {
+      border-left-width: 8px;
+      border-left-color: var(--cs-blue);
+    }
+
+    #docs-toggle {
+      border-left-width: 8px;
+      border-left-color: var(--cs-line);
+    }
+
+    .controls .example-picker {
+      min-width: clamp(13rem, 22vw, 20rem);
+    }
+
+    .controls .example-picker-button {
+      padding-left: 0.72rem !important;
+      border-left-color: var(--cs-blue) !important;
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+    }
+
+    .controls .example-picker-button:hover,
+    .controls .example-picker-button:focus {
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+      outline: 2px solid var(--cs-line);
+      outline-offset: 2px;
+    }
+
+    .transport-viz .beat-row,
+    .transport-viz .coupling-row,
+    .transport-viz .block-row {
+      grid-template-columns: 5.25rem minmax(0, 1fr);
+      gap: 0.28rem 0.48rem;
+      padding: 0.42rem 0.48rem;
+    }
+
+    .transport-viz .beat-label,
+    .transport-viz .block-label,
+    .transport-viz .coupling-label {
+      margin: -0.42rem 0 -0.42rem -0.48rem;
+      padding: 0.48rem 0.42rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .transport-viz .coupling-row .slot-dots,
+    .transport-viz .coupling-row > div:empty {
+      display: none;
+    }
+
+    .transport-viz .coupling-row .coupling-value,
+    .transport-viz .coupling-row .surface-chips {
+      grid-area: primary;
+      align-self: start;
+    }
+
+    .transport-viz .coupling-value,
+    .transport-viz .block-coupling,
+    .transport-viz .beat-meta {
+      line-height: 1.18;
+    }
+
+    .transport-viz .surface-chips {
+      gap: 0.34rem;
+    }
+
+    .transport-viz .surface-chip,
+    .samples-pill {
+      padding: 0.14em 0.42em;
+      line-height: 1.05;
+    }
+
+    .transport-viz .signal-token {
+      margin: 0 0.26rem 0.26rem 0;
+    }
+
+    @media (max-width: 74rem) {
+      .transport-viz .coupling-row .coupling-value,
+      .transport-viz .coupling-row .surface-chips {
+        grid-area: auto;
+      }
+    }
+
+
+    /* Corrective pass — transport legibility + telemetry height trim.
+       Keeps the neobrutalist grammar, but makes the controls readable and
+       prevents the telemetry rail from stretching into a tall empty slab. */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.56rem;
+      row-gap: 0.62rem;
+      padding: 0.64rem 0.72rem;
+      line-height: 1;
+    }
+
+    .controls::before {
+      align-self: center;
+      min-height: 2.3rem;
+      margin: 0 0.36rem 0 0;
+      padding: 0.58rem 0.78rem;
+      border: 2px solid var(--cs-line);
+      box-shadow: 3px 3px 0 var(--cs-line);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .controls button,
+    .controls a,
+    .controls select,
+    .controls .example-picker-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.35rem;
+      padding: 0.42rem 0.72rem;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: visible;
+    }
+
+    #play {
+      min-width: 11.4rem;
+      padding: 0.36rem 0.8rem;
+      border-left-width: 2px;
+      border-left-color: var(--cs-line);
+      background:
+        linear-gradient(90deg, transparent 0 18%, var(--cs-line) 18% 82%, transparent 82% 100%),
+        repeating-linear-gradient(135deg, var(--cs-line) 0 0.42rem, var(--cs-white) 0.42rem 0.84rem) !important;
+      color: var(--cs-white) !important;
+      font-size: 0.92rem !important;
+      letter-spacing: 0.14em;
+      text-shadow: none;
+    }
+
+    #play::before {
+      content: none !important;
+      display: none !important;
+    }
+
+    #play:hover,
+    #play:focus {
+      background:
+        linear-gradient(90deg, transparent 0 16%, var(--cs-blue) 16% 84%, transparent 84% 100%),
+        repeating-linear-gradient(135deg, var(--cs-line) 0 0.34rem, var(--cs-white) 0.34rem 0.68rem) !important;
+      color: var(--cs-white) !important;
+      outline: 2px solid var(--cs-line);
+      outline-offset: 2px;
+    }
+
+    #play:hover::before,
+    #play:focus::before {
+      content: none !important;
+      display: none !important;
+    }
+
+    #safe-play {
+      min-width: 7.35rem;
+      padding-top: 0.68rem;
+      border-left-width: 8px;
+      border-left-color: var(--cs-yellow);
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+    }
+
+    #safe-play::after {
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 0.34rem;
+      border-bottom: 2px solid var(--cs-line);
+      background: var(--cs-yellow);
+    }
+
+    #stop {
+      min-width: 6.3rem;
+      background: var(--cs-red) !important;
+      color: var(--cs-white) !important;
+    }
+
+    #share,
+    #samples-toggle,
+    #input-toggle,
+    #reference-toggle,
+    #docs-toggle {
+      min-width: 5.9rem;
+    }
+
+    .controls .example-picker {
+      min-width: clamp(16rem, 25vw, 24rem);
+    }
+
+    .controls .example-picker-button {
+      justify-content: space-between;
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+    }
+
+    .repl-main {
+      align-items: start;
+    }
+
+    .transport-viz {
+      align-self: start !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+    }
+
+    .transport-viz .beat-row,
+    .transport-viz .coupling-row,
+    .transport-viz .block-row {
+      min-height: 0 !important;
+      padding-top: 0.44rem;
+      padding-bottom: 0.44rem;
+    }
+
+    .transport-viz .beat-label,
+    .transport-viz .block-label,
+    .transport-viz .coupling-label {
+      min-height: calc(100% + 0.88rem);
+      margin-top: -0.44rem;
+      margin-bottom: -0.44rem;
+      padding-top: 0.46rem;
+      padding-bottom: 0.46rem;
+    }
+
+    .transport-viz .surface-chips {
+      gap: 0.32rem;
+      padding-bottom: 0;
+    }
+
+    .transport-viz .surface-chip,
+    .samples-pill {
+      margin-bottom: 0;
+    }
+
+
+
+
+    /* Runtime restore / transport containment pass.
+       Keep the transport physical, but prevent the row from ballooning into
+       a two-line slab when the viewport has room. */
+    .controls {
+      gap: 0.5rem;
+      row-gap: 0.5rem;
+      align-items: center;
+      align-content: start;
+    }
+
+    .controls button,
+    .controls a,
+    .controls .example-picker-button {
+      min-height: 2.1rem;
+      padding-left: 0.62rem;
+      padding-right: 0.62rem;
+    }
+
+    .controls::before {
+      min-height: 2.1rem;
+      padding: 0.48rem 0.68rem;
+    }
+
+    #play {
+      min-width: 10.6rem;
+    }
+
+    #safe-play {
+      min-width: 6.9rem;
+    }
+
+    #share,
+    #samples-toggle,
+    #input-toggle,
+    #reference-toggle,
+    #docs-toggle {
+      min-width: 0;
+    }
+
+    .controls .example-picker {
+      flex: 1 1 18rem;
+      min-width: min(18rem, 100%);
+      max-width: 31rem;
+    }
+
+    .transport-viz {
+      align-self: start !important;
+      height: fit-content !important;
+      max-height: none !important;
+    }
+
+
+    /* seb’s repl — embedded printed docs/manual. */
+    .product-title {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: clamp(2.05rem, 3vw, 3.35rem);
+      font-weight: 400;
+      letter-spacing: -0.055em;
+      line-height: 0.95;
+      text-transform: lowercase;
+      margin: 0 0 0.34rem;
+    }
+
+    .product-title i {
+      font-style: normal;
+    }
+
+    #docs-toggle {
+      border-left-width: 8px;
+      border-left-color: var(--cs-line);
+      background: var(--cs-white) !important;
+      color: var(--cs-ink) !important;
+    }
+
+    #docs-toggle[aria-expanded="true"],
+    #docs-toggle:hover,
+    #docs-toggle:focus {
+      background: var(--cs-line) !important;
+      color: var(--cs-white) !important;
+      outline: 2px solid var(--cs-line);
+      outline-offset: 2px;
+    }
+
+    .docs-panel {
+      grid-area: samples;
+      margin: 0.2rem 0 0;
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      border: 2px solid var(--cs-line);
+      box-shadow: 7px 7px 0 var(--cs-line), 12px 12px 0 rgba(0, 87, 255, 0.2);
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    .docs-panel[hidden] {
+      display: none !important;
+    }
+
+    .docs-frame {
+      min-height: min(44rem, 82vh);
+      display: flex;
+      flex-direction: column;
+      background:
+        linear-gradient(90deg, rgba(0,0,0,0.035) 1px, transparent 1px) 0 0 / 2rem 2rem,
+        linear-gradient(180deg, rgba(0,0,0,0.035) 1px, transparent 1px) 0 0 / 2rem 2rem,
+        var(--cs-white);
+    }
+
+    .docs-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: clamp(1rem, 2.2vw, 1.8rem);
+      border-bottom: 2px solid var(--cs-line);
+      background: var(--cs-white);
+      position: relative;
+    }
+
+    .docs-head::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0.72rem;
+      background: linear-gradient(180deg, var(--cs-red) 0 33%, var(--cs-yellow) 33% 66%, var(--cs-blue) 66% 100%);
+      border-right: 2px solid var(--cs-line);
+    }
+
+    .docs-eyebrow {
+      display: inline-block;
+      margin: 0 0 0.35rem 0.8rem;
+      padding: 0.12rem 0.36rem;
+      background: var(--cs-line);
+      color: var(--cs-white);
+      font-size: 0.7rem;
+      font-weight: 900;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .docs-title {
+      margin: 0 0 0.2rem 0.8rem;
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: clamp(3rem, 6vw, 6.2rem);
+      font-weight: 400;
+      letter-spacing: -0.065em;
+      line-height: 0.86;
+      text-transform: lowercase;
+    }
+
+    .docs-subtitle {
+      max-width: 46rem;
+      margin: 0.45rem 0 0 0.85rem;
+      font-size: clamp(0.88rem, 1.2vw, 1.05rem);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1.35;
+    }
+
+    .docs-close {
+      flex: 0 0 auto;
+      min-height: 2.25rem;
+      padding: 0.35rem 0.75rem;
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      border: 2px solid var(--cs-line);
+      box-shadow: 3px 3px 0 var(--cs-line);
+      font: inherit;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .docs-close:hover,
+    .docs-close:focus {
+      background: var(--cs-red);
+      color: var(--cs-white);
+      outline: 2px solid var(--cs-line);
+      outline-offset: 2px;
+    }
+
+    .docs-close:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--cs-line);
+    }
+
+    .docs-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem clamp(1rem, 2.2vw, 1.8rem);
+      border-bottom: 2px solid var(--cs-line);
+      background: var(--cs-white);
+    }
+
+    .docs-search-label {
+      display: inline-flex;
+      align-items: center;
+      align-self: stretch;
+      margin: -0.65rem 0;
+      padding: 0 0.65rem;
+      background: var(--cs-line);
+      color: var(--cs-yellow);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .docs-search {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 2.1rem;
+      padding: 0.34rem 0.55rem;
+      border: 2px solid var(--cs-line);
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      box-shadow: 3px 3px 0 var(--cs-line);
+      font: inherit;
+      font-weight: 900;
+    }
+
+    .docs-search:focus {
+      outline: 2px solid var(--cs-blue);
+      outline-offset: 2px;
+    }
+
+    .docs-layout {
+      display: grid;
+      grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr);
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+
+    .docs-nav {
+      border-right: 2px solid var(--cs-line);
+      background: var(--cs-white);
+      padding: 0.8rem;
+      overflow: auto;
+    }
+
+    .docs-nav-button {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 2.2rem minmax(0, 1fr);
+      gap: 0.45rem;
+      align-items: center;
+      margin: 0 0 0.42rem;
+      padding: 0.36rem 0.45rem;
+      border: 2px solid var(--cs-line);
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      box-shadow: 2px 2px 0 var(--cs-line);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.045em;
+      text-align: left;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .docs-nav-button:nth-child(3n + 1):hover,
+    .docs-nav-button:nth-child(3n + 1):focus { background: var(--cs-red); color: var(--cs-white); }
+    .docs-nav-button:nth-child(3n + 2):hover,
+    .docs-nav-button:nth-child(3n + 2):focus { background: var(--cs-yellow); color: var(--cs-ink); }
+    .docs-nav-button:nth-child(3n):hover,
+    .docs-nav-button:nth-child(3n):focus { background: var(--cs-blue); color: var(--cs-white); }
+
+    .docs-nav-button.is-active {
+      background: var(--cs-line);
+      color: var(--cs-white);
+      box-shadow: 4px 4px 0 var(--cs-blue);
+    }
+
+    .docs-nav-num {
+      color: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .docs-content {
+      overflow: auto;
+      padding: clamp(1rem, 2.5vw, 2.2rem);
+      max-height: min(52rem, 82vh);
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .docs-section {
+      max-width: 68rem;
+      margin: 0 auto 2.2rem;
+      padding-bottom: 2rem;
+      border-bottom: 2px solid var(--cs-line);
+    }
+
+    .docs-section:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .docs-section-kicker {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.14rem 0.42rem;
+      background: var(--cs-line);
+      color: var(--cs-yellow);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .docs-content h3 {
+      margin: 0.55rem 0 0.65rem;
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: clamp(2.1rem, 4vw, 4.4rem);
+      font-weight: 400;
+      letter-spacing: -0.055em;
+      line-height: 0.92;
+      text-transform: lowercase;
+    }
+
+    .docs-content h4 {
+      display: inline-flex;
+      margin: 1.25rem 0 0.5rem;
+      padding: 0.13rem 0.45rem;
+      background: var(--cs-white);
+      color: var(--cs-ink);
+      border: 2px solid var(--cs-line);
+      box-shadow: 3px 3px 0 var(--cs-line);
+      font-size: 0.92rem;
+      font-weight: 900;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .docs-content p,
+    .docs-content li {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: 1.04rem;
+      line-height: 1.55;
+    }
+
+    .docs-content p {
+      margin: 0.55rem 0;
+    }
+
+    .docs-content ul,
+    .docs-content ol {
+      margin: 0.55rem 0 0.9rem;
+      padding-left: 1.35rem;
+    }
+
+    .docs-content code {
+      font-family: "Courier New", Courier, monospace;
+      font-weight: 900;
+      background: var(--cs-white);
+      border: 1.5px solid var(--cs-line);
+      box-shadow: 2px 2px 0 var(--cs-line);
+      padding: 0.02rem 0.26rem;
+    }
+
+    .docs-code {
+      margin: 0.85rem 0 1rem;
+      border: 2px solid var(--cs-line);
+      border-left: 0.75rem solid var(--cs-blue);
+      box-shadow: 4px 4px 0 var(--cs-line);
+      background: var(--cs-white);
+      overflow: auto;
+    }
+
+    .docs-code pre {
+      margin: 0;
+      padding: 0.82rem 0.95rem;
+      font: 900 0.92rem/1.42 "Courier New", Courier, monospace;
+      white-space: pre;
+    }
+
+    .docs-callout {
+      margin: 1rem 0;
+      padding: 0.8rem 0.9rem;
+      border: 2px solid var(--cs-line);
+      border-left: 0.75rem solid var(--cs-yellow);
+      background: var(--cs-white);
+      box-shadow: 4px 4px 0 var(--cs-line);
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: 1.06rem;
+      line-height: 1.5;
+    }
+
+    .docs-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.9rem 0 1.1rem;
+      background: var(--cs-white);
+      box-shadow: 4px 4px 0 var(--cs-line);
+    }
+
+    .docs-table th,
+    .docs-table td {
+      border: 2px solid var(--cs-line);
+      padding: 0.42rem 0.55rem;
+      vertical-align: top;
+    }
+
+    .docs-table th {
+      background: var(--cs-line);
+      color: var(--cs-white);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: left;
+    }
+
+    .docs-table td:first-child {
+      font-family: "Courier New", Courier, monospace;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .docs-empty {
+      display: none;
+      max-width: 38rem;
+      margin: 3rem auto;
+      padding: 1rem;
+      border: 2px solid var(--cs-line);
+      box-shadow: 4px 4px 0 var(--cs-line);
+      background: var(--cs-white);
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .docs-content.is-empty .docs-empty {
+      display: block;
+    }
+
+    .docs-content.is-empty .docs-section {
+      display: none;
+    }
+
+    @media (max-width: 54rem) {
+      .docs-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .docs-nav {
+        border-right: 0;
+        border-bottom: 2px solid var(--cs-line);
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        gap: 0.42rem;
+        max-height: 16rem;
+      }
+
+      .docs-nav-button {
+        margin: 0;
+      }
+
+      .docs-tools {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .docs-search-label {
+        margin: 0;
+        min-height: 1.7rem;
+      }
+    }
+
+  
+
+    /* Transport command captions — each control carries its execution shortcut/action. */
+    .controls button,
+    .controls a,
+    .controls .example-picker-button {
+      gap: 0.16rem;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 3rem;
+      padding-top: 0.38rem;
+      padding-bottom: 0.32rem;
+    }
+
+    .controls .button-main,
+    .controls .button-shortcut {
+      display: block;
+      pointer-events: none;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .controls .button-main {
+      font-size: 0.96em;
+      letter-spacing: 0.12em;
+      font-weight: 900;
+    }
+
+    .controls .button-shortcut {
+      margin-top: 0.12rem;
+      font-size: 0.56rem;
+      letter-spacing: 0.08em;
+      font-weight: 900;
+      opacity: 0.74;
+      text-transform: uppercase;
+    }
+
+    #play {
+      min-height: 3.12rem;
+      min-width: 11.8rem;
+    }
+
+    #play .button-main,
+    #play .button-shortcut {
+      color: var(--cs-white);
+      background: var(--cs-line);
+      padding-left: 0.45rem;
+      padding-right: 0.45rem;
+    }
+
+    #play .button-shortcut {
+      color: var(--cs-yellow);
+      opacity: 1;
+      padding-top: 0.06rem;
+      padding-bottom: 0.06rem;
+    }
+
+    #safe-play {
+      padding-top: 0.8rem;
+    }
+
+    #stop .button-shortcut,
+    #input-toggle[aria-expanded="true"] .button-shortcut,
+    #input-toggle:hover .button-shortcut,
+    #input-toggle:focus .button-shortcut,
+    #docs-toggle[aria-expanded="true"] .button-shortcut,
+    #docs-toggle:hover .button-shortcut,
+    #docs-toggle:focus .button-shortcut {
+      opacity: 0.86;
+      color: currentColor;
+    }
+
+    .controls .example-picker-button {
+      align-items: flex-start;
+      min-height: 3rem;
+      padding-right: 2rem !important;
+    }
+
+    .controls .example-picker-button .button-shortcut {
+      opacity: 0.68;
+    }
+
+    .controls .example-picker-button::after {
+      top: 50%;
+      transform: translateY(-50%);
+    }
+</style>
+</head>
+<body>
+    <main class="shell repl-shell">
+    <h1 class="product-title"><i>seb’s repl</i></h1>
+    <p class="lede">
+      a score-grid language for live input, samples, strings, and weather.
+      <code>Cmd-Enter</code> evaluates ·
+      <code>Cmd-Shift-Enter</code> replays ·
+      <code>Esc</code> stops ·
+      <code>Tab</code> indents.
+    </p>
+
+    <div id="repl-workspace" class="repl-workspace reference-closed">
+      <section class="repl-main" aria-label="REPL workspace">
+        <div class="status" id="status">idle</div>
+
+        <div id="transport-viz" class="transport-viz" aria-label="transport visualization">
+          <div class="beat-row">
+            <div class="beat-label">beat</div>
+            <div class="beat-dots" id="beat-dots"></div>
+          </div>
+          <div class="block-rows" id="block-rows"></div>
+        </div>
+
+        <div class="editor-wrap">
+          <div id="editor" class="repl-editor" aria-label="REPL score editor"></div>
+        </div>
+
+        <div class="controls">
+          <span class="bracket">[</span> <button id="play" type="button" title="Cmd-Enter: evaluate and restart; frozen random choices may reroll"><span class="button-main">evaluate</span><span class="button-shortcut">⌘↵</span></button> <span class="bracket">]</span>
+          <span class="sep">·</span>
+          <span class="bracket">[</span> <button id="safe-play" type="button" title="Cmd-Shift-Enter: replay transport without unlocking frozen random choices"><span class="button-main">replay</span><span class="button-shortcut">⇧⌘↵</span></button> <span class="bracket">]</span>
+          <span class="sep">·</span>
+          <span class="bracket">[</span> <button id="stop" type="button" title="Esc: stop all currently sounding voices"><span class="button-main">stop</span><span class="button-shortcut">esc</span></button> <span class="bracket">]</span>
+          <span class="sep">·</span>
+          <span class="bracket">[</span> <button id="share" type="button" title="copy a shareable patch link"><span class="button-main">share</span><span class="button-shortcut">copy link</span></button> <span class="bracket">]</span>
+          <span class="sep">·</span>
+          <span class="bracket">[</span> example
+          <select id="example-select">
+            <option value="">load...</option>
+            <option value="default.txt">default</option>
+            <option value="1. literal-vs-coupled.txt">literal vs coupled</option>
+            <option value="2. pitch-organism.txt">pitch organism</option>
+            <option value="3. sample-field.txt">sample field</option>
+            <option value="4. speed-warp.txt">speed warp</option>
+            <option value="5. weather-dew.txt">weather dew</option>
+            <option value="6. quake-rupture.txt">quake rupture</option>
+            <option value="7. tide-breath.txt">tide breath</option>
+            <option value="8. solar-flare.txt">solar flare</option>
+            <option value="9. archive-memory.txt">archive memory</option>
+            <option value="10. notation-reference.txt">notation reference</option>
+            <option value="11. effect-surfaces.txt">effect surfaces</option>
+            <option value="12. weather-body.txt">weather body</option>
+            <option value="13. archive-scar.txt">archive scar</option>
+            <option value="14. fades.txt">fades</option>
+            <option value="15. live-input.txt">live input primer</option>
+            <option value="16. live-input-modulation.txt">live input modulation</option>
+            <option value="17. live-input-as-silent-attractor.txt">silent mic attractor</option>
+            <option value="18. live-input-as-audible-material.txt">audible mic material</option>
+            <option value="19. tab-input-sample-weather.txt">tab input sample weather</option>
+            <option value="20. interface-input-cybernetic-score.txt">interface input cybernetic score</option>
+
+
+          </select>
+          <span class="bracket">]</span>
+          <span class="sep">·</span>
+          <span class="bracket">[</span> <button id="samples-toggle" type="button" aria-expanded="false"><span class="button-main">samples</span><span class="button-shortcut">open bank</span></button> <span class="bracket">]</span>
+          <span class="sep">·</span>
+          <span class="bracket">[</span> <button id="input-toggle" type="button" aria-expanded="false" aria-controls="input-panel"><span class="button-main">input</span><span class="button-shortcut">arm route</span></button> <span class="bracket">]</span>
+          <span class="sep">·</span>
+          <span class="bracket">[</span> <button id="reference-toggle" type="button" aria-expanded="false" aria-controls="reference-panel"><span class="button-main">reference</span><span class="button-shortcut">surface map</span></button> <span class="bracket">]</span>
+          <span class="sep">·</span>
+          <span class="bracket">[</span> <button id="docs-toggle" type="button" aria-expanded="false" aria-controls="docs-panel"><span class="button-main">docs</span><span class="button-shortcut">manual</span></button> <span class="bracket">]</span>
+        </div>
+
+        <div id="input-panel" class="input-panel" hidden>
+          <div class="input-panel-row">
+            <strong>input</strong>
+            <label>source
+              <select id="input-kind">
+                <option value="mic">mic</option>
+                <option value="interface">interface</option>
+                <option value="tab">tab audio</option>
+              </select>
+            </label>
+            <label>device
+              <select id="input-device">
+                <option value="">default</option>
+              </select>
+            </label>
+            <button id="input-enable" type="button">enable audio input</button>
+            <button id="input-stop" type="button">stop input</button>
+          </div>
+          <div class="input-panel-row">
+            <span id="input-status" class="input-status source-fallback">disconnected</span>
+            <span class="input-meter" aria-label="input level"><span id="input-meter-fill" class="input-meter-fill"></span></span>
+            <span>DSL: <code>input mic</code>, <code>input interface</code>, <code>input tab</code>; <code>gain 0</code> still listens.</span>
+          </div>
+        </div>
+
+        <div id="samples-panel" class="samples-panel" hidden>
+          <div class="samples-panel-head">
+            <span class="samples-panel-title">sample bank</span>
+            <input id="samples-filter" type="text" placeholder="filter (e.g. tub, amp-01)" autocomplete="off" spellcheck="false" />
+            <span class="samples-panel-hint">click a name to insert it at the cursor</span>
+          </div>
+          <div id="samples-groups" class="samples-groups"></div>
+        </div>
+
+        <ul id="errors"></ul>
+      </section>
+
+      <aside id="reference-panel" class="reference-panel" aria-label="REPL reference" hidden>
+        <div class="reference-panel-head">
+          <div>
+            <div class="reference-title">reference</div>
+            <div class="reference-subtitle">cbassuarez repl</div>
+          </div>
+          <button id="reference-close" class="reference-close" type="button">[ close ]</button>
+        </div>
+
+        <section class="reference-section">
+          <div class="reference-section-title">keyboard</div>
+          <div class="reference-table">
+            <code class="reference-key">Cmd-Enter</code><span class="reference-value">evaluate</span>
+            <code class="reference-key">Cmd-Shift-Enter</code><span class="reference-value">replay</span>
+            <code class="reference-key">Esc</code><span class="reference-value">stop</span>
+            <code class="reference-key">Tab</code><span class="reference-value">indent / complete</span>
+          </div>
+        </section>
+
+        <section class="reference-section">
+          <div class="reference-section-title">notation</div>
+          <div class="reference-table">
+            <code class="reference-key">|</code><span class="reference-value">bar divider</span>
+            <code class="reference-key">.</code><span class="reference-value">rest</span>
+            <code class="reference-key">~</code><span class="reference-value">sustain / hold</span>
+            <code class="reference-key">(...)</code><span class="reference-value">subdivide one slot</span>
+            <code class="reference-key">;</code><span class="reference-value">gate to rhythmic unit</span>
+          </div>
+        </section>
+
+        <section class="reference-section">
+          <div class="reference-section-title">wildcards</div>
+          <div class="reference-table">
+            <code class="reference-key">*</code><span class="reference-value">random now</span>
+            <code class="reference-key">*!</code><span class="reference-value">frozen random</span>
+            <code class="reference-key">*~</code><span class="reference-value">continuous random motion</span>
+            <code class="reference-key">*&amp;16</code><span class="reference-value">drift over 16 seconds</span>
+          </div>
+        </section>
+
+        <section class="reference-section">
+          <div class="reference-section-title">samples</div>
+          <div class="reference-table">
+            <code class="reference-key">snm-*</code><span class="reference-value">random sample</span>
+            <code class="reference-key">snm-*&amp;24</code><span class="reference-value">crossfade through bank</span>
+            <code class="reference-key">snm-*&amp;24;</code><span class="reference-value">gated crossfade</span>
+          </div>
+        </section>
+
+        <section class="reference-section">
+          <div class="reference-section-title">attractors</div>
+          <div class="reference-table">
+            <code class="reference-key">weather.dew</code><span class="reference-value">humid pressure</span>
+            <code class="reference-key">archive</code><span class="reference-value">memory / lineage</span>
+            <code class="reference-key">quake</code><span class="reference-value">rupture</span>
+            <code class="reference-key">tide</code><span class="reference-value">cyclic breath</span>
+          </div>
+        </section>
+
+        <section class="reference-section">
+          <div class="reference-section-title">effects</div>
+          <div class="reference-table">
+            <code class="reference-key">space</code><span class="reference-value">environment</span>
+            <code class="reference-key">body</code><span class="reference-value">material resonance</span>
+            <code class="reference-key">compress</code><span class="reference-value">regulation</span>
+            <code class="reference-key">grain</code><span class="reference-value">fragments</span>
+            <code class="reference-key">scar</code><span class="reference-value">return / residue</span>
+          </div>
+        </section>
+
+        <section class="reference-section">
+          <div class="reference-section-title">fade</div>
+          <div class="reference-table">
+            <code class="reference-key">fade in 30s</code><span class="reference-value">silent to present, then stay present</span>
+            <code class="reference-key">fade out 30s</code><span class="reference-value">present to silent, then stay silent</span>
+            <code class="reference-key">fade inout 30s</code><span class="reference-value">cycle in → out forever</span>
+            <code class="reference-key">fade outin 30s</code><span class="reference-value">cycle out → in forever</span>
+            <code class="reference-key">fade inout 30s hold 10s</code><span class="reference-value">add high/low holds between fades</span>
+            <code class="reference-key">fade hold</code><span class="reference-value">freeze current fade level</span>
+            <code class="reference-key">fade clear</code><span class="reference-value">remove fade automation</span>
+          </div>
+          <div class="reference-section-note">
+            <code>gain</code> is event loudness; <code>fade</code> is block presence after event gain/effects.
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <div id="docs-panel" class="docs-panel" hidden aria-label="seb’s repl documentation">
+      <div class="docs-frame">
+        <header class="docs-head">
+          <div>
+            <div class="docs-eyebrow">printed guide / local manual</div>
+            <h2 class="docs-title">seb’s repl</h2>
+            <p class="docs-subtitle">a score-grid language for live input, samples, strings, and weather</p>
+          </div>
+          <button id="docs-close" class="docs-close" type="button" aria-label="Close documentation">close</button>
+        </header>
+        <div class="docs-tools">
+          <label class="docs-search-label" for="docs-search">search docs</label>
+          <input id="docs-search" class="docs-search" type="search" autocomplete="off" spellcheck="false" placeholder="voice, attractor, grain, replay…" />
+        </div>
+        <div class="docs-layout">
+          <nav id="docs-nav" class="docs-nav" aria-label="Documentation sections"></nav>
+          <article id="docs-content" class="docs-content" tabindex="-1"></article>
+        </div>
+      </div>
+    </div>
+
+    <div class="help legacy-docs" id="legacy-docs" hidden>
+      <p><strong>editor</strong></p>
+      <p>
+        The editor treats the score as literal syntax. Browser autocorrect,
+        smart punctuation, and double-space periods are suppressed. Completions
+        are suggestions only — the REPL does not silently rewrite your patch.
+      </p>
+      <p><strong>keyboard</strong></p>
+      <p>
+        <code>Cmd-Enter</code> evaluates the patch and rebuilds runtime state.
+        <code>Cmd-Shift-Enter</code> replays the current patch without
+        unlocking frozen random choices. <code>Esc</code> stops all active
+        voices and keeps focus in the editor. <code>Tab</code> inserts two
+        spaces, or accepts an open completion. <code>Cmd-/</code> toggles
+        line comments.
+      </p>
+      <p><strong>how to read this</strong></p>
+      <p>
+        Each voice is a block. The first line declares the voice (<code>string</code> or
+        <code>sample</code>) and lays out one or more bars of slots. Lines below
+        override parameters either as scalars (<code>decay 4</code>) or as one
+        value per slot, aligned underneath. Bars are separated by <code>|</code>;
+        rests are <code>.</code>; <code>~</code> sustains the previous note.
+      </p>
+      <p><strong>slots</strong></p>
+      <p>
+        <code>A3 C#4 Bb2 F#5</code> — scientific pitch notation; <code>A4 = 440 Hz</code>.<br>
+        <code>.</code> or <code>-</code> — rest. <code>~</code> — extend the previous note.<br>
+        Sample slots are bare ids from the bank: <code>tub-xither-forge</code>, <code>amp-014</code>, <code>b3-32</code>, <code>snm-021</code>, <code>lux-007</code>.
+      </p>
+      <p><strong>nesting (tuplets, subdivisions)</strong></p>
+      <p>
+        Wrap a group of tokens in <code>(&nbsp;)</code> to subdivide a single slot's
+        time evenly across them. Nest as deep as you want.
+        <br>
+        <code>string&nbsp;&nbsp;A3&nbsp;&nbsp;(C4 E4 G4)&nbsp;&nbsp;G4&nbsp;&nbsp;(D4 (F4 A4))</code><br>
+        — slot 1 fits three notes (a triplet), slot 3 nests a duple inside its second half.
+      </p>
+      <p><strong>polyrhythms</strong></p>
+      <p>
+        Two voice blocks with different slot counts per bar play in
+        parallel automatically — that's a polyrhythm.
+        <br>
+        <code>string&nbsp;&nbsp;A3 C4 E4 G4&nbsp;&nbsp;</code> (4 against)<br>
+        <code>sample&nbsp;&nbsp;tub-xither-forge . . tub-wetair-veil . .</code> (6 against)
+      </p>
+      <p><strong>parameters</strong></p>
+      <p>
+        <code>force</code> — <code>pp p mp mf f ff fff</code> or 0–1.<br>
+        <code>decay</code> — seconds (0.4–8). <code>crush</code> — bit depth (4–16).<br>
+        <code>pan</code> — <code>left center right</code> or ±1. <code>gain</code> — <code>quiet half full loud</code> or 0–1.5.<br>
+        <code>tone</code> — <code>dark bright</code> or 0–1. <code>harm</code> — <code>simple pair triad rich</code>.<br>
+        <code>octave</code> — integer ±2. <code>every</code> — <code>4 bars</code> or <code>8 beats</code>.<br>
+        Sample-only: <code>rate</code> — 0.25–4 (pitch shift). <code>start</code> — seconds into the buffer.
+      </p>
+      <p><strong>directives</strong></p>
+      <p>
+        <code>tempo 110</code> · <code>meter 4/4</code>
+      </p>
+      <p><strong>sample bank</strong></p>
+      <p>
+        300 one-shots, mirrored from <a href="/labs/chunk-surfer">/labs/chunk-surfer</a>:<br>
+        <code>main_b3</code>: <code>b3-01</code> … <code>b3-64</code> (64).<br>
+        <code>THE TUB</code>: 20 named (<code>tub-xither-forge</code>, <code>tub-wetair-veil</code>, …) + ultrachunk <code>tub-s0001</code> … (44).<br>
+        <code>amplifications</code>: <code>amp-001</code> … <code>amp-064</code>.<br>
+        <code>soundnoisemusic</code>: <code>snm-001</code> … <code>snm-064</code>.<br>
+        <code>lux_nova</code>: <code>lux-001</code> … <code>lux-064</code>.
+      </p>
+      <p><strong>sample selectors (wildcards, freeze, gradients)</strong></p>
+      <p>
+        Sample slots can be more than just a single name. Selector tokens combine three operators:
+      </p>
+      <p>
+        <code>*</code> — random pick from a pool.<br>
+        <code>!</code> — freeze the pick (lock the random roll on the first hit).<br>
+        <code>&amp;N</code> — gradient over <code>N</code> seconds (equal-power audio crossfade between the active pair).<br>
+        <code>/</code> — union of pools (concrete name <em>or</em> wildcard).
+      </p>
+      <p>
+        examples:<br>
+        <code>snm-*</code> — different random snm sample on every fire.<br>
+        <code>snm-*!</code> — random snm sample, frozen — same one every fire.<br>
+        <code>snm-*&amp;30</code> — pair (A, B) of random snm samples; over 30s, crossfade probabilistically from A to B; then advance: A := B, B := newRandom; repeat.<br>
+        <code>snm-*&amp;30!</code> — frozen pair (A, B); 30s of mostly-A, 30s of mostly-B, oscillating forever.<br>
+        <code>snm-*/tub-*&amp;30</code> — pool is the union of snm and tub banks, gradient as above.<br>
+        <code>snm-001/tub-xither-forge</code> — random pick between exactly these two.<br>
+        <code>*</code> alone — pool is the whole bank.
+      </p>
+      <p><strong>also playable from the command line</strong></p>
+      <p>
+        the same DSL renders to a WAV stream over SSH. pipe it into your local
+        audio player and the patch you're typing here plays through your shell:
+      </p>
+      <p style="margin-left: 1em;">
+        <code>ssh ssh.cbassuarez.com repl &lt; patch.txt | mpv -</code><br>
+        <code>ssh ssh.cbassuarez.com repl &lt; patch.txt | ffplay -nodisp -autoexit -</code><br>
+        <code>ssh ssh.cbassuarez.com repl &lt; patch.txt | sox -t wav - -d</code>
+      </p>
+      <p>
+        you can also play a previously-shared patch by passing its hash:
+      </p>
+      <p style="margin-left: 1em;">
+        <code>ssh ssh.cbassuarez.com repl v1.H4sIAAAA… | mpv -</code>
+      </p>
+      <p>
+        by default 8 bars are rendered (capped to ~30 s). pass
+        <code>--bars N</code> to render more. output is 22 kHz stereo 16-bit WAV.
+        run <code>ssh ssh.cbassuarez.com repl --help</code> for the full usage.
+      </p>
+      <p>
+        <a href="/labs/string">/labs/string</a> for the underlying instrument ·
+        <a href="/colophon">/colophon</a> · <a href="/access">/access</a>
+      </p>
+      <p>
+      Parameter rows are control streams. In addition to literal values, params accept
+      <code>*</code> to roll a random value when the transport reaches that operator,
+      <code>~</code> to hold the previous resolved value,
+      <code>_</code> to reset to the parameter default,
+      <code>*!</code> to roll once the first time transport reaches that operator and then lock it until re-evaluation,
+      <code>*~</code> for continuous random motion while the event is sounding, and
+      <code>*&amp;N</code> for a drifting random window over <code>N</code> seconds.
+      </p>
+      
+      <p>
+        <code>[evaluate]</code> / <code>Cmd-Enter</code> is a hard evaluate: it reparses the editor,
+        restarts transport, and frozen random choices may reroll. <code>[replay]</code> /
+        <code>Cmd-Shift-Enter</code> replays transport without unlocking <code>*!</code>,
+        frozen sample selectors, or frozen random param/effect states. Plain <code>*</code>
+        still rerolls whenever transport reaches it.
+      </p>
+
+      <pre><code>string (*!4 *4 *4 *4) (*!4 *4 *4 *4)
+      decay  (* 1 1 1)      (* 1 1 1)
+      pan    (left right)   (center *)</code></pre>
+
+      <pre><code>string A3 C4 E4 G4
+      pan    *  ~  *  ~
+      crush  _  *  ~  _
+      gain   1  ~  _  *!</code></pre>
+
+      <p>
+        Vector params resolve against flattened event leaves, so control streams also
+        address subdivisions. For example, <code>pan * ~ _ right</code> can address
+        individual notes inside <code>(C4 E4)</code>, not only the parent beat.
+      </p>
+      <p>
+        String voices also accept pitch wildcards. <code>*</code> chooses a random
+        pitch from the default universe <code>A2–G5</code>, <code>*!</code> freezes
+        a fully random pitch at that leaf, <code>*4</code> chooses a random pitch
+        class in octave 4, <code>*!4</code> freezes a random pitch class in octave
+        4, <code>A*</code> chooses a random A octave, and <code>A*!</code> freezes
+        one. Write <code>* *</code> for two random notes; <code>**</code> is
+        intentionally invalid. <code>*4!</code> is also invalid; write
+        <code>*!4</code> because <code>!</code> freezes the randomized axis.
+      </p>
+
+      <pre><code>string   *   (* *)   *   *     |   *   *   (* * *)   *!
+      string   *3  (*3! *3) *4  *4   |   *   *   (* * *)   *!
+      string   A*  (C*! E*) G*  ~    |   A3  C4  (E*! G4 B4) ~</code></pre>
+      
+      <p>
+        <code>speed</code> is pattern-time: it changes how fast a voice block consumes
+        its event stream. <code>rate</code> is sample playback-time. Use
+        <code>speed 2</code> for doubletime, <code>speed 1/2</code> for halftime,
+        <code>speed pi/4</code> for an irrational relation, <code>speed *</code> for
+        random musical speed, <code>speed *!</code> for frozen random speed,
+        <code>speed *&amp;8</code> for an eight-second drift, and
+        <code>speed (2 1 0.5 1)</code> for a nested speed stream. Do not write
+        phrase-level <code>*2</code>; <code>*</code> already means wildcard in this REPL.
+      </p>
+
+      <pre><code>string   (*!4 *4 *4 *4) (*!4 *4 *4 *4) (*!4 *4 *4 *4) (*!4 *4 *4 *4)
+      speed    (2 1 1/2 pi/4)
+      force    f    mf        p    p     |   ff   mf   p             p
+      decay    (* 1 1 1) (* 1 1 1) (* 1 1 1) (* 1 1 1)
+      pan      (* ~ _ right) (* ~ _ left) (* ~ _ right) (* ~ _ left)
+      crush    8</code></pre>
+      
+      <p><strong>attractors</strong></p>
+      <p>
+        <code>attractor</code> couples a block to a normalized bias field rather than
+        a fixed preset. Public/world attractors include <code>weather</code>,
+        <code>quake</code>, <code>tide</code>, <code>solar</code>, <code>air</code>,
+        <code>traffic</code>, <code>grid</code>, <code>orbit</code>,
+        <code>civic</code>, and <code>archive</code>. Local/internal attractors include
+        <code>tub</code>, <code>room</code>, <code>audience</code>, <code>mic</code>,
+        <code>body</code>, <code>memory</code>, <code>habit</code>,
+        <code>error</code>, and <code>feedback</code>.
+      </p>
+      <p>
+        Attractors bias wildcard and control-stream choices: <code>*</code>,
+        <code>*!</code>, <code>*&amp;N</code>, random pitches, sample selectors,
+        random <code>speed</code>, <code>pan</code>, <code>gain</code>,
+        <code>rate</code>, <code>start</code>, <code>crush</code>, and related params.
+        Explicit literal values still win.
+      </p>
+      <pre><code>tempo 96
+      meter 4/4
+
+      string   (*!4 *4 *4 *4) (*!4 *4 *4 *4) (*!4 *4 *4 *4) (*!4 *4 *4 *4)
+      attractor weather.dew
+      source   station KLAX
+      speed    (2 1 1/2 pi/4)
+      force    f    mf        p    p     |   ff   mf   p             p
+      decay    (* 1 1 1) (* 1 1 1) (* 1 1 1) (* 1 1 1)
+      pan      (* ~ _ right) (* ~ _ left) (* ~ _ right) (* ~ _ left)
+
+      sample   snm-*/tub-*&30;
+      attractor quake
+      source   feed all_day
+      gain     *
+      rate     *&12
+      start    *</code></pre>
+    </div>
+    
+    <p>
+      Attractors also color literal material. A block with <code>attractor weather.dew</code>
+      is routed through a light coupling bus — filter, saturation, and delay/wet coloration —
+      and its resolved event parameters are gently modulated after parsing. Literal values
+      remain anchors: <code>decay 4</code> is still a four-second decision, but the attractor
+      may lengthen, soften, haze, or spatially drift it according to the current normalized
+      signal state.
+    </p>
+    <p><strong>effect surfaces</strong></p>
+    <p>
+      Effect rows are not plugin inserts; they are regulatory surfaces on the block.
+      <code>compress</code> stabilizes, <code>space</code> remembers,
+      <code>resonance</code> and <code>comb</code> form a body,
+      <code>chorus</code> thickens motion, <code>excite</code> adds edge,
+      <code>blur</code> softens contour, and <code>grain</code>/<code>scar</code>
+      add residue and memory pressure.
+    </p>
+    <p>
+      These rows accept the same control-stream operators as params:
+      <code>*</code>, <code>~</code>, <code>_</code>, <code>*!</code>,
+      <code>*&amp;N</code>, <code>*~</code>, and parentheses.
+    </p>
+
+    <pre><code>string   A3   C4   E4   G4
+    decay    4
+    body     metal
+    space    0.28
+    compress 0.25
+    chorus   0.14</code></pre>
+
+    <pre><code>string   *!4   (*4 A*)   ~   C*!
+    attractor weather.dew
+    body     0.5
+    space    *&amp;24
+    blur     0.28
+    comb     *~
+    compress 0.3
+    pan      *~</code></pre>
+
+    <pre><code>sample   snm-*&amp;32;   ~   tub-*&amp;48;   ~
+    attractor archive
+    grain    0.35
+    scar     0.25
+    space    memory
+    body     0.4
+    comb     *~
+    rate     *~
+    pan      *~</code></pre>
+  </main>
+
+
+  <script>
+    (() => {
+      const relabelTransport = () => {
+        const play = document.getElementById('play');
+        const replay = document.getElementById('safe-play');
+        if (play) {
+          play.textContent = 'evaluate';
+          play.title = 'Cmd-Enter: evaluate and restart; frozen random choices may reroll';
+          play.setAttribute('aria-label', 'Evaluate score');
+        }
+        if (replay) {
+          replay.textContent = 'replay';
+          replay.title = 'Cmd-Shift-Enter: replay without unlocking frozen random choices';
+          replay.setAttribute('aria-label', 'Replay score without unlocking frozen random choices');
+        }
+        // Do not rewrite `main.innerHTML` here. That destroys the mounted
+        // CodeMirror view after repl.js has already initialized, leaving the
+        // visible editor disconnected from the runtime/default-example loader.
+        // Static copy is already authored as evaluate/replay in the document.
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', relabelTransport, { once: true });
+      } else {
+        relabelTransport();
+      }
+    })();
+  </script>
+
+  <script src="./voices/string.js?v=20260503r10"></script>
+  <script src="./voices/sample.js?v=20260503r10"></script>
+  <script src="./voices/input.js?v=20260503r1"></script>
+  <script src="./dsl.js?v=20260503r8"></script>
+  <script src="./attractors.js?v=20260503r7"></script>
+  <script src="./scheduler.js?v=20260503r11"></script>
+  <script src="./codemirror.bundle.js?v=20260503r1"></script>
+  <script src="./repl-editor.js?v=20260503r1"></script>
+  <script src="./docs.js?v=20260503r1"></script>
+  <script src="./repl.js?v=20260503r13" defer></script>
+</body>
+</html>
