@@ -83,6 +83,7 @@ type Env = {
   RATE_LIMIT_STRING_SOCKET?: RateLimitBinding;
   RATE_LIMIT_COROOM_SOCKET?: RateLimitBinding;
   RATE_LIMIT_BFV_QUALIFY?: RateLimitBinding;
+  RATE_LIMIT_BFV_SOCKET?: RateLimitBinding;
   STRING_ROOM: DurableObjectNamespace;
   CO_ROOM: DurableObjectNamespace;
   BFV_ROOM: DurableObjectNamespace;
@@ -1613,6 +1614,10 @@ export class BodyForVisitsRoom {
   constructor(state: DurableObjectState, env: Env) {
     this.state = state;
     this.env = env;
+    // Idle keepalive pings are answered by the runtime without waking the DO.
+    this.state.setWebSocketAutoResponse(
+      new WebSocketRequestResponsePair("ping", "pong")
+    );
     void this.state.blockConcurrencyWhile(async () => {
       this.ensureSchema();
       this.ready = true;
@@ -1707,9 +1712,91 @@ export class BodyForVisitsRoom {
     };
   }
 
+  // Presence = the number of open corpus pages (live WebSockets). Counted per
+  // socket, so it stays simple, visible, and survives DO hibernation.
+  private presenceCount(exclude?: WebSocket): number {
+    let n = 0;
+    for (const ws of this.state.getWebSockets()) {
+      if (exclude && ws === exclude) continue;
+      n++;
+    }
+    return n;
+  }
+
+  private broadcast(message: string, exclude?: WebSocket): void {
+    for (const ws of this.state.getWebSockets()) {
+      if (ws === exclude) continue;
+      try {
+        ws.send(message);
+      } catch {
+        // socket is dead; the runtime will reap it
+      }
+    }
+  }
+
+  // One unified message shape: a full authoritative snapshot plus the live
+  // presence count. Clients gate on body_version / corruption_count, so a
+  // dropped, duplicated, or out-of-order message can never accumulate drift.
+  private snapshotMessage(
+    row: BfvStateRow,
+    newTokenIndex: number | null,
+    excludePresence?: WebSocket
+  ): string {
+    return JSON.stringify({
+      type: "sync",
+      ...this.buildResponseBody(row, newTokenIndex),
+      presence: this.presenceCount(excludePresence),
+    });
+  }
+
+  private handleSocket(request: Request): Response {
+    if ((request.headers.get("upgrade") || "").toLowerCase() !== "websocket") {
+      return new Response("expected websocket upgrade", { status: 426 });
+    }
+
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+    this.state.acceptWebSocket(server);
+
+    // The new socket gets the current body immediately; everyone else just
+    // sees the presence count tick up (their body_version is unchanged).
+    const message = this.snapshotMessage(this.readState(), null);
+    try {
+      server.send(message);
+    } catch {
+      // socket may have closed before the first send
+    }
+    this.broadcast(message, server);
+
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage(_ws: WebSocket, _raw: string | ArrayBuffer): void {
+    // Keepalive "ping" is answered by setWebSocketAutoResponse. The socket is
+    // otherwise receive-only — visits mutate through POST /qualify.
+  }
+
+  webSocketClose(ws: WebSocket): void {
+    this.announcePresence(ws);
+  }
+
+  webSocketError(ws: WebSocket): void {
+    this.announcePresence(ws);
+  }
+
+  // Cloudflare keeps the closing socket in getWebSockets() until the close
+  // handler returns; exclude it so the broadcast reflects the post-close count.
+  private announcePresence(closing: WebSocket): void {
+    this.broadcast(this.snapshotMessage(this.readState(), null, closing), closing);
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (path.endsWith("/socket")) {
+      return this.handleSocket(request);
+    }
     if (request.method === "GET" && path === "/state") {
       return this.responseJson(this.buildResponseBody(this.readState(), null));
     }
@@ -1809,6 +1896,7 @@ export class BodyForVisitsRoom {
         now
       );
       const next = { ...stateRow, corruption_count: nextCorruption, fringe_json: JSON.stringify(fringeKept) };
+      this.broadcast(this.snapshotMessage(next, null));
       const data = this.buildResponseBody(next, null);
       return this.responseJson({ ...data, skipped: "bot" });
     }
@@ -1855,6 +1943,7 @@ export class BodyForVisitsRoom {
       corruption_count: stateRow.corruption_count,
       fringe_json: stateRow.fringe_json,
     };
+    this.broadcast(this.snapshotMessage(updated, newTokenIndex));
     const data = this.buildResponseBody(updated, newTokenIndex);
     return this.responseJson({ ...data, skipped: null });
   }
@@ -3098,6 +3187,27 @@ export default {
         status: response.status,
         headers: jsonHeaders(allowOrigin),
       });
+    }
+
+    if (url.pathname === "/api/corpus/socket") {
+      if ((request.headers.get("upgrade") || "").toLowerCase() !== "websocket") {
+        return new Response(JSON.stringify({ error: "expected_websocket_upgrade" }), {
+          status: 426,
+          headers: jsonHeaders(allowOrigin),
+        });
+      }
+      if (!env.BFV_ROOM) {
+        return new Response(JSON.stringify({ error: "bfv_unconfigured" }), {
+          status: 503,
+          headers: jsonHeaders(allowOrigin),
+        });
+      }
+      if (!(await checkRateLimit(env.RATE_LIMIT_BFV_SOCKET, clientKey(request)))) {
+        return tooManyRequests(allowOrigin);
+      }
+      const id = env.BFV_ROOM.idFromName(BFV_ROOM_NAME);
+      const stub = env.BFV_ROOM.get(id);
+      return stub.fetch(request);
     }
 
     if (url.pathname.startsWith("/api/corpus/")) {
