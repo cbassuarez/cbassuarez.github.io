@@ -69,6 +69,16 @@ jobs:
         if: github.event_name != 'pull_request'
         run: cp dist/index.html dist/404.html
 
+      # Portfolio routes get real files so they answer 200, not the 404 fallback
+      # (link previews and link checkers read the status code).
+      - name: Static entry points for portfolio routes
+        if: github.event_name != 'pull_request'
+        run: |
+          for route in portfolio portfolio/nus; do
+            mkdir -p "dist/$route"
+            cp dist/index.html "dist/$route/index.html"
+          done
+
       - name: Upload GitHub Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
