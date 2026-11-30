@@ -87,6 +87,39 @@ function FigureRow({ items }) {
   );
 }
 
+const THUMB_STYLE = { display: 'block', border: '1px solid #999' };
+const ext = { target: '_blank', rel: 'noreferrer' };
+
+// One row: a thumbnail (or a terminal excerpt) on the left, the entry on the right.
+function Entry({ thumb, children }) {
+  return (
+    <tr>
+      <td valign="top" width="240">{thumb}</td>
+      <td valign="top">{children}</td>
+    </tr>
+  );
+}
+
+function Thumb({ href, src, alt, external = true }) {
+  return (
+    <a href={href} {...(external ? ext : {})}>
+      <img src={src} alt={alt} width="240" style={THUMB_STYLE} loading="lazy" />
+    </a>
+  );
+}
+
+function Links({ items }) {
+  return (
+    <small>
+      {items.map(([label, href], index) => (
+        <span key={label}>
+          {index > 0 ? ' ' : ''}[ <a href={href} {...(href.startsWith('http') ? ext : {})}>{label}</a> ]
+        </span>
+      ))}
+    </small>
+  );
+}
+
 export function PortfolioIndexPage() {
   return (
     <>
@@ -95,9 +128,9 @@ export function PortfolioIndexPage() {
       <h2>portfolio</h2>
       <div style={MEASURE}>
         <p>
-          Three projects, written up once for whoever is reading. Each one starts with the thing itself, so
-          you can run it, and every claim links to the file, release or commit behind it. If a link
-          doesn&rsquo;t back up its sentence, the sentence is wrong.
+          Seven projects, written up once for whoever is reading. Each one starts with the thing itself, so
+          you can try it, and links to its source. nus has a full case study in which every claim links to
+          the file, release or commit behind it.
         </p>
         <p>
           How I design: rules instead of boxes, shape before color, and nothing on screen that doesn&rsquo;t
@@ -108,62 +141,99 @@ export function PortfolioIndexPage() {
 
       <table cellPadding="8" cellSpacing="0" border="0" width="100%">
         <tbody>
-          <tr>
-            <td valign="top" width="240">
-              <a href="/portfolio/nus">
-                <img src={`${NUS_MEDIA}/thumb.png`} alt="nus: a terminal and a browser page side by side in one window" width="240" style={{ display: 'block', border: '1px solid #999' }} />
-              </a>
-            </td>
-            <td valign="top">
-              <b><a href="/portfolio/nus">nus</a></b> · 2026
-              <br />
-              A terminal, browser and editor in one window, for work that crosses platforms. I designed the
-              interaction model and the design system and wrote the Rust; 16 preview releases in under six weeks.
-              <br />
-              <small>
-                [ <a href="/portfolio/nus">case study</a> ] [ <a href="https://github.com/cbassuarez/nus/releases" target="_blank" rel="noreferrer">download</a> ] [ <a href="https://github.com/cbassuarez/nus" target="_blank" rel="noreferrer">source</a> ] [ <a href="https://cbassuarez.com/nus.dev/" target="_blank" rel="noreferrer">nus site</a> ]
-              </small>
-            </td>
-          </tr>
-          <tr>
-            <td valign="top" width="240">
-              <img src="/media/portfolio/agents-thumb.png" alt="The nus assistant answering beside a terminal" width="240" style={{ display: 'block', border: '1px solid #999' }} />
-            </td>
-            <td valign="top">
-              <b>the loop between a person and an agent</b> · 2025–2026
-              <br />
-              What an assistant may see, keep and do: nus&rsquo;s assistant and agent runtime, Viable Prompt
-              Protocol, and the OpenClaw harness I use at Ideum, read through my research on second-order
-              cybernetics.
-              <br />
-              <small>[ case study in progress ] [ <a href="https://viableprompt.org" target="_blank" rel="noreferrer">viableprompt.org</a> ]</small>
-            </td>
-          </tr>
-          <tr>
-            <td valign="top" width="240">
-              <a href="/labs/tell-me-about-your-day">
-                <img src="/labs/stills/tell-me-about-your-day.webp" alt="tell me about your day: the submission page" width="240" style={{ display: 'block', border: '1px solid #999' }} />
-              </a>
-            </td>
-            <td valign="top">
-              <b>tell me about your day</b> · 2026
-              <br />
-              A public submission piece that ends at a thermal printer: a web form, moderation, a bridge in the
-              room, and a daily archive.
-              <br />
-              <small>[ case study in progress ] [ <a href="/labs/tell-me-about-your-day">the piece</a> ]</small>
-            </td>
-          </tr>
+          <Entry thumb={<Thumb href="/portfolio/nus" external={false} src={`${NUS_MEDIA}/thumb.png`} alt="nus: a terminal and a browser page side by side in one window" />}>
+            <b><a href="/portfolio/nus">nus</a></b> · 2026
+            <br />
+            A terminal, browser and editor in one window, for work that crosses platforms. I designed the
+            interaction model and the design system and wrote the Rust; 16 preview releases in under six weeks.
+            <br />
+            <Links items={[['case study', '/portfolio/nus'], ['download', 'https://github.com/cbassuarez/nus/releases'], ['source', 'https://github.com/cbassuarez/nus'], ['nus site', 'https://cbassuarez.com/nus.dev/']]} />
+          </Entry>
+
+          <Entry thumb={<Thumb href="https://tenney.app" src="/media/portfolio/tenney.png" alt="Tenney: the pitch lattice on an iPhone" />}>
+            <b><a href="https://tenney.app" {...ext}>Tenney</a></b> · 2025–2026
+            <br />
+            A just-intonation tuner, lattice and scale builder for performers. Pitch ratios up to the 31-limit
+            sit on a lattice you can touch and hear. iOS and macOS today; the Android app is being built against
+            the same test fixtures, so both have to give the same answers.
+            <br />
+            <Links items={[['tenney.app', 'https://tenney.app'], ['source', 'https://github.com/stagedevices/Tenney']]} />
+          </Entry>
+
+          <Entry thumb={<Thumb href="https://dmosh.com" src="/media/portfolio/dmosh.png" alt="dmosh: effect list and an empty clip panel" />}>
+            <b><a href="https://dmosh.com" {...ext}>dmosh</a></b> · 2025–2026
+            <br />
+            A datamosher that runs in the browser. ffmpeg compiled to WebAssembly transcodes the clip, dmosh
+            edits the raw frame stream (P-frame duplication, I-frame removal and others), and it re-encodes to
+            MP4 on static hosting with no server. Version 0.2.0 adds a desktop app built with Tauri and Rust.
+            <br />
+            <Links items={[['dmosh.com', 'https://dmosh.com'], ['v0.2.0', 'https://github.com/cbassuarez/dmosh/releases/latest'], ['source', 'https://github.com/cbassuarez/dmosh']]} />
+          </Entry>
+
+          <Entry thumb={<Thumb href="https://viableprompt.org" src="/media/portfolio/vpp.png" alt="Viable Prompt Protocol home page" />}>
+            <b><a href="https://viableprompt.org" {...ext}>Viable Prompt Protocol</a></b> · 2025–2026
+            <br />
+            A tagged, closed-loop protocol for auditable conversations with language models. A deterministic
+            runtime carries the tags, counters and cycles across every turn instead of asking the model to keep
+            them, and it installs as one portable Agent Skill with an MCP server. Version 1.5.
+            <br />
+            <Links items={[['install', 'https://viableprompt.org/install/'], ['spec', 'https://viableprompt.org/spec/'], ['source', 'https://github.com/cbassuarez/viable-prompt-protocol']]} />
+          </Entry>
+
+          <Entry thumb={<Thumb href="/dma-2026" external={false} src="/media/portfolio/research-constructions.jpg" alt="CONSTRUCTIONS: light sculptures built from street lighting" />}>
+            <b>cybernetics research</b> · 2023–2026
+            <br />
+            <i>Concerning Human Understanding</i> makes the case for reading art-making through second-order
+            cybernetics, from Nicolas Schöffer&rsquo;s CYSP 1 to Olafur Eliasson, with CONSTRUCTIONS, my six
+            kinetic sculptures built from street lighting, as the practicum. Written for my DMA at CalArts (2025)
+            and submitted to <i>Leonardo</i>. The same closed feedback loop is the basis of Viable Prompt
+            Protocol. It builds on my M.M. thesis on cybernetics, dialectics and phenomenology (Peabody, 2023).
+            <br />
+            <Links items={[['talk recap', '/dma-2026'], ['M.M. thesis', 'https://catalyst.library.jhu.edu/permalink/01JHU_INST/t3c16/alma991060710320007861']]} />
+          </Entry>
+
+          <Entry thumb={<Thumb href="https://dexdsl.org" src="/media/portfolio/dex.png" alt="Dex Digital Sample Library: the season 3 wall of artists" />}>
+            <b><a href="https://dexdsl.org" {...ext}>Dex Digital Sample Library</a></b> · 2022–2026
+            <br />
+            A free library of people, not sounds: open-access recordings and video from commissioned artists,
+            published under CC BY 4.0. I co-founded it in 2022 and ran it through February 2026: about 5 TB from
+            25 artists, seeded by a $5,000 Peabody LAUNCHPad grant paid out as artist support, with the intake,
+            metadata and licensing steps each contributor followed.
+            <br />
+            <Links items={[['dexdsl.org', 'https://dexdsl.org']]} />
+          </Entry>
+
+          <Entry
+            thumb={
+              <pre style={{ whiteSpace: 'pre-wrap', fontSize: '12px', border: '1px solid #999', padding: '8px', margin: 0, width: '240px', boxSizing: 'border-box' }}>
+                {'$ ssh ssh.cbassuarez.com\nhello.\n\nthis is cbassuarez.com from the command line.\ni’m seb. i make cybernetic music systems.'}
+              </pre>
+            }
+          >
+            <b>live surfaces</b> · ssh, Gemini and the anteroom
+            <br />
+            This site answers in more than one register, and some of its pieces exist only while people are
+            present.
+            <pre>
+              {'ssh ssh.cbassuarez.com          the letter, in your terminal\nssh ssh.cbassuarez.com feed     what I did online today\ngemini://gemini.cbassuarez.com  the same letter, over Gemini'}
+            </pre>
+            The anteroom opens only while two or more strangers ask for a page that doesn&rsquo;t exist: try a
+            missing URL at the same moment as a friend. String gives every visitor one string of a shared
+            instrument. Behind them: Cloudflare Workers with KV, Durable Objects, D1 and R2, and a Go server on
+            Fly.io for SSH and Gemini.
+            <br />
+            <Links items={[['try a missing page', '/this-does-not-exist'], ['String', '/labs/string'], ['all the ways in', '/access'], ['source', 'https://github.com/cbassuarez/cbassuarez.github.io']]} />
+          </Entry>
         </tbody>
       </table>
 
       <hr />
       <p>
         <small>
-          also: <a href="/labs/string">String</a> (a shared string instrument) · <a href="/labs/corpus">(to)complete</a> (one
-          sentence, changed by visitation) · <a href="https://tenney.app" target="_blank" rel="noreferrer">Tenney</a> (a
-          just-intonation tuner for iOS and macOS) · <a href="https://cbassuarez.github.io/phase-space/" target="_blank" rel="noreferrer">phase-space</a> (a
-          strange-attractor instrument) · <a href="/labs">everything live</a>
+          also: <a href="https://cbassuarez.github.io/phase-space/" {...ext}>phase-space</a> (a strange-attractor
+          instrument) · <a href="/labs/tell-me-about-your-day">tell me about your day</a> (a public piece that ends
+          at a thermal printer) · <a href="/labs/corpus">(to)complete</a> (one sentence, changed by visitation) ·{' '}
+          <a href="/labs">everything live</a>
         </small>
       </p>
     </>
