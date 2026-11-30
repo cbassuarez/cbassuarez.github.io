@@ -69,12 +69,18 @@ jobs:
         if: github.event_name != 'pull_request'
         run: cp dist/index.html dist/404.html
 
-      # Portfolio routes get real files so they answer 200, not the 404 fallback
-      # (link previews and link checkers read the status code).
-      - name: Static entry points for portfolio routes
+      # Every known SPA route gets a real index.html so it answers 200 instead of
+      # the 404 fallback (link previews, crawlers and link checkers read the
+      # status code). Keep this list in step with the route matchers in
+      # src/App.jsx. A route that already ships its own static page is skipped.
+      - name: Static entry points for SPA routes
         if: github.event_name != 'pull_request'
         run: |
-          for route in portfolio portfolio/nus; do
+          for route in portfolio portfolio/nus works about press contact contact/sent colophon access dma-2026 recent events labs labs/feed labs/guestbook labs/tell-me-about-your-day room chu; do
+            if [ -e "dist/$route/index.html" ]; then
+              echo "skip $route (static page exists)"
+              continue
+            fi
             mkdir -p "dist/$route"
             cp dist/index.html "dist/$route/index.html"
           done
