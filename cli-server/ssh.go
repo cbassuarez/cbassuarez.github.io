@@ -11,6 +11,7 @@ import (
 
 	"github.com/cbassuarez/cbassuarez.github.io/cli-server/repl"
 	"github.com/gliderlabs/ssh"
+	gossh "golang.org/x/crypto/ssh"
 )
 
 // startSSHServer runs the one-shot SSH front-end. Each connection prints
@@ -27,6 +28,12 @@ func startSSHServer(ctx context.Context, cfg Config, content *Content) error {
 		},
 		PublicKeyHandler: func(_ ssh.Context, _ ssh.PublicKey) bool {
 			return true // anonymous
+		},
+		// Visitors without a key get in without a password prompt: this
+		// answers keyboard-interactive with no questions, which OpenSSH tries
+		// before falling back to asking for a password.
+		KeyboardInteractiveHandler: func(_ ssh.Context, _ gossh.KeyboardInteractiveChallenge) bool {
+			return true
 		},
 		// Refuse PTY allocation. This is a one-shot text server; without a PTY
 		// the client runs in non-interactive (pipe) mode and closes cleanly
@@ -127,6 +134,12 @@ func handleSSHSession(s ssh.Session, content *Content) {
 			text = readMessage(s, out, isPty, "your reply.")
 		}
 		fmt.Fprint(out, content.InboxAction(visitor, strings.ToLower(args[1]), id, text))
+	case "portfolio":
+		name := "portfolio"
+		if len(args) > 1 && strings.ToLower(args[1]) == "nus" {
+			name = "portfolio-nus"
+		}
+		fmt.Fprint(out, gemtextToText(content.Portfolio(name)))
 	case "whoami":
 		if visitor.Credential == "" {
 			fmt.Fprint(out, "you connected without a key.\n")
