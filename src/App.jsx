@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import TmaydLabsPage from './tmayd/TmaydLabsPage';
 import { fetchTmaydStatus } from './tmayd/tmaydApi';
 import { PortfolioIndexPage, NusCaseStudyPage } from './portfolio/PortfolioPages';
+import BoardPage from './board/BoardPage';
 
 const SITE_DOMAIN = 'cbassuarez.com';
 const OPERATOR_NAME = 'seb suarez';
@@ -1427,6 +1428,9 @@ function SiteLeftPane() {
           <a href="/contact">contact</a>
         </li>
         <li>
+          <a href="/board">board</a>
+        </li>
+        <li>
           <a href="/works">works</a>
         </li>
         <li>
@@ -2675,6 +2679,23 @@ function ContactPage() {
 
       <hr />
 
+      <h3>other ways to reach me</h3>
+      <p>
+        a <a href="/board">board</a> for leaving a line, and a box for writing to me with replies, in the browser or
+        from a terminal. messages fade over ten days.
+      </p>
+      <pre>
+        {`ssh ssh.cbassuarez.com dm      write to me (type, then ctrl-d)
+ssh ssh.cbassuarez.com mail    my reply, if you wrote with a key
+ssh ssh.cbassuarez.com post    leave a line on the board
+ssh ssh.cbassuarez.com board   read the board
+ssh ssh.cbassuarez.com help    everything else over ssh
+gemini://gemini.cbassuarez.com/dm   write to me over gemini
+curl cbassuarez.com/cli        the letter, in plain text`}
+      </pre>
+
+      <hr />
+
       <p>
         <small>local system time: {localSystemTime}</small>
       </p>
@@ -3049,7 +3070,7 @@ function AccessPage() {
         </p>
         <p style={rowStyle}>
           <code style={labelStyle}>ssh ssh.cbassuarez.com</code>
-          <span>one-shot interactive surface.</span>
+          <span>the letter, the board, messages to me, and String to play (<code>ssh ssh.cbassuarez.com help</code>).</span>
         </p>
         <p style={rowStyle}>
           <code style={labelStyle}>gemini://gemini.cbassuarez.com</code>
@@ -3605,6 +3626,7 @@ export default function App() {
   const isPortfolioPage = /^\/portfolio\/?$/i.test(pathname);
   const isPortfolioNusPage = /^\/portfolio\/nus\/?$/i.test(pathname);
   const isPortfolioRoute = isPortfolioPage || isPortfolioNusPage;
+  const isBoardPage = /^\/board\/?$/i.test(pathname);
   const isFeedPage = /^\/labs\/feed\/?$/i.test(pathname);
   const isGuestbookPage = /^\/labs\/guestbook\/?$/i.test(pathname);
   const isContactPage = /^\/contact(?:\/sent)?\/?$/i.test(pathname);
@@ -3632,6 +3654,7 @@ export default function App() {
   isAboutPage ||
   isPressPage ||
   isPortfolioRoute ||
+  isBoardPage ||
   isFeedPage ||
   isGuestbookPage ||
   isContactPage ||
@@ -3686,6 +3709,8 @@ const isNotFoundRoute = !isKnownRoute;
     page = <PortfolioIndexPage />;
   } else if (isPortfolioNusPage) {
     page = <NusCaseStudyPage />;
+  } else if (isBoardPage) {
+    page = <BoardPage apiBase={FEED_API_BASE} loadTurnstile={loadTurnstileScript} siteKeyBuild={TURNSTILE_SITE_KEY_BUILD} />;
   } else if (isWorksPage) {
     page = <WorksPage />;
   } else if (isFeedPage) {
@@ -3702,7 +3727,7 @@ const isNotFoundRoute = !isKnownRoute;
     page = <TalkRecapPage />;
   }
 const content = useSplitPaneShell ? (
-  <SplitPaneLayout naturalHeight={isNotFoundRoute || isPortfolioRoute}>
+  <SplitPaneLayout naturalHeight={isNotFoundRoute || isPortfolioRoute || isBoardPage}>
     {page}
   </SplitPaneLayout>
 ) : page;

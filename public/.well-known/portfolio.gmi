@@ -1,0 +1,41 @@
+# portfolio
+
+Seven projects, written up once for whoever is reading. Each one starts with the thing itself, so you can try it, and links to its source.
+
+How I design: rules instead of boxes, shape before color, and nothing on screen that doesn't carry information.
+
+## nus · 2026
+A terminal, browser and editor in one window, for work that crosses platforms. I designed the interaction model and the design system and wrote the Rust; 16 preview releases in under six weeks.
+=> https://cbassuarez.com/portfolio/nus case study (every claim links to its source)
+=> https://github.com/cbassuarez/nus/releases download
+=> https://github.com/cbassuarez/nus source
+
+## Tenney · 2025–2026
+A just-intonation tuner, lattice and scale builder for performers. Pitch ratios up to the 31-limit sit on a lattice you can touch and hear. iOS and macOS today; the Android app is being built against the same test fixtures, so both have to give the same answers.
+=> https://tenney.app tenney.app
+=> https://github.com/stagedevices/Tenney source
+
+## dmosh · 2025–2026
+A datamosher that runs in the browser. ffmpeg compiled to WebAssembly transcodes the clip, dmosh edits the raw frame stream, and it re-encodes to MP4 on static hosting with no server. Version 0.2.0 adds a desktop app built with Tauri and Rust.
+=> https://dmosh.com dmosh.com
+=> https://github.com/cbassuarez/dmosh source
+
+## Viable Prompt Protocol · 2025–2026
+A tagged, closed-loop protocol for auditable conversations with language models. A deterministic runtime carries the tags, counters and cycles across every turn instead of asking the model to keep them, and it installs as one portable Agent Skill with an MCP server. Version 1.5.
+=> https://viableprompt.org/spec/ spec
+=> https://github.com/cbassuarez/viable-prompt-protocol source
+
+## cybernetics research · 2023–2026
+"Concerning Human Understanding" makes the case for reading art-making through second-order cybernetics, from Nicolas Schöffer's CYSP 1 to Olafur Eliasson, with CONSTRUCTIONS, my six kinetic sculptures built from street lighting, as the practicum. Written for my DMA at CalArts (2025) and submitted to Leonardo. The same closed feedback loop is the basis of Viable Prompt Protocol.
+=> https://catalyst.library.jhu.edu/permalink/01JHU_INST/t3c16/alma991060710320007861 M.M. thesis (Peabody, 2023)
+
+## Dex Digital Sample Library · 2022–2026
+A free library of people, not sounds: open-access recordings and video from commissioned artists, published under CC BY 4.0. I co-founded it in 2022 and ran it through February 2026: about 5 TB from 25 artists.
+=> https://dexdsl.org dexdsl.org
+
+## live surfaces
+This site answers in more than one register, and some of its pieces exist only while people are present.
+=> /board the board
+=> /dm write to me
+=> / the letter
+=> https://cbassuarez.com/labs/string String, in a browser
