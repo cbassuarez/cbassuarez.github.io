@@ -4,6 +4,9 @@ Designer and engineer. Seven projects, written up once for whoever is reading. E
 
 How I design: rules instead of boxes, shape before color, and nothing on screen that doesn't carry information.
 
+```
+ssh portfolio@ssh.cbassuarez.com    this portfolio, interactive
+```
 => https://cbassuarez.com/portfolio the same page in a browser, with pictures
 
 ## nus · 2026

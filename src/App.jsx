@@ -2691,6 +2691,7 @@ ssh ssh.cbassuarez.com post    leave a line on the board
 ssh ssh.cbassuarez.com board   read the board
 ssh ssh.cbassuarez.com help    everything else over ssh
 gemini://gemini.cbassuarez.com/dm   write to me over gemini
+ssh portfolio@ssh.cbassuarez.com            my portfolio, interactive
 curl https://cbassuarez.com/cli/portfolio   my portfolio, in plain text
 curl https://cbassuarez.com/cli             the letter`}
       </pre>
@@ -3068,6 +3069,10 @@ function AccessPage() {
         <p style={rowStyle}>
           <code style={labelStyle}>curl https://cbassuarez.com/cli</code>
           <span>the hand-typed letter, in plain text.</span>
+        </p>
+        <p style={rowStyle}>
+          <code style={labelStyle}>ssh portfolio@ssh.cbassuarez.com</code>
+          <span>the portfolio, interactive.</span>
         </p>
         <p style={rowStyle}>
           <code style={labelStyle}>curl https://cbassuarez.com/cli/portfolio</code>
