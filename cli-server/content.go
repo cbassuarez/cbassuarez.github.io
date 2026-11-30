@@ -21,8 +21,10 @@ i'm seb. i make cybernetic music systems.
 
 the live surfaces:
   /labs/string    a shared string instrument
+  /labs/repl      a live-coding repl in score-grid notation
   /labs/feed      everything i did online today
   /labs/guestbook a place to leave a small mark
+  /board          lines people left, fading over ten days
 
 the offline ones:
   let go / letting go · THE TUB · String · Praetorius
@@ -30,8 +32,23 @@ the offline ones:
 if you want to talk:  contact@cbassuarez.com
 if you want to read:  this came from /humans.txt
 
-over ssh:    ssh ssh.cbassuarez.com [feed|string|room|works|contact|version]
-over gemini: gemini://gemini.cbassuarez.com/
+from here:
+  ssh ssh.cbassuarez.com dm           write to me (type, then ctrl-d)
+  ssh ssh.cbassuarez.com mail         my reply, if you wrote with a key
+  ssh ssh.cbassuarez.com post         leave a line on the board
+  ssh -t ssh.cbassuarez.com string    play the string; the browsers hear you
+  ssh ssh.cbassuarez.com repl < patch.txt | mpv -    play a /labs/repl patch
+  ssh ssh.cbassuarez.com help         everything else
+
+  curl cbassuarez.com/cli/feed        what's happening today
+  curl cbassuarez.com/cli/string      /labs/string state
+  curl cbassuarez.com/cli/room        /404 anteroom state
+  curl cbassuarez.com/cli/works       list of works
+  curl cbassuarez.com/cli/version     build label
+  curl cbassuarez.com/cli/contact     how to reach me
+  curl cbassuarez.com/cli/repl        what /labs/repl is
+
+  gemini://gemini.cbassuarez.com/     all of this, over gemini
 
 — seb
 `
@@ -43,8 +60,13 @@ const (
 )
 
 type Content struct {
-	WorkerURL string
-	LetterURL string
+	WorkerURL    string
+	LetterURL    string
+	PortfolioURL string
+	RelaySecret  string // shared with the seb-feed worker; signs relayed requests
+
+	portfolio   string
+	portfolioAt time.Time
 
 	mu        sync.Mutex
 	letter    string
@@ -55,12 +77,14 @@ type Content struct {
 	sampleBank *repl.SampleBank
 }
 
-func NewContent(workerURL, letterURL string) *Content {
+func NewContent(workerURL, letterURL, portfolioURL, relaySecret string) *Content {
 	return &Content{
-		WorkerURL: workerURL,
-		LetterURL: letterURL,
-		letter:    FallbackLetter,
-		client:    &http.Client{Timeout: 5 * time.Second},
+		WorkerURL:    workerURL,
+		LetterURL:    letterURL,
+		PortfolioURL: portfolioURL,
+		RelaySecret:  relaySecret,
+		letter:       FallbackLetter,
+		client:       &http.Client{Timeout: 5 * time.Second},
 	}
 }
 
@@ -142,22 +166,41 @@ func (c *Content) RenderPage(name string) string {
 		return c.renderHumans()
 	case "help", "?":
 		return c.renderHelp()
+	case "board":
+		return c.RenderBoard()
+	case "portfolio":
+		return c.Portfolio()
 	default:
-		return fmt.Sprintf("no such page: %s\n\ntry: feed, string, room, works, contact, version, humans, help.\n", name)
+		return fmt.Sprintf("no such page: %s\n\ntry: feed, string, room, works, board, contact, version, humans, help.\n", name)
 	}
 }
 
 func (c *Content) renderHelp() string {
 	return strings.Join([]string{
-		"available pages:",
+		"pages:",
 		"",
 		"  feed      what's been happening online today",
-		"  string    /labs/string state",
+		"  string    play /labs/string (needs -t: ssh -t ssh.cbassuarez.com string)",
 		"  room      /404 anteroom state",
 		"  works     list of works",
+		"  board     lines people left, fading over ten days",
 		"  contact   how to reach me",
 		"  version   build label and recent commits",
 		"  humans    /humans.txt",
+		"",
+		"writing (type, then ctrl-d; or pipe a file in):",
+		"",
+		"  dm               write to me",
+		"  mail             my reply, if you wrote with a key",
+		"  post             leave a line on the board (approved first)",
+		"  sign <name>      sign the guestbook, once per key",
+		"  delete board|dm <id>   take back something you wrote",
+		"",
+		"sound:",
+		"",
+		"  repl <hash> | mpv -    render a /labs/repl patch to audio",
+		"",
+		"whoami      the hash this server knows your key by",
 		"",
 	}, "\n")
 }
@@ -219,6 +262,25 @@ type coroomMember struct {
 	Who      string `json:"who"`
 	Location string `json:"location"`
 }
+
+// The oldest anteroom log entries store members as bare id strings. Accept
+// both shapes, so one legacy entry can't make the whole snapshot unreadable.
+func (m *coroomMember) UnmarshalJSON(data []byte) error {
+	var who string
+	if err := json.Unmarshal(data, &who); err == nil {
+		m.Who = who
+		m.Location = ""
+		return nil
+	}
+	type plain coroomMember
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	*m = coroomMember(p)
+	return nil
+}
+
 type coroomInstance struct {
 	StartedAt int64          `json:"startedAt"`
 	Peak      int            `json:"peak"`
@@ -311,10 +373,17 @@ func (c *Content) renderContact() string {
 		"",
 		"  email      contact@cbassuarez.com",
 		"  form       https://cbassuarez.com/contact",
-		"  github     https://github.com/cbassuarez",
-		"  bandcamp   https://cbassuarez.bandcamp.com",
 		"",
-		"i read every email. i answer most of them.",
+		"from here:",
+		"",
+		"  ssh ssh.cbassuarez.com dm      write to me (type, then ctrl-d)",
+		"  ssh ssh.cbassuarez.com mail    my reply, if you came with a key",
+		"  ssh ssh.cbassuarez.com post    leave a line on the board",
+		"  ssh ssh.cbassuarez.com board   read the board",
+		"",
+		"  gemini://gemini.cbassuarez.com/dm   the same, over gemini",
+		"",
+		"messages fade over ten days. i read every one, and answer most.",
 		"",
 		"— seb",
 		"",
@@ -462,4 +531,33 @@ func membersPlaces(members []coroomMember) string {
 		out = append(out, loc)
 	}
 	return strings.Join(out, ", ")
+}
+
+// Portfolio returns the plain-text portfolio (the same file serves Gemini),
+// refreshed at most once per letterTTL.
+func (c *Content) Portfolio() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.portfolio != "" && time.Since(c.portfolioAt) < letterTTL {
+		return c.portfolio
+	}
+	if c.PortfolioURL != "" {
+		if req, err := http.NewRequest("GET", c.PortfolioURL, nil); err == nil {
+			req.Header.Set("User-Agent", userAgent)
+			if resp, err := c.client.Do(req); err == nil {
+				defer resp.Body.Close()
+				if resp.StatusCode == 200 {
+					if body, err := io.ReadAll(io.LimitReader(resp.Body, 64*1024)); err == nil && len(body) > 0 {
+						c.portfolio = string(body)
+						c.portfolioAt = time.Now()
+						return c.portfolio
+					}
+				}
+			}
+		}
+	}
+	if c.portfolio != "" {
+		return c.portfolio
+	}
+	return "the portfolio is at https://cbassuarez.com/portfolio\n"
 }
