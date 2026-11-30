@@ -2691,7 +2691,8 @@ ssh ssh.cbassuarez.com post    leave a line on the board
 ssh ssh.cbassuarez.com board   read the board
 ssh ssh.cbassuarez.com help    everything else over ssh
 gemini://gemini.cbassuarez.com/dm   write to me over gemini
-curl cbassuarez.com/cli        the letter, in plain text`}
+curl https://cbassuarez.com/cli/portfolio   my portfolio, in plain text
+curl https://cbassuarez.com/cli             the letter`}
       </pre>
 
       <hr />
@@ -3014,7 +3015,7 @@ function ColophonPage() {
       <p>works shell: Praetorius embed at <code>/works-console</code>.</p>
       <p>hosting: static site + cloudflare worker endpoints.</p>
       <p>
-        also reachable: <code>curl cbassuarez.com/cli</code>{' · '}
+        also reachable: <code>curl https://cbassuarez.com/cli</code>{' · '}
         <code>ssh ssh.cbassuarez.com</code>{' · '}
         <code>gemini://gemini.cbassuarez.com</code>{' · '}
         <a href="/humans.txt">/humans.txt</a>{' · '}
@@ -3065,8 +3066,12 @@ function AccessPage() {
           <span>the React site you are looking at.</span>
         </p>
         <p style={rowStyle}>
-          <code style={labelStyle}>curl cbassuarez.com/cli</code>
+          <code style={labelStyle}>curl https://cbassuarez.com/cli</code>
           <span>the hand-typed letter, in plain text.</span>
+        </p>
+        <p style={rowStyle}>
+          <code style={labelStyle}>curl https://cbassuarez.com/cli/portfolio</code>
+          <span>the portfolio, in plain text.</span>
         </p>
         <p style={rowStyle}>
           <code style={labelStyle}>ssh ssh.cbassuarez.com</code>
@@ -3610,7 +3615,7 @@ export default function App() {
     /* eslint-disable no-console */
     console.log('%ccbassuarez.com', head);
     console.log('%calso reachable from the command line:', dim);
-    console.log('%c  curl cbassuarez.com/cli', dim);
+    console.log('%c  curl https://cbassuarez.com/cli', dim);
     console.log('%c  ssh  ssh.cbassuarez.com', dim);
     console.log('%c  gemini://gemini.cbassuarez.com', dim);
     console.log('%c  /humans.txt   /.well-known/cli-letter.txt', dim);

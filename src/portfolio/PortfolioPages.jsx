@@ -137,6 +137,11 @@ export function PortfolioIndexPage() {
           carry information. This site follows the same rule. It uses the browser&rsquo;s own defaults, so the
           color comes from the work.
         </p>
+        <p>
+          <small>
+            the same portfolio in a terminal: <code>curl https://cbassuarez.com/cli/portfolio</code>
+          </small>
+        </p>
       </div>
 
       <table cellPadding="8" cellSpacing="0" border="0" width="100%">
