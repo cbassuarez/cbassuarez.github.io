@@ -8,6 +8,7 @@ the live surfaces:
   /labs/repl      a live-coding repl in score-grid notation
   /labs/feed      everything i did online today
   /labs/guestbook a place to leave a small mark
+  /board          lines people left, fading over ten days
 
 the offline ones:
   let go / letting go · THE TUB · String · Praetorius
@@ -15,14 +16,22 @@ the offline ones:
 if you want to talk:  contact@cbassuarez.com
 if you want to read:  this came from /humans.txt
 
-curl /feed       see what's happening today
-curl /string     /labs/string state
-curl /room       /404 anteroom state
-curl /works      list of works
-curl /version    build label
-curl /contact    how to reach me
-curl /repl       what /labs/repl is + ssh-render usage
+from here:
+  ssh ssh.cbassuarez.com dm           write to me (type, then ctrl-d)
+  ssh ssh.cbassuarez.com mail         my reply, if you wrote with a key
+  ssh ssh.cbassuarez.com post         leave a line on the board
+  ssh -t ssh.cbassuarez.com string    play the string; the browsers hear you
+  ssh ssh.cbassuarez.com repl < patch.txt | mpv -    play a /labs/repl patch
+  ssh ssh.cbassuarez.com help         everything else
 
-ssh ssh.cbassuarez.com repl < patch.txt | mpv -    actually plays the patch
+  curl cbassuarez.com/cli/feed        what's happening today
+  curl cbassuarez.com/cli/string      /labs/string state
+  curl cbassuarez.com/cli/room        /404 anteroom state
+  curl cbassuarez.com/cli/works       list of works
+  curl cbassuarez.com/cli/version     build label
+  curl cbassuarez.com/cli/contact     how to reach me
+  curl cbassuarez.com/cli/repl        what /labs/repl is
+
+  gemini://gemini.cbassuarez.com/     all of this, over gemini
 
 — seb

@@ -76,7 +76,7 @@ jobs:
       - name: Static entry points for SPA routes
         if: github.event_name != 'pull_request'
         run: |
-          for route in portfolio portfolio/nus works about press contact contact/sent colophon access dma-2026 recent events labs labs/feed labs/guestbook labs/tell-me-about-your-day room chu; do
+          for route in portfolio portfolio/nus board works about press contact contact/sent colophon access dma-2026 recent events labs labs/feed labs/guestbook labs/tell-me-about-your-day room chu; do
             if [ -e "dist/$route/index.html" ]; then
               echo "skip $route (static page exists)"
               continue
