@@ -38,7 +38,7 @@ from here:
   ssh ssh.cbassuarez.com post         leave a line on the board
   ssh -t ssh.cbassuarez.com string    play the string; the browsers hear you
   ssh ssh.cbassuarez.com repl < patch.txt | mpv -    play a /labs/repl patch
-  ssh ssh.cbassuarez.com portfolio    my portfolio
+  ssh portfolio@ssh.cbassuarez.com   my portfolio, interactive
   ssh ssh.cbassuarez.com help         everything else
 
   curl https://cbassuarez.com/cli/portfolio   my portfolio
@@ -188,7 +188,7 @@ func (c *Content) renderHelp() string {
 		"  room      /404 anteroom state",
 		"  works     list of works",
 		"  board     lines people left, fading over ten days",
-		"  portfolio [nus]   my portfolio, in plain text",
+		"  portfolio [nus]   my portfolio as text (interactive: ssh portfolio@ssh.cbassuarez.com)",
 		"  contact   how to reach me",
 		"  version   build label and recent commits",
 		"  humans    /humans.txt",

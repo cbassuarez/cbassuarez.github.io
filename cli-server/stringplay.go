@@ -100,7 +100,7 @@ func plural(n int) string {
 	return "s"
 }
 
-func playString(s ssh.Session, c *Content, v Visitor) {
+func playString(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
 	out := crlfWriter{s}
 	httpURL, err := url.Parse(c.WorkerURL + "/api/string/socket")
 	if err != nil {
@@ -155,40 +155,6 @@ func playString(s ssh.Session, c *Content, v Visitor) {
 		_ = conn.WriteMessage(websocket.TextMessage, b)
 	}
 
-	go func() { // the keyboard
-		defer stop()
-		buf := make([]byte, 16)
-		for {
-			n, err := s.Read(buf)
-			if err != nil {
-				return
-			}
-			in := string(buf[:n])
-			switch {
-			case in == " ":
-				st.mu.Lock()
-				x := st.pos
-				st.plucks = append(st.plucks, stringEvent{Type: "pluck", Who: st.me, T: time.Now().UnixMilli(), X: x})
-				st.mu.Unlock()
-				send(map[string]any{"type": "pluck", "x": x, "y": 0.5, "force": 0.7, "pull": 0.5, "speed": 0.5, "width": 0.5, "sign": 1})
-			case in == "\x1b[C" || in == "l":
-				st.mu.Lock()
-				st.pos = minf(1, st.pos+0.04)
-				x := st.pos
-				st.mu.Unlock()
-				send(map[string]any{"type": "cursor", "x": x})
-			case in == "\x1b[D" || in == "h":
-				st.mu.Lock()
-				st.pos = maxf(0, st.pos-0.04)
-				x := st.pos
-				st.mu.Unlock()
-				send(map[string]any{"type": "cursor", "x": x})
-			case in == "q" || in == "\x03" || in == "\x04":
-				return
-			}
-		}
-	}()
-
 	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 	limit := time.NewTimer(stringSessionMax)
@@ -196,8 +162,35 @@ func playString(s ssh.Session, c *Content, v Visitor) {
 	for {
 		select {
 		case <-done:
-			fmt.Fprint(s, "\r\n\r\n  left the string.\r\n")
+			fmt.Fprint(s, "\r\n\r\n  the string closed. try again in a moment.\r\n")
 			return
+		case in, ok := <-keys:
+			if !ok {
+				return
+			}
+			switch in {
+			case " ":
+				st.mu.Lock()
+				x := st.pos
+				st.plucks = append(st.plucks, stringEvent{Type: "pluck", Who: st.me, T: time.Now().UnixMilli(), X: x})
+				st.mu.Unlock()
+				send(map[string]any{"type": "pluck", "x": x, "y": 0.5, "force": 0.7, "pull": 0.5, "speed": 0.5, "width": 0.5, "sign": 1})
+			case "\x1b[C", "\x1bOC", "l":
+				st.mu.Lock()
+				st.pos = minf(1, st.pos+0.04)
+				x := st.pos
+				st.mu.Unlock()
+				send(map[string]any{"type": "cursor", "x": x})
+			case "\x1b[D", "\x1bOD", "h":
+				st.mu.Lock()
+				st.pos = maxf(0, st.pos-0.04)
+				x := st.pos
+				st.mu.Unlock()
+				send(map[string]any{"type": "cursor", "x": x})
+			case "q", "\x1b", "\x03", "\x04":
+				fmt.Fprint(s, "\r\n\r\n  left the string.\r\n")
+				return
+			}
 		case <-limit.C:
 			fmt.Fprint(s, "\r\n\r\n  ten minutes: the string lets you go. come back any time.\r\n")
 			return
