@@ -141,7 +141,9 @@ func geminiMessageRoute(path, input string, v Visitor, content *Content) (int, s
 		}
 		return 20, gemtext, content.SignGuestbook(v, "gemini visitor", input) + geminiMessagesFooter, true
 	case "/portfolio", "/portfolio.gmi":
-		return 20, gemtext, content.Portfolio(), true
+		return 20, gemtext, content.Portfolio("portfolio"), true
+	case "/portfolio/nus", "/portfolio/nus.gmi":
+		return 20, gemtext, content.Portfolio("portfolio-nus"), true
 	}
 	return 0, "", "", false
 }
