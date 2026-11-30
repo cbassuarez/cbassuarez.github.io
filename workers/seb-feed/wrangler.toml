@@ -2,6 +2,10 @@ name = "seb-feed"
 main = "src/index.ts"
 compatibility_date = "2026-04-24"
 
+# Keep seb-feed.cbassuarez.workers.dev: the site, the SSH/Gemini server and the
+# labs all call it. Declaring `routes` without this turns it off.
+workers_dev = true
+
 # `curl cbassuarez.com/cli` reaches the plain-text letter. Without these the
 # path fell through to GitHub Pages and returned the site's HTML.
 routes = [
