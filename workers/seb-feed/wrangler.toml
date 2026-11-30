@@ -2,6 +2,17 @@ name = "seb-feed"
 main = "src/index.ts"
 compatibility_date = "2026-04-24"
 
+# Keep seb-feed.cbassuarez.workers.dev: the site, the SSH/Gemini server and the
+# labs all call it. Declaring `routes` without this turns it off.
+workers_dev = true
+
+# `curl cbassuarez.com/cli` reaches the plain-text letter. Without these the
+# path fell through to GitHub Pages and returned the site's HTML.
+routes = [
+  { pattern = "cbassuarez.com/cli", zone_name = "cbassuarez.com" },
+  { pattern = "cbassuarez.com/cli/*", zone_name = "cbassuarez.com" },
+]
+
 [observability]
 enabled = true
 
@@ -32,6 +43,10 @@ SITE_REPO_URL = "https://github.com/cbassuarez/cbassuarez.github.io"
 # `wrangler secret put GAM_SERVICE_ACCOUNT_PRIVATE_KEY`  # paste full PEM including BEGIN/END lines
 # `wrangler secret put GAM_SLOT_SIZES`                   # optional, e.g. "300x250,728x90"
 THIS_PERSON_SHOW_TIME = "false"
+# Board, DMs and replies (src/messages):
+# `wrangler secret put MESSAGES_SECRET`              # random 32+ bytes; HMAC key for sender tags
+# `wrangler secret put RELAY_SECRET`                 # same value as the Fly secret on cbassuarez-cli
+# `wrangler secret put MESSAGES_ADMIN_CREDENTIALS`   # your relay credential (cli-server prints it: ssh ... whoami)
 
 [[kv_namespaces]]
 binding = "HITS_KV"
@@ -105,6 +120,14 @@ namespace_id = "1007"
 
   [ratelimits.simple]
   limit = 4
+  period = 60
+
+[[ratelimits]]
+name = "RATE_LIMIT_MESSAGES_POST"
+namespace_id = "1012"
+
+  [ratelimits.simple]
+  limit = 6
   period = 60
 
 [[ratelimits]]

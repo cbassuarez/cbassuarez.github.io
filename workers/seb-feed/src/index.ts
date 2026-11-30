@@ -1,5 +1,14 @@
 import { BUCKETS as BFV_BUCKETS } from "./body-for-visits/lexicon.js";
 import {
+  handleMessages,
+  migrateGuestbookSigners,
+  resolveRelay,
+  runMessageMaintenance,
+  type MessageDeps,
+  type Relay,
+} from "./messages/routes";
+import { senderTag } from "./messages/core.js";
+import {
   decideQualify as bfvDecide,
   SESSION_QUOTA_LIMIT_DEFAULT as BFV_SESSION_QUOTA_LIMIT,
   SESSION_QUOTA_WINDOW_MS_DEFAULT as BFV_SESSION_QUOTA_WINDOW_MS,
@@ -139,6 +148,11 @@ type Env = {
   RATE_LIMIT_FEED?: RateLimitBinding;
   RATE_LIMIT_HIT?: RateLimitBinding;
   RATE_LIMIT_GUESTBOOK_POST?: RateLimitBinding;
+  RATE_LIMIT_MESSAGES_POST?: RateLimitBinding;
+  // Board, DMs and replies (see src/messages). Secrets: `wrangler secret put`.
+  MESSAGES_SECRET?: string; // HMAC key for sender tags
+  RELAY_SECRET?: string; // shared with cli-server (Fly secret RELAY_SECRET)
+  MESSAGES_ADMIN_CREDENTIALS?: string; // comma-separated relay credentials allowed into the inbox
   RATE_LIMIT_CONTACT_POST?: RateLimitBinding;
   RATE_LIMIT_STRING_SOCKET?: RateLimitBinding;
   RATE_LIMIT_COROOM_SOCKET?: RateLimitBinding;
@@ -961,18 +975,23 @@ async function hashGuestbookSigner(ip: string): Promise<string> {
     .join("");
 }
 
-async function hasGuestbookSignature(env: Env, ip: string): Promise<boolean> {
-  const kv = env.HITS_KV;
-  if (!kv) return false;
-  const hash = await hashGuestbookSigner(ip);
-  return (await kv.get(`guestbook:signer:${hash}`)) !== null;
+// With MESSAGES_SECRET set, signers are HMAC tags (not reversible without the
+// secret); the old unsalted IP hashes are removed by migrateGuestbookSigners.
+async function guestbookSignerKey(env: Env, basis: string): Promise<string> {
+  if (env.MESSAGES_SECRET) return `guestbook:signer2:${await senderTag(env.MESSAGES_SECRET, "guestbook", basis)}`;
+  return `guestbook:signer:${await hashGuestbookSigner(basis)}`;
 }
 
-async function recordGuestbookSignature(env: Env, ip: string): Promise<void> {
+async function hasGuestbookSignature(env: Env, basis: string): Promise<boolean> {
+  const kv = env.HITS_KV;
+  if (!kv) return false;
+  return (await kv.get(await guestbookSignerKey(env, basis))) !== null;
+}
+
+async function recordGuestbookSignature(env: Env, basis: string): Promise<void> {
   const kv = env.HITS_KV;
   if (!kv) return;
-  const hash = await hashGuestbookSigner(ip);
-  await kv.put(`guestbook:signer:${hash}`, new Date().toISOString());
+  await kv.put(await guestbookSignerKey(env, basis), new Date().toISOString());
 }
 
 type StringPluck = {
@@ -4110,6 +4129,41 @@ async function verifyTurnstileToken(
 
 const CONTACT_FORMSPREE_DEFAULT_ENDPOINT = "https://formspree.io/f/mjkepaeo";
 
+function messageDeps(env: Env): MessageDeps {
+  return {
+    jsonHeaders,
+    checkRateLimit,
+    clientKey,
+    verifyTurnstile: async (request, token, action) => {
+      const secret = resolveTurnstileSecret(env, request);
+      if (!secret) return { ok: false, error: "turnstile_unconfigured" };
+      if (!token) return { ok: false, error: "turnstile_required" };
+      const verification = await verifyTurnstileToken(token, secret, clientKey(request));
+      if (!verification.success) return { ok: false, error: "turnstile_failed" };
+      const allowedHosts = allowedTurnstileHostnames(env);
+      if (allowedHosts.size > 0 && !allowedHosts.has(verification.hostname)) return { ok: false, error: "turnstile_bad_hostname" };
+      if (verification.action && verification.action !== action) return { ok: false, error: "turnstile_bad_action" };
+      return { ok: true };
+    },
+    // The inbox digest goes out the same way as the contact form (Formspree),
+    // and carries counts only.
+    sendDigest: async (subject, message) => {
+      const endpoint = clean(env.CONTACT_FORMSPREE_ENDPOINT || CONTACT_FORMSPREE_DEFAULT_ENDPOINT);
+      if (!endpoint) return false;
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({ name: "cbassuarez.com inbox", email: "noreply@cbassuarez.com", _subject: subject, message }),
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
 async function deliverContactEmail(
   env: Env,
   payload: ContactSubmission,
@@ -4687,6 +4741,19 @@ export default {
       return new Response(null, { status: 204, headers: jsonHeaders(allowOrigin) });
     }
 
+    // Requests from the SSH/Gemini server carry a signed visitor identity.
+    // A bad signature is refused outright; a good one rewrites the client key
+    // so per-visitor limits apply instead of per-Fly-machine.
+    const relayed = await resolveRelay(request, env);
+    if (relayed.reject) {
+      return new Response(JSON.stringify({ error: relayed.reject }), { status: 401, headers: jsonHeaders(allowOrigin) });
+    }
+    request = relayed.request;
+    const relay: Relay | null = relayed.relay;
+
+    const messageResponse = await handleMessages(request, env, url, allowOrigin, relay, messageDeps(env));
+    if (messageResponse) return messageResponse;
+
     // CLI surface: catch curl/wget/httpie at the top, before any API routes,
     // so `curl <worker>/feed` and `curl <worker>/cli/feed` both serve text.
     // Two ways to opt in:
@@ -4758,7 +4825,9 @@ export default {
           return tooManyRequests(allowOrigin);
         }
         try {
-          const signerIp = clientKey(request);
+          // One signature per SSH key or Gemini certificate when the visitor
+          // came through the relay; otherwise one per connecting address.
+          const signerIp = relay?.credential ? `key:${relay.credential}` : clientKey(request);
           if (await hasGuestbookSignature(env, signerIp)) {
             return new Response(
               JSON.stringify({ error: "already_signed", at: new Date().toISOString() }),
@@ -5337,8 +5406,18 @@ export default {
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(
       (async () => {
-        const snapshot = await buildFeedSnapshot(env);
-        await persistFeedSnapshot(env, snapshot);
+        try {
+          const snapshot = await buildFeedSnapshot(env);
+          await persistFeedSnapshot(env, snapshot);
+        } catch (error) {
+          console.error("feed snapshot failed", error);
+        }
+        try {
+          await runMessageMaintenance(env, Date.now(), messageDeps(env));
+          await migrateGuestbookSigners(env);
+        } catch (error) {
+          console.error("message maintenance failed", error);
+        }
       })()
     );
   },

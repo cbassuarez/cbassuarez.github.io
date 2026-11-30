@@ -7576,6 +7576,28 @@ if (block.voice === 'video' || block.voice === 'video-gen') {
         run: () => saveCurrentPatchToHash({ reason: 'save' }),
       },
       {
+        id: 'action.copy-ssh',
+        group: 'actions',
+        kind: 'action',
+        label: 'copy as ssh',
+        detail: 'save, then copy a command that renders this patch to audio in a terminal',
+        action: 'run',
+        // ssh ssh.cbassuarez.com repl <hash> | mpv -  (cli-server renders the WAV)
+        run: async () => {
+          if (!(await saveCurrentPatchToHash({ reason: 'save' }))) return;
+          const hash = String(currentPatchHashValue() || '').replace(/^#patch=/, '');
+          if (!hash) return;
+          const command = `ssh ssh.cbassuarez.com repl ${hash} | mpv -`;
+          try {
+            await navigator.clipboard.writeText(command);
+            showWarning('ssh command copied: paste it in a terminal');
+          } catch (_) {
+            showWarning(command);
+          }
+          setTimeout(clearErrors, 4000);
+        },
+      },
+      {
         id: 'action.rename-patch',
         group: 'actions',
         kind: 'action',
