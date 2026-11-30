@@ -93,6 +93,16 @@ func handleSSHSession(s ssh.Session, content *Content) {
 
 	args := strings.Fields(strings.TrimSpace(strings.Join(s.Command(), " ")))
 	if len(args) == 0 {
+		// ssh portfolio@ssh.cbassuarez.com: no command, so OpenSSH asks for a
+		// terminal by default, and the portfolio opens interactive.
+		if strings.EqualFold(s.User(), "portfolio") {
+			if isPty {
+				runPortfolioTUI(s, content, visitor, startKeys(s))
+				return
+			}
+			fmt.Fprint(out, gemtextToText(content.Portfolio("portfolio")))
+			return
+		}
 		fmt.Fprint(out, content.Letter())
 		return
 	}
@@ -101,14 +111,14 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		handleSSHRepl(s, content, args[1:]) // binary WAV on stdout: never CRLF-translated
 	case "string":
 		if isPty {
-			playString(s, content, visitor)
+			playString(s, content, visitor, startKeys(s))
 			return
 		}
 		fmt.Fprint(out, content.renderString()+"\nto play it from here:  ssh -t ssh.cbassuarez.com string\n")
 	case "post":
-		fmt.Fprint(out, content.PostBoard(visitor, readMessage(s, out, isPty, "a line for the board. seb approves it first; then it fades over ten days.")))
+		fmt.Fprint(out, content.PostBoard(visitor, readMessage(s, out, ptyKeys(s, isPty), "a line for the board. seb approves it first; then it fades over ten days.")))
 	case "dm":
-		fmt.Fprint(out, content.SendDM(visitor, readMessage(s, out, isPty, "write to seb. only seb reads it.")))
+		fmt.Fprint(out, content.SendDM(visitor, readMessage(s, out, ptyKeys(s, isPty), "write to seb. only seb reads it.")))
 	case "mail":
 		fmt.Fprint(out, content.RenderMail(visitor))
 	case "delete":
@@ -119,7 +129,7 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		fmt.Fprint(out, content.DeleteMessage(visitor, strings.ToLower(args[1]), args[2]))
 	case "sign":
 		name := strings.Join(args[1:], " ")
-		fmt.Fprint(out, content.SignGuestbook(visitor, name, readMessage(s, out, isPty, "one line for the guestbook.")))
+		fmt.Fprint(out, content.SignGuestbook(visitor, name, readMessage(s, out, ptyKeys(s, isPty), "one line for the guestbook.")))
 	case "inbox":
 		if len(args) == 1 {
 			fmt.Fprint(out, content.RenderInbox(visitor))
@@ -131,15 +141,19 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		}
 		text := ""
 		if strings.ToLower(args[1]) == "reply" && id != "" {
-			text = readMessage(s, out, isPty, "your reply.")
+			text = readMessage(s, out, ptyKeys(s, isPty), "your reply.")
 		}
 		fmt.Fprint(out, content.InboxAction(visitor, strings.ToLower(args[1]), id, text))
 	case "portfolio":
+		if isPty && len(args) == 1 {
+			runPortfolioTUI(s, content, visitor, startKeys(s))
+			return
+		}
 		name := "portfolio"
 		if len(args) > 1 && strings.ToLower(args[1]) == "nus" {
 			name = "portfolio-nus"
 		}
-		fmt.Fprint(out, gemtextToText(content.Portfolio(name)))
+		fmt.Fprint(out, "(interactive: ssh portfolio@ssh.cbassuarez.com)\n\n"+gemtextToText(content.Portfolio(name)))
 	case "whoami":
 		if visitor.Credential == "" {
 			fmt.Fprint(out, "you connected without a key.\n")
@@ -163,44 +177,49 @@ func (c crlfWriter) Write(p []byte) (int, error) {
 
 const messageInputMax = 8 * 1024
 
-// readMessage reads what the visitor writes. Without a terminal (the normal
-// `ssh host dm`), stdin is read to EOF: type and press ctrl-d, or pipe a file.
-// With -t the session is raw, so this echoes and edits a line at a time.
-func readMessage(s ssh.Session, out io.Writer, isPty bool, prompt string) string {
+// ptyKeys starts the session's key reader only when there is a terminal.
+func ptyKeys(s ssh.Session, isPty bool) <-chan string {
 	if !isPty {
+		return nil
+	}
+	return startKeys(s)
+}
+
+// readMessage reads what the visitor writes. Without a terminal (keys == nil,
+// the normal `ssh host dm`), stdin is read to EOF: type and press ctrl-d, or
+// pipe a file. With a terminal the session is raw, so this echoes and edits
+// as keys arrive.
+func readMessage(s ssh.Session, out io.Writer, keys <-chan string, prompt string) string {
+	if keys == nil {
 		fmt.Fprintf(s.Stderr(), "%s\nend with ctrl-d on a new line.\n", prompt)
 		body, _ := io.ReadAll(io.LimitReader(s, messageInputMax))
 		return string(body)
 	}
 	fmt.Fprintf(out, "%s\nend with ctrl-d. ctrl-c cancels.\n", prompt)
 	var text []rune
-	buf := make([]byte, 64)
-	for len(text) < messageInputMax {
-		n, err := s.Read(buf)
-		if err != nil {
+	for key := range keys {
+		if len(text) >= messageInputMax {
 			break
 		}
-		for _, r := range string(buf[:n]) {
-			switch r {
-			case 0x04: // ctrl-d
-				fmt.Fprint(s, "\r\n")
-				return string(text)
-			case 0x03: // ctrl-c
-				fmt.Fprint(s, "\r\ncancelled.\r\n")
-				return ""
-			case '\r', '\n':
-				text = append(text, '\n')
-				fmt.Fprint(s, "\r\n")
-			case 0x7f, 0x08: // backspace
-				if len(text) > 0 && text[len(text)-1] != '\n' {
-					text = text[:len(text)-1]
-					fmt.Fprint(s, "\b \b")
-				}
-			default:
-				if r >= 0x20 {
-					text = append(text, r)
-					fmt.Fprint(s, string(r))
-				}
+		switch key {
+		case "\x04": // ctrl-d
+			fmt.Fprint(s, "\r\n")
+			return string(text)
+		case "\x03": // ctrl-c
+			fmt.Fprint(s, "\r\ncancelled.\r\n")
+			return ""
+		case "\r", "\n":
+			text = append(text, '\n')
+			fmt.Fprint(s, "\r\n")
+		case "\x7f", "\x08": // backspace
+			if len(text) > 0 && text[len(text)-1] != '\n' {
+				text = text[:len(text)-1]
+				fmt.Fprint(s, "\b \b")
+			}
+		default:
+			if r := []rune(key); len(r) == 1 && r[0] >= 0x20 {
+				text = append(text, r[0])
+				fmt.Fprint(s, key)
 			}
 		}
 	}

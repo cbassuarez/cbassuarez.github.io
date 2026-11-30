@@ -4309,7 +4309,7 @@ from here:
   ssh ssh.cbassuarez.com post         leave a line on the board
   ssh -t ssh.cbassuarez.com string    play the string; the browsers hear you
   ssh ssh.cbassuarez.com repl < patch.txt | mpv -    play a /labs/repl patch
-  ssh ssh.cbassuarez.com portfolio    my portfolio
+  ssh portfolio@ssh.cbassuarez.com   my portfolio, interactive
   ssh ssh.cbassuarez.com help         everything else
 
   curl https://cbassuarez.com/cli/portfolio   my portfolio
