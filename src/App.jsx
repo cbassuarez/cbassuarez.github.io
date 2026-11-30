@@ -377,6 +377,20 @@ function pickSourceDiverseItems(items, { total = 12, perSourceCap = 4 } = {}) {
   return selected;
 }
 
+// Feed entries that should never surface on the site (Chef Sergio & Co. client work).
+const FEED_BLOCKLIST = [/chefsergioandco\.github\.io/i, /chef-sergio-and-co/i];
+
+function isBlockedFeedItem(item) {
+  const haystack = `${item?.text || ''} ${item?.url || ''}`;
+  return FEED_BLOCKLIST.some((pattern) => pattern.test(haystack));
+}
+
+// The caption under the feed names only sources that are working.
+function formatFeedSources(sources) {
+  const working = Object.entries(sources || {}).filter(([, status]) => status?.status === 'ok');
+  return working.length > 0 ? working.map(([name]) => `${name}:ok`).join(' | ') : 'worker feed (pending)';
+}
+
 async function fetchCombinedSebFeed({ limit = 24, maxItems = 16 } = {}) {
   const safeLimit = Math.max(1, Math.floor(Number(limit) || 24));
   const endpoint = `${FEED_API_BASE}/api/feed?limit=${safeLimit}`;
@@ -389,11 +403,11 @@ async function fetchCombinedSebFeed({ limit = 24, maxItems = 16 } = {}) {
   const payload = await response.json();
   const rawItems = Array.isArray(payload?.items) ? payload.items : [];
   const sources = payload?.sources && typeof payload.sources === 'object' ? payload.sources : {};
-  const rawCurrentActivity = payload?.currentActivity && typeof payload.currentActivity === 'object'
+  const rawCurrentActivity = payload?.currentActivity && typeof payload.currentActivity === 'object' && !isBlockedFeedItem(payload.currentActivity)
     ? payload.currentActivity
     : null;
 
-  const successful = rawItems.map((item) => ({
+  const successful = rawItems.filter((item) => !isBlockedFeedItem(item)).map((item) => ({
     source: item.source || 'feed',
     text: item.text || '',
     at: parseDateOrNow(item.at),
@@ -404,7 +418,6 @@ async function fetchCombinedSebFeed({ limit = 24, maxItems = 16 } = {}) {
     isPlaying: Boolean(item.isPlaying)
   }));
 
-  const failedCount = Object.values(sources).filter((status) => status?.status !== 'ok').length;
   const currentActivity = rawCurrentActivity
     ? {
         source: rawCurrentActivity.source || 'feed',
@@ -418,7 +431,6 @@ async function fetchCombinedSebFeed({ limit = 24, maxItems = 16 } = {}) {
 
   return {
     items: mergeAndSortFeed(successful, maxItems),
-    failedCount,
     sources,
     currentActivity
   };
@@ -556,7 +568,9 @@ function formatMs(ms) {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-function useSebFeed({ apiLimit = 24, maxItems = 16 } = {}) {
+// apiLimit is generous because blocked entries (FEED_BLOCKLIST) are dropped
+// client-side after the fetch; 24 could leave the home feed nearly empty.
+function useSebFeed({ apiLimit = 100, maxItems = 16 } = {}) {
   const [feedItems, setFeedItems] = useState([]);
   const [feedMeta, setFeedMeta] = useState('syncing');
   const [feedSources, setFeedSources] = useState({});
@@ -587,11 +601,7 @@ function useSebFeed({ apiLimit = 24, maxItems = 16 } = {}) {
         setCurrentActivity(result.currentActivity || null);
         setIsBooting(false);
 
-        if (result.failedCount > 0) {
-          setFeedMeta(`partial sync (${result.failedCount} source${result.failedCount > 1 ? 's' : ''} failed)`);
-        } else {
-          setFeedMeta('live');
-        }
+        setFeedMeta('live');
       } catch (error) {
         if (active) {
           setFeedMeta('feed sync failed');
@@ -1089,7 +1099,7 @@ function AboutPage() {
           <i>about</i>
         </p>
         <p>
-          [ <a href="/">home</a> ] [ <a href="/works">works</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ]
+          [ <a href="/">home</a> ] [ <a href="/portfolio">portfolio</a> ] [ <a href="/works">works</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ]
         </p>
       </center>
 
@@ -1102,6 +1112,11 @@ function AboutPage() {
       <p>
         Composer-performer and visual artist based in Los Angeles, working across albums, installation,
         and research.
+      </p>
+      <p>
+        Also a designer and engineer: <a href="/portfolio/nus">nus</a>, an open-source terminal and browser,
+        and tools for working with AI agents. Creative technologist at Ideum. Design and engineering work
+        is in the <a href="/portfolio">portfolio</a>.
       </p>
       <p>
         Current focus: prepared-piano resonances and spatial/industrial light as instrument.
@@ -1683,7 +1698,7 @@ function HomePage({ shellMode = false }) {
           I build cybernetic work: connected pieces that listen, relay, adapt, and evolve in real time.
         </p>
         <p>
-          I also create tools: <a href="https://cbassuarez.github.io/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://tenneyapp.com" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://synctimerapp.com" target="_blank" rel="noreferrer">SyncTimer</a>.
+          I also create tools: <a href="/portfolio/nus">nus</a>, <a href="https://cbassuarez.github.io/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://tenney.app" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://synctimerapp.com" target="_blank" rel="noreferrer">SyncTimer</a>.
         </p>
 <left>
   <p>
@@ -1694,7 +1709,7 @@ function HomePage({ shellMode = false }) {
 </left>
 
         <p>
-        visit <a href="/works">works</a> to explore pieces; <a href="/contact">contact</a> for commissions, performances, and collaborations; </p>
+        visit <a href="/works">works</a> to explore pieces; the <a href="/portfolio">portfolio</a> for design and engineering work; <a href="/contact">contact</a> for commissions, performances, and collaborations; </p>
         
         <p>
                 or let the site choose a random{' '}
@@ -1751,11 +1766,7 @@ function HomePage({ shellMode = false }) {
               feed sync: {feedMeta}
               <br />
               sources:{' '}
-              {Object.keys(feedSources).length > 0
-                ? Object.entries(feedSources)
-                    .map(([name, status]) => `${name}:${status?.status || 'unknown'}`)
-                    .join(' | ')
-                : 'worker feed (pending)'}
+              {formatFeedSources(feedSources)}
             </small>
           </p>
         </div>
@@ -1820,10 +1831,10 @@ function HomePage({ shellMode = false }) {
             I build cybernetic work: connected pieces that listen, relay, adapt, and evolve in real time.
           </p>
           <p>
-            currently building live cybernetic works. visit <a href="/works">works</a> to explore pieces, or <a href="/contact">contact</a> for commissions, performances, and collaborations.
+            currently building live cybernetic works. visit <a href="/works">works</a> to explore pieces, the <a href="/portfolio">portfolio</a> for design and engineering work, or <a href="/contact">contact</a> for commissions, performances, and collaborations.
           </p>
           <p>
-            I also create tools: <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://github.com/stagedevices/Tenney" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://github.com/cbassuarez/SyncTimer" target="_blank" rel="noreferrer">SyncTimer</a>.
+            I also create tools: <a href="/portfolio/nus">nus</a>, <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://github.com/stagedevices/Tenney" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://github.com/cbassuarez/SyncTimer" target="_blank" rel="noreferrer">SyncTimer</a>.
           </p>
 
           <h3>what is seb doing // live feed</h3>
@@ -1926,13 +1937,13 @@ function HomePage({ shellMode = false }) {
                   time.
                 </p>
                 <p>
-                  currently building live cybernetic works. visit <a href="/works">works</a> to explore pieces, or <a href="/contact">contact</a> for commissions, performances, and collaborations.
+                  currently building live cybernetic works. visit <a href="/works">works</a> to explore pieces, the <a href="/portfolio">portfolio</a> for design and engineering work, or <a href="/contact">contact</a> for commissions, performances, and collaborations.
                 </p>
                 <p>
                   press page: [ <a href="/press">open</a> ] | cv: [ <a href="/press/suarez-solis_sebastian_cv_may2026.pdf" target="_blank" rel="noreferrer" download>download PDF</a> ]
                 </p>
                 <p>
-                  I also create tools: <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://github.com/stagedevices/Tenney" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://github.com/cbassuarez/SyncTimer" target="_blank" rel="noreferrer">SyncTimer</a>.
+                  I also create tools: <a href="/portfolio/nus">nus</a>, <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://github.com/stagedevices/Tenney" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://github.com/cbassuarez/SyncTimer" target="_blank" rel="noreferrer">SyncTimer</a>.
                 </p>
 
                 <h2>what is seb doing // live feed</h2>
@@ -1985,11 +1996,7 @@ function HomePage({ shellMode = false }) {
                       feed sync: {feedMeta}
                       <br />
                       sources:{' '}
-                      {Object.keys(feedSources).length > 0
-                        ? Object.entries(feedSources)
-                            .map(([name, status]) => `${name}:${status?.status || 'unknown'}`)
-                            .join(' | ')
-                        : 'worker feed (pending)'}
+                      {formatFeedSources(feedSources)}
                     </small>
                   </p>
                 </div>
@@ -2087,11 +2094,7 @@ function FeedPage() {
           feed sync: {feedMeta}
           <br />
           sources:{' '}
-          {Object.keys(feedSources).length > 0
-            ? Object.entries(feedSources)
-                .map(([name, status]) => `${name}:${status?.status || 'unknown'}`)
-                .join(' | ')
-            : 'worker feed (pending)'}
+          {formatFeedSources(feedSources)}
         </small>
       </p>
     </>
