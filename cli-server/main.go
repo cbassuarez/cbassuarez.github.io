@@ -37,6 +37,8 @@ type Config struct {
 	GeminiKey       string
 	WorkerURL       string
 	LetterURL       string
+	PortfolioURL    string
+	RelaySecret     string // Fly secret; same value as the worker's RELAY_SECRET
 	ReplManifestURL string
 }
 
@@ -52,6 +54,8 @@ func loadConfig() Config {
 		GeminiKey:       envStr("GEMINI_KEY_PATH", "/secrets/gemini.key"),
 		WorkerURL:       envStr("WORKER_URL", "https://seb-feed.cbassuarez.workers.dev"),
 		LetterURL:       envStr("LETTER_URL", "https://cbassuarez.com/.well-known/cli-letter.txt"),
+		PortfolioURL:    envStr("PORTFOLIO_URL", "https://cbassuarez.com/.well-known/portfolio.gmi"),
+		RelaySecret:     os.Getenv("RELAY_SECRET"),
 		ReplManifestURL: envStr("REPL_MANIFEST_URL", "https://cbassuarez.com/labs/repl/samples/manifest.json"),
 	}
 }
@@ -60,7 +64,7 @@ func main() {
 	cfg := loadConfig()
 	log.SetFlags(log.LstdFlags | log.LUTC)
 	materializeSecrets(cfg)
-	content := NewContent(cfg.WorkerURL, cfg.LetterURL)
+	content := NewContent(cfg.WorkerURL, cfg.LetterURL, cfg.PortfolioURL, cfg.RelaySecret)
 	// Wire the REPL sample bank — lazy-loads the manifest on first SSH `repl` call.
 	content.SetSampleBank(repl.NewSampleBank(cfg.ReplManifestURL))
 

@@ -79,10 +79,71 @@ func handleGeminiConn(conn net.Conn, cfg Config, content *Content) {
 		return
 	}
 
+	// A client certificate, if the visitor brought one, is their identity for
+	// replies and the guestbook. Only its hash leaves this server.
+	var cert []byte
+	if tc, ok := conn.(*tls.Conn); ok {
+		if peers := tc.ConnectionState().PeerCertificates; len(peers) > 0 {
+			cert = peers[0].Raw
+		}
+	}
+	visitor := NewVisitor("gemini", cert, conn.RemoteAddr(), content.RelaySecret)
+	input, _ := url.QueryUnescape(u.RawQuery)
+
+	if code, meta, body, handled := geminiMessageRoute(strings.TrimRight(u.Path, "/"), input, visitor, content); handled {
+		writeGeminiHeader(conn, code, meta)
+		if code == 20 {
+			_, _ = io.WriteString(conn, body)
+		}
+		return
+	}
+
 	page := classifyGeminiPath(u.Path)
 	body := renderGeminiPage(page, content)
 	writeGeminiHeader(conn, 20, "text/gemini; charset=utf-8")
 	_, _ = io.WriteString(conn, body)
+}
+
+const geminiMessagesFooter = "\n=> /board the board\n=> /board/post leave a line\n=> /dm write to seb\n=> /mail replies (needs a client certificate)\n=> / back to the letter\n"
+
+// geminiMessageRoute handles the board, DMs, replies, the guestbook and the
+// portfolio. Status 10 asks for input; 60 asks for a client certificate.
+func geminiMessageRoute(path, input string, v Visitor, content *Content) (int, string, string, bool) {
+	gemtext := "text/gemini; charset=utf-8"
+	switch path {
+	case "/board":
+		return 20, gemtext, "# the board\n\n" + content.RenderBoard() + geminiMessagesFooter, true
+	case "/board/post":
+		if input == "" {
+			return 10, "a line for the board (seb approves it first; then it fades over ten days)", "", true
+		}
+		return 20, gemtext, content.PostBoard(v, input) + geminiMessagesFooter, true
+	case "/dm":
+		if input == "" {
+			prompt := "write to seb (only seb reads it)"
+			if !v.CanReceiveReplies() {
+				prompt += ". no client certificate, so a reply can't find you"
+			}
+			return 10, prompt, "", true
+		}
+		return 20, gemtext, content.SendDM(v, input) + geminiMessagesFooter, true
+	case "/mail":
+		if !v.CanReceiveReplies() {
+			return 60, "a client certificate lets seb's replies find you", "", true
+		}
+		return 20, gemtext, "# replies\n\n" + content.RenderMail(v) + geminiMessagesFooter, true
+	case "/sign":
+		if !v.CanReceiveReplies() {
+			return 60, "signing needs a client certificate, so each one signs once", "", true
+		}
+		if input == "" {
+			return 10, "one line for the guestbook", "", true
+		}
+		return 20, gemtext, content.SignGuestbook(v, "gemini visitor", input) + geminiMessagesFooter, true
+	case "/portfolio", "/portfolio.gmi":
+		return 20, gemtext, content.Portfolio(), true
+	}
+	return 0, "", "", false
 }
 
 func classifyGeminiPath(path string) string {
@@ -116,7 +177,7 @@ func renderGeminiPage(page string, content *Content) string {
 		return "# not found\n\nno page matches that path.\n\n=> / letter\n=> /feed feed\n=> /room /404 anteroom\n=> /works works\n=> /contact contact\n=> /version build\n"
 	}
 	body := content.RenderPage(page)
-	footer := "\n=> / back to the letter\n=> /feed feed\n=> /string /labs/string\n=> /room /404 anteroom\n=> /works works\n=> /contact contact\n=> /version build\n=> /humans humans.txt\n"
+	footer := "\n=> / back to the letter\n=> /portfolio portfolio\n=> /board the board\n=> /dm write to seb\n=> /feed feed\n=> /string /labs/string\n=> /room /404 anteroom\n=> /works works\n=> /contact contact\n=> /version build\n=> /humans humans.txt\n"
 	if !strings.HasSuffix(body, "\n") {
 		body += "\n"
 	}
