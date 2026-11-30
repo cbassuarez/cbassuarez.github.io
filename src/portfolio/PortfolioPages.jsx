@@ -139,7 +139,8 @@ export function PortfolioIndexPage() {
         </p>
         <p>
           <small>
-            the same portfolio in a terminal: <code>curl https://cbassuarez.com/cli/portfolio</code>
+            the same portfolio in a terminal: <code>ssh portfolio@ssh.cbassuarez.com</code> (interactive) or{' '}
+            <code>curl https://cbassuarez.com/cli/portfolio</code>
           </small>
         </p>
       </div>
