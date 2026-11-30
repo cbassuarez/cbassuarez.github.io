@@ -1,12 +1,17 @@
-# portfolio
+# portfolio · Sebastian Suarez-Solis
 
-Seven projects, written up once for whoever is reading. Each one starts with the thing itself, so you can try it, and links to its source.
+Designer and engineer. Seven projects, written up once for whoever is reading. Each one starts with the thing itself, so you can try it, and links to its source.
 
 How I design: rules instead of boxes, shape before color, and nothing on screen that doesn't carry information.
 
+=> https://cbassuarez.com/portfolio the same page in a browser, with pictures
+
 ## nus · 2026
 A terminal, browser and editor in one window, for work that crosses platforms. I designed the interaction model and the design system and wrote the Rust; 16 preview releases in under six weeks.
-=> https://cbassuarez.com/portfolio/nus case study (every claim links to its source)
+```
+curl https://cbassuarez.com/cli/portfolio/nus     the case study, here
+```
+=> https://cbassuarez.com/portfolio/nus the case study in a browser (every claim links to its source)
 => https://github.com/cbassuarez/nus/releases download
 => https://github.com/cbassuarez/nus source
 
@@ -27,15 +32,24 @@ A tagged, closed-loop protocol for auditable conversations with language models.
 
 ## cybernetics research · 2023–2026
 "Concerning Human Understanding" makes the case for reading art-making through second-order cybernetics, from Nicolas Schöffer's CYSP 1 to Olafur Eliasson, with CONSTRUCTIONS, my six kinetic sculptures built from street lighting, as the practicum. Written for my DMA at CalArts (2025) and submitted to Leonardo. The same closed feedback loop is the basis of Viable Prompt Protocol.
-=> https://catalyst.library.jhu.edu/permalink/01JHU_INST/t3c16/alma991060710320007861 M.M. thesis (Peabody, 2023)
+=> https://catalyst.library.jhu.edu/permalink/01JHU_INST/t3c16/alma991060710320007861 M.M. thesis on cybernetics, dialectics and phenomenology (Peabody, 2023)
 
 ## Dex Digital Sample Library · 2022–2026
 A free library of people, not sounds: open-access recordings and video from commissioned artists, published under CC BY 4.0. I co-founded it in 2022 and ran it through February 2026: about 5 TB from 25 artists.
 => https://dexdsl.org dexdsl.org
 
 ## live surfaces
-This site answers in more than one register, and some of its pieces exist only while people are present.
-=> /board the board
-=> /dm write to me
-=> / the letter
-=> https://cbassuarez.com/labs/string String, in a browser
+This site answers in more than one register, and some of its pieces exist only while people are present. You're reading one of them.
+```
+ssh -t ssh.cbassuarez.com string   play the shared string
+ssh ssh.cbassuarez.com board       lines people left, fading
+ssh ssh.cbassuarez.com help        everything else
+gemini://gemini.cbassuarez.com/    all of this, over gemini
+```
+=> https://cbassuarez.com/access every way in
+
+## reach me
+```
+ssh ssh.cbassuarez.com dm          write to me; I can reply to your key
+contact@cbassuarez.com
+```

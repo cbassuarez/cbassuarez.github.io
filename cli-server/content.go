@@ -38,15 +38,17 @@ from here:
   ssh ssh.cbassuarez.com post         leave a line on the board
   ssh -t ssh.cbassuarez.com string    play the string; the browsers hear you
   ssh ssh.cbassuarez.com repl < patch.txt | mpv -    play a /labs/repl patch
+  ssh ssh.cbassuarez.com portfolio    my portfolio
   ssh ssh.cbassuarez.com help         everything else
 
-  curl cbassuarez.com/cli/feed        what's happening today
-  curl cbassuarez.com/cli/string      /labs/string state
-  curl cbassuarez.com/cli/room        /404 anteroom state
-  curl cbassuarez.com/cli/works       list of works
-  curl cbassuarez.com/cli/version     build label
-  curl cbassuarez.com/cli/contact     how to reach me
-  curl cbassuarez.com/cli/repl        what /labs/repl is
+  curl https://cbassuarez.com/cli/portfolio   my portfolio
+  curl https://cbassuarez.com/cli/feed        what's happening today
+  curl https://cbassuarez.com/cli/string      /labs/string state
+  curl https://cbassuarez.com/cli/room        /404 anteroom state
+  curl https://cbassuarez.com/cli/works       list of works
+  curl https://cbassuarez.com/cli/version     build label
+  curl https://cbassuarez.com/cli/contact     how to reach me
+  curl https://cbassuarez.com/cli/repl        what /labs/repl is
 
   gemini://gemini.cbassuarez.com/     all of this, over gemini
 
@@ -62,11 +64,11 @@ const (
 type Content struct {
 	WorkerURL    string
 	LetterURL    string
-	PortfolioURL string
+	PortfolioURL string // base URL holding portfolio.gmi and portfolio-<name>.gmi
 	RelaySecret  string // shared with the seb-feed worker; signs relayed requests
 
-	portfolio   string
-	portfolioAt time.Time
+	portfolios   map[string]string
+	portfoliosAt map[string]time.Time
 
 	mu        sync.Mutex
 	letter    string
@@ -83,6 +85,8 @@ func NewContent(workerURL, letterURL, portfolioURL, relaySecret string) *Content
 		LetterURL:    letterURL,
 		PortfolioURL: portfolioURL,
 		RelaySecret:  relaySecret,
+		portfolios:   map[string]string{},
+		portfoliosAt: map[string]time.Time{},
 		letter:       FallbackLetter,
 		client:       &http.Client{Timeout: 5 * time.Second},
 	}
@@ -169,7 +173,7 @@ func (c *Content) RenderPage(name string) string {
 	case "board":
 		return c.RenderBoard()
 	case "portfolio":
-		return c.Portfolio()
+		return gemtextToText(c.Portfolio("portfolio"))
 	default:
 		return fmt.Sprintf("no such page: %s\n\ntry: feed, string, room, works, board, contact, version, humans, help.\n", name)
 	}
@@ -184,6 +188,7 @@ func (c *Content) renderHelp() string {
 		"  room      /404 anteroom state",
 		"  works     list of works",
 		"  board     lines people left, fading over ten days",
+		"  portfolio [nus]   my portfolio, in plain text",
 		"  contact   how to reach me",
 		"  version   build label and recent commits",
 		"  humans    /humans.txt",
@@ -533,31 +538,35 @@ func membersPlaces(members []coroomMember) string {
 	return strings.Join(out, ", ")
 }
 
-// Portfolio returns the plain-text portfolio (the same file serves Gemini),
+// Portfolio returns a portfolio page as gemtext ("portfolio" or
+// "portfolio-nus"), from the same .well-known files curl and Gemini use,
 // refreshed at most once per letterTTL.
-func (c *Content) Portfolio() string {
+func (c *Content) Portfolio(name string) string {
+	if name != "portfolio" && name != "portfolio-nus" {
+		name = "portfolio"
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.portfolio != "" && time.Since(c.portfolioAt) < letterTTL {
-		return c.portfolio
+	if cached, ok := c.portfolios[name]; ok && time.Since(c.portfoliosAt[name]) < letterTTL {
+		return cached
 	}
 	if c.PortfolioURL != "" {
-		if req, err := http.NewRequest("GET", c.PortfolioURL, nil); err == nil {
+		if req, err := http.NewRequest("GET", strings.TrimRight(c.PortfolioURL, "/")+"/"+name+".gmi", nil); err == nil {
 			req.Header.Set("User-Agent", userAgent)
 			if resp, err := c.client.Do(req); err == nil {
 				defer resp.Body.Close()
 				if resp.StatusCode == 200 {
-					if body, err := io.ReadAll(io.LimitReader(resp.Body, 64*1024)); err == nil && len(body) > 0 {
-						c.portfolio = string(body)
-						c.portfolioAt = time.Now()
-						return c.portfolio
+					if body, err := io.ReadAll(io.LimitReader(resp.Body, 128*1024)); err == nil && len(body) > 0 {
+						c.portfolios[name] = string(body)
+						c.portfoliosAt[name] = time.Now()
+						return c.portfolios[name]
 					}
 				}
 			}
 		}
 	}
-	if c.portfolio != "" {
-		return c.portfolio
+	if cached, ok := c.portfolios[name]; ok {
+		return cached
 	}
-	return "the portfolio is at https://cbassuarez.com/portfolio\n"
+	return "# portfolio\n\n=> https://cbassuarez.com/portfolio the portfolio is at cbassuarez.com/portfolio\n"
 }

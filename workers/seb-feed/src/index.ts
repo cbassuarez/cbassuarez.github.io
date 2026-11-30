@@ -8,6 +8,7 @@ import {
   type Relay,
 } from "./messages/routes";
 import { senderTag } from "./messages/core.js";
+import { gemtextToText } from "./cli/gemtext.js";
 import {
   decideQualify as bfvDecide,
   SESSION_QUOTA_LIMIT_DEFAULT as BFV_SESSION_QUOTA_LIMIT,
@@ -4294,6 +4295,7 @@ the live surfaces:
   /labs/repl      a live-coding repl in score-grid notation
   /labs/feed      everything i did online today
   /labs/guestbook a place to leave a small mark
+  /board          lines people left, fading over ten days
 
 the offline ones:
   let go / letting go · THE TUB · String · Praetorius
@@ -4301,15 +4303,25 @@ the offline ones:
 if you want to talk:  contact@cbassuarez.com
 if you want to read:  this came from /humans.txt
 
-curl /feed       see what's happening today
-curl /string     /labs/string state
-curl /room       /404 anteroom state
-curl /works      list of works
-curl /version    build label
-curl /contact    how to reach me
-curl /repl       what /labs/repl is + ssh-render usage
+from here:
+  ssh ssh.cbassuarez.com dm           write to me (type, then ctrl-d)
+  ssh ssh.cbassuarez.com mail         my reply, if you wrote with a key
+  ssh ssh.cbassuarez.com post         leave a line on the board
+  ssh -t ssh.cbassuarez.com string    play the string; the browsers hear you
+  ssh ssh.cbassuarez.com repl < patch.txt | mpv -    play a /labs/repl patch
+  ssh ssh.cbassuarez.com portfolio    my portfolio
+  ssh ssh.cbassuarez.com help         everything else
 
-ssh ssh.cbassuarez.com repl < patch.txt | mpv -    actually plays the patch
+  curl https://cbassuarez.com/cli/portfolio   my portfolio
+  curl https://cbassuarez.com/cli/feed        what's happening today
+  curl https://cbassuarez.com/cli/string      /labs/string state
+  curl https://cbassuarez.com/cli/room        /404 anteroom state
+  curl https://cbassuarez.com/cli/works       list of works
+  curl https://cbassuarez.com/cli/version     build label
+  curl https://cbassuarez.com/cli/contact     how to reach me
+  curl https://cbassuarez.com/cli/repl        what /labs/repl is
+
+  gemini://gemini.cbassuarez.com/     all of this, over gemini
 
 — seb
 `;
@@ -4323,7 +4335,9 @@ type CliPath =
   | "contact"
   | "version"
   | "humans"
-  | "repl";
+  | "repl"
+  | "portfolio"
+  | "portfolio-nus";
 
 const CLI_PATH_MAP: Record<string, CliPath | undefined> = {
   "/": "letter",
@@ -4337,6 +4351,8 @@ const CLI_PATH_MAP: Record<string, CliPath | undefined> = {
   "/cli/version": "version",
   "/cli/humans": "humans",
   "/cli/repl": "repl",
+  "/cli/portfolio": "portfolio",
+  "/cli/portfolio/nus": "portfolio-nus",
   "/feed": "feed",
   "/string": "string",
   "/room": "room",
@@ -4614,20 +4630,43 @@ function renderCliRepl(): string {
   ].join("\n");
 }
 
+// Keep in step with renderContact in cli-server/content.go.
 function renderCliContact(): string {
   return [
     "to reach me:",
     "",
     "  email      contact@cbassuarez.com",
     "  form       https://cbassuarez.com/contact",
-    "  github     https://github.com/cbassuarez",
-    "  bandcamp   https://cbassuarez.bandcamp.com",
     "",
-    "i read every email. i answer most of them.",
+    "from a terminal:",
+    "",
+    "  ssh ssh.cbassuarez.com dm      write to me (type, then ctrl-d)",
+    "  ssh ssh.cbassuarez.com mail    my reply, if you came with a key",
+    "  ssh ssh.cbassuarez.com post    leave a line on the board",
+    "  ssh ssh.cbassuarez.com board   read the board",
+    "",
+    "  gemini://gemini.cbassuarez.com/dm   the same, over gemini",
+    "",
+    "messages fade over ten days. i read every one, and answer most.",
     "",
     "— seb",
     "",
   ].join("\n");
+}
+
+// The portfolio for curl: the same .gmi files Gemini serves, rendered for a
+// terminal (src/cli/gemtext.js). One source for the web-less registers.
+async function renderCliPortfolio(name: "portfolio" | "portfolio-nus"): Promise<string> {
+  try {
+    const r = await fetch(`https://cbassuarez.com/.well-known/${name}.gmi`, { headers: { accept: "text/gemini, text/plain" } });
+    if (r.ok) {
+      const source = await r.text();
+      if (source.trim()) return gemtextToText(source);
+    }
+  } catch {
+    // fall through
+  }
+  return "the portfolio is at https://cbassuarez.com/portfolio\n";
 }
 
 async function renderCliVersion(env: Env): Promise<string> {
@@ -4690,7 +4729,7 @@ async function handleCliRequest(
       ``,
       `no such path: ${url.pathname}`,
       ``,
-      `try: /, /feed, /string, /room, /works, /contact, /version`,
+      `try: /cli, /cli/portfolio, /cli/feed, /cli/string, /cli/room, /cli/works, /cli/contact, /cli/version`,
       ``,
     ];
     return cliTextResponse(lines.join("\n"), 404);
@@ -4699,6 +4738,10 @@ async function handleCliRequest(
     case "letter": {
       const letter = await fetchCliLetter(request);
       return cliTextResponse(letter);
+    }
+    case "portfolio":
+    case "portfolio-nus": {
+      return cliTextResponse(await renderCliPortfolio(kind === "portfolio-nus" ? "portfolio-nus" : "portfolio"));
     }
     case "feed": {
       const body = await renderCliFeed(env, "*");

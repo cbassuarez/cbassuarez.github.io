@@ -1,0 +1,49 @@
+# nus · case study
+
+A terminal, browser and editor in one window. Open source (MIT) for Windows, macOS and Linux. I designed it and built it between September 15 and October 28, 2026. Every claim below links to the file that shows it, pinned to commit 3566ee5.
+
+=> https://github.com/cbassuarez/nus/releases download a preview
+=> https://github.com/cbassuarez/nus source
+=> https://cbassuarez.com/portfolio/nus this case study in a browser, with the drawings
+
+## the problem
+My work at Ideum crosses platforms and disciplines. For one task the terminal, the browser, the editor, the running processes and the assistant each lived in a separate app. nus gives them one window model: spaces, tabs and splits, where a shell and a page are peers. A URL typed at a prompt opens beside its shell, and a ports board traces each listening port back to the shell that started it.
+=> https://github.com/cbassuarez/nus/blob/3566ee5/README.md source: README
+
+## one direction out of three
+Before writing the app I drew three complete directions on the same scene: the same test run, the same waiting agent, the same localhost page. Aurora was soft and rounded. Instrument framed each pane like a device, with readouts for refresh rate and latency. Broadsheet used rules instead of boxes. I chose Broadsheet on September 16 and kept the other two on the canvas as a record, marked as not being built.
+=> https://github.com/cbassuarez/nus/blob/3566ee5/design/canvas.json source: the design canvas
+
+## the system
+Broadsheet was written down as tokens before it was code: paper and ink for both themes, six space signals that are the only chrome color, ANSI 0–15 per theme, one type ramp, four rule weights and fixed spacing. Two of its principles carry the rest: hierarchy by weight and case, never by color; nothing blurs.
+=> https://github.com/cbassuarez/nus/blob/3566ee5/design/Tokens.dc.html source: the token board
+
+A theme in nus is a complete recipe, not a palette. Choosing one sets the UI, terminal, code and prose fonts, their size, leading and measure, the cursor's shape and motion, and the home artwork. Ten originals ship, five with light text and five with dark, and a regression script switches through them and screenshots each one.
+=> https://github.com/cbassuarez/nus/blob/3566ee5/docs/DESIGN.md source: DESIGN.md
+=> https://github.com/cbassuarez/nus/blob/3566ee5/scripts/check-themes.py source: check-themes.py
+
+## the hatch at rest: three answers, one pick
+The hatch is nus's quick terminal. Closed, it still has to say what is running, what needs you and what failed, on screens without a notch to hide in. I drew three answers: a 5 px seam, a tab of lamps, and the icon orbiting on a cord. I picked lamps on October 9. Shape carries the state (a breathing square is running, a diamond needs you, a circle finished, a hatched square failed), so it reads the same in a theme whose signal color is its ink.
+=> https://github.com/cbassuarez/nus/blob/3566ee5/spikes/composite/src/hatch_lamps.rs source: hatch_lamps.rs
+
+The board for lamps also states the case against it: it is a widget more than an ornament, it is the least beautiful of the three, and 7 px lamps are tight targets for touch.
+=> https://github.com/cbassuarez/nus/blob/3566ee5/design/HatchLamps.dc.html source: the lamps board
+
+Every contested part of the app went through the same process: three directions on the same content, a common-ground board for what all three had to share, and a written pick. That covered the sidebar header, tab drag, tab state, bookmarks, notifications and downloads.
+
+## whose machine it is
+* No account. The profile is a name, a face and a start date in a file on your machine. Sync between devices is sealed with a key you copy and travels through a folder or git remote you already have.
+* The assistant sees the shell, the block in focus and the page beside it. Its skills come from rules you write, and its memory is a file you can open.
+* For a managed agent runtime (designed, not built yet) I wrote the trust boundary first. Sending context to a model and running a command are separate approvals, and text on a page or in a repository can never grant a permission.
+* Known limit: no Chrome extensions, because windowless CEF can't host them.
+=> https://github.com/cbassuarez/nus/blob/3566ee5/docs/MANAGED_AGENT_RUNTIME.md source: the agent runtime design
+=> https://github.com/cbassuarez/nus/blob/3566ee5/docs/EXTENSIONS.md source: EXTENSIONS.md
+
+## shipping
+16 preview releases between September 20 and October 28, 2026, for Windows, macOS and Linux, with CI on main, a Homebrew tap and a security policy. 337 commits; 58 of them were written by Claude as a coding agent.
+=> https://github.com/cbassuarez/nus/releases source: releases
+=> https://github.com/cbassuarez/nus/blob/3566ee5/.github/workflows/ci.yml source: ci.yml
+
+```
+curl https://cbassuarez.com/cli/portfolio     back to the portfolio
+```

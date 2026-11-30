@@ -54,7 +54,7 @@ func loadConfig() Config {
 		GeminiKey:       envStr("GEMINI_KEY_PATH", "/secrets/gemini.key"),
 		WorkerURL:       envStr("WORKER_URL", "https://seb-feed.cbassuarez.workers.dev"),
 		LetterURL:       envStr("LETTER_URL", "https://cbassuarez.com/.well-known/cli-letter.txt"),
-		PortfolioURL:    envStr("PORTFOLIO_URL", "https://cbassuarez.com/.well-known/portfolio.gmi"),
+		PortfolioURL:    envStr("PORTFOLIO_URL", "https://cbassuarez.com/.well-known"),
 		RelaySecret:     os.Getenv("RELAY_SECRET"),
 		ReplManifestURL: envStr("REPL_MANIFEST_URL", "https://cbassuarez.com/labs/repl/samples/manifest.json"),
 	}

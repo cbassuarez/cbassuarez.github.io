@@ -1,0 +1,26 @@
+portfolio
+=========
+
+Seven projects, written up once for whoever is reading. Each one starts
+with the thing itself, so you can try it, and links to its source.
+
+nus · 2026
+----------
+A terminal, browser and editor in one window, for work that crosses
+platforms. Lamps — shape carries the state — so it reads the same in
+Blueprint.
+  case study (every claim links to its source, pinned to a commit)
+    https://cbassuarez.com/portfolio/nus
+  https://github.com/cbassuarez/nus
+  the board
+    gemini://gemini.cbassuarez.com/board
+
+smaller heading
+  • a list item long enough that it has to wrap onto a second line in a
+    seventy-two column terminal
+  | a quoted line from Schöffer's CYSP 1, kept short
+
+ssh ssh.cbassuarez.com dm      write to me
+curl https://cbassuarez.com/cli/portfolio
+
+end.
