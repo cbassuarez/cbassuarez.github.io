@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TmaydLabsPage from './tmayd/TmaydLabsPage';
 import { fetchTmaydStatus } from './tmayd/tmaydApi';
+import { PortfolioIndexPage, NusCaseStudyPage } from './portfolio/PortfolioPages';
 
 const SITE_DOMAIN = 'cbassuarez.com';
 const OPERATOR_NAME = 'seb suarez';
@@ -1399,6 +1400,9 @@ function SiteLeftPane() {
       <h3>navigation</h3>
       <ul>
         <li>
+          <a href="/portfolio">portfolio</a>
+        </li>
+        <li>
           <a href="/about">about</a>
         </li>
         <li>
@@ -1464,7 +1468,7 @@ function SplitPaneLayout({ children, naturalHeight = false }) {
           </small>
         </p>
         <p>
-          [ <a href="/">home</a> ] [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/contact">contact</a> ]
+          [ <a href="/">home</a> ] [ <a href="/portfolio">portfolio</a> ] [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/contact">contact</a> ]
         </p>
       </center>
 
@@ -3595,6 +3599,9 @@ export default function App() {
   const isWorksPage = /^\/works\/?$/i.test(pathname);
   const isAboutPage = /^\/about\/?$/i.test(pathname);
   const isPressPage = /^\/press\/?$/i.test(pathname);
+  const isPortfolioPage = /^\/portfolio\/?$/i.test(pathname);
+  const isPortfolioNusPage = /^\/portfolio\/nus\/?$/i.test(pathname);
+  const isPortfolioRoute = isPortfolioPage || isPortfolioNusPage;
   const isFeedPage = /^\/labs\/feed\/?$/i.test(pathname);
   const isGuestbookPage = /^\/labs\/guestbook\/?$/i.test(pathname);
   const isContactPage = /^\/contact(?:\/sent)?\/?$/i.test(pathname);
@@ -3621,6 +3628,7 @@ export default function App() {
   isWorksPage ||
   isAboutPage ||
   isPressPage ||
+  isPortfolioRoute ||
   isFeedPage ||
   isGuestbookPage ||
   isContactPage ||
@@ -3671,6 +3679,10 @@ const isNotFoundRoute = !isKnownRoute;
     page = <AboutPage />;
   } else if (isPressPage) {
     page = <PressPage />;
+  } else if (isPortfolioPage) {
+    page = <PortfolioIndexPage />;
+  } else if (isPortfolioNusPage) {
+    page = <NusCaseStudyPage />;
   } else if (isWorksPage) {
     page = <WorksPage />;
   } else if (isFeedPage) {
@@ -3687,7 +3699,7 @@ const isNotFoundRoute = !isKnownRoute;
     page = <TalkRecapPage />;
   }
 const content = useSplitPaneShell ? (
-  <SplitPaneLayout naturalHeight={isNotFoundRoute}>
+  <SplitPaneLayout naturalHeight={isNotFoundRoute || isPortfolioRoute}>
     {page}
   </SplitPaneLayout>
 ) : page;
