@@ -72,6 +72,27 @@ var tuiText = struct {
 	DmoshShowingSource string
 	PlayKeys           string
 
+	VPPHead    string
+	VPPTags    []string
+	VPPLine1   string
+	VPPMessage string
+	VPPInvalid string
+	VPPEscape  string
+	VPPError   string
+	VPPFailed  string
+	PromptKeys string
+
+	TenneyHead        string
+	TenneyScaleDetail string
+	TenneyFacts       string // pitches, root Hz, prime limit
+	TenneyAxes        string
+	TenneyOffPlane    string
+	LatticeKeys       string
+
+	DexHead        string // artist entries, seasons
+	DexDetail      string // lookup number
+	DexDroneDetail string // lookup number
+
 	SourceTitle   string
 	ReadmeDetail  string
 	CommitsLabel  string
@@ -138,6 +159,35 @@ var tuiText = struct {
 	DmoshShowingMoshed: "moshed",
 	DmoshShowingSource: "the original",
 	PlayKeys:           "space pause · o original/moshed · r again · esc back",
+
+	VPPHead: "VPP's own runtime (src/core.ts, v1.5) runs here, on this server. Line 1 is the command; the message goes in the field under it. " +
+		"Enter sends both: the runtime parses them, moves its state and sets what the reply must be. No model replies here; this shows what VPP asks of one.",
+	VPPTags: []string{
+		"!<g>        develop the concept",
+		"!<q>        investigate: questions, tradeoffs",
+		"!<o>        the strongest complete output now",
+		"!<c>        critique or clarify; closes the cycle",
+		"!<e> --<q>  a new locus, starting at <q>",
+		"!<e_o>      skip straight to output",
+	},
+	VPPLine1:   "line 1",
+	VPPMessage: "message",
+	VPPInvalid: "not a valid command, so the runtime answers with",
+	VPPEscape:  "The cycle is closed at 3: the reply must offer the escape commands.",
+	VPPError:   "the runtime refused that",
+	VPPFailed:  "VPP's runtime couldn't start here right now.",
+	PromptKeys: "type · tab switches line · enter sends · ctrl-u clears · esc back",
+
+	TenneyHead:        "Tenney's open scale library, github.com/stagedevices/tenney-scales. Each scale shows its pitches from its own Scala file, Tenney's ratio for each, and where it sits on the lattice.",
+	TenneyScaleDetail: "Its pitches, Tenney's ratio for each, and the lattice.",
+	TenneyFacts:       "%d pitches · root %.0f Hz · %d-limit ratios",
+	TenneyAxes:        "→ powers of 3 · ↑ powers of 5 · octaves folded",
+	TenneyOffPlane:    "off this plane (7 and up): ",
+	LatticeKeys:       "↑↓ choose a pitch · esc back · q leave",
+
+	DexHead:        "The catalog as dexdsl.org publishes it: %d artist entries across %d seasons, and the drone recordings. Each opens on the site.",
+	DexDetail:      "Lookup number %s. Opens on dexdsl.org.",
+	DexDroneDetail: "A drone recording; lookup number %s. Opens on dexdsl.org.",
 
 	SourceTitle:   "source",
 	ReadmeDetail:  "The project's own introduction.",
