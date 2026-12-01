@@ -47,7 +47,13 @@ def main(path):
     lines = lines[start:]
 
     paragraph = []
+    figure = []  # a caption runs until the next blank line
+    held = []  # captions that interrupted a sentence, placed after its paragraph
     in_bibliography = False
+
+    def emit_caption(lines):
+        out.append("> " + " ".join(lines))
+        out.append("")
 
     def flush():
         if paragraph:
@@ -57,12 +63,27 @@ def main(path):
             out.append(f"* {joined}" if in_bibliography else joined)
             out.append("")
             paragraph.clear()
+        for caption in held:
+            emit_caption(caption)
+        held.clear()
 
     for i, raw in enumerate(lines):
         line = raw.strip()
         next_line = lines[i + 1].strip() if i + 1 < len(lines) else ""
+        if figure and line:
+            figure.append(line)
+            continue
+        if figure and not line:
+            if paragraph and not ENDS_SENTENCE.search(paragraph[-1]):
+                held.append(list(figure))  # the sentence continues after the figure
+            else:
+                emit_caption(figure)
+            figure.clear()
+            continue
         if not line:
-            flush()
+            # A blank line inside a sentence is a page break, not a paragraph.
+            if not paragraph or (ENDS_SENTENCE.search(paragraph[-1]) and not in_bibliography):
+                flush()
             continue
         if line.upper().startswith("CONCERNING HUMAN UNDERSTANDING") or line == "Approach in Music and Aesthetic Theory":
             continue  # the title, repeated at the top of the body
@@ -73,14 +94,25 @@ def main(path):
             out.append("")
             continue
         if re.match(r"^figure\s*\d", line, re.I):
-            flush()
-            out.append(f"> {line.capitalize()}")
-            out.append("")
+            if not paragraph or ENDS_SENTENCE.search(paragraph[-1]):
+                flush()
+            figure.append(line)
             continue
+        # A line starting in lowercase continues the body paragraph just closed.
+        if (not paragraph and line[:1].islower() and not line.lower().startswith("keywords") and not in_bibliography and len(out) >= 2
+                and out[-1] == "" and out[-2] and not out[-2].startswith(("#", "=>", ">", "*"))):
+            out.pop()
+            paragraph.append(out.pop())
         paragraph.append(line)
-        if len(line) < 75 and ENDS_SENTENCE.search(line):
+        if in_bibliography:
+            # An entry ends on a period, unless its URL or its sentence carries on.
+            if line.endswith(".") and not next_line.lower().startswith("http") and not next_line[:1].islower():
+                flush()
+        elif len(line) < 75 and ENDS_SENTENCE.search(line):
             flush()
     flush()
+    if figure:
+        emit_caption(figure)
     print(re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip())
 
 
