@@ -11,47 +11,61 @@ ssh portfolio@ssh.cbassuarez.com    this portfolio, interactive
 
 ## nus · 2026
 A terminal, browser and editor in one window, for work that crosses platforms. I designed the interaction model and the design system and wrote the Rust; 16 preview releases in under six weeks.
-```
-curl https://cbassuarez.com/cli/portfolio/nus     the case study, here
-```
-=> https://cbassuarez.com/portfolio/nus the case study in a browser (every claim links to its source)
-=> https://github.com/cbassuarez/nus/releases download
+=> https://cbassuarez.com/media/portfolio/nus/workspace-16x10.png picture: a dev server beside its page, in nus
+=> https://cbassuarez.com/portfolio/nus the case study (every claim links to its source)
+=> https://github.com/cbassuarez/nus/releases download nus for macOS, Windows or Linux
 => https://github.com/cbassuarez/nus source
+```
+curl https://cbassuarez.com/cli/portfolio/nus    the case study, as text
+```
 
 ## Tenney · 2025–2026
 A just-intonation tuner, lattice and scale builder for performers. Pitch ratios up to the 31-limit sit on a lattice you can touch and hear. iOS and macOS today; the Android app is being built against the same test fixtures, so both have to give the same answers.
+=> https://cbassuarez.com/media/portfolio/tenney.png picture: the pitch lattice on an iPhone
 => https://tenney.app tenney.app
 => https://github.com/stagedevices/Tenney source
 
 ## dmosh · 2025–2026
 A datamosher that runs in the browser. ffmpeg compiled to WebAssembly transcodes the clip, dmosh edits the raw frame stream, and it re-encodes to MP4 on static hosting with no server. Version 0.2.0 adds a desktop app built with Tauri and Rust.
+=> https://cbassuarez.com/media/portfolio/dmosh.png picture: dmosh in the browser
 => https://dmosh.com dmosh.com
 => https://github.com/cbassuarez/dmosh source
 
 ## Viable Prompt Protocol · 2025–2026
 A tagged, closed-loop protocol for auditable conversations with language models. A deterministic runtime carries the tags, counters and cycles across every turn instead of asking the model to keep them, and it installs as one portable Agent Skill with an MCP server. Version 1.5.
-=> https://viableprompt.org/spec/ spec
+=> https://cbassuarez.com/media/portfolio/vpp.png picture: viableprompt.org
+=> https://viableprompt.org/spec/ the v1.5 spec
 => https://github.com/cbassuarez/viable-prompt-protocol source
 
 ## cybernetics research · 2023–2026
 "Concerning Human Understanding" makes the case for reading art-making through second-order cybernetics, from Nicolas Schöffer's CYSP 1 to Olafur Eliasson, with CONSTRUCTIONS, my six kinetic sculptures built from street lighting, as the practicum. Written for my DMA at CalArts (2025) and submitted to Leonardo. The same closed feedback loop is the basis of Viable Prompt Protocol.
-=> https://catalyst.library.jhu.edu/permalink/01JHU_INST/t3c16/alma991060710320007861 M.M. thesis on cybernetics, dialectics and phenomenology (Peabody, 2023)
+=> https://cbassuarez.com/media/portfolio/research-constructions.jpg picture: CONSTRUCTIONS, the practicum
+=> https://cbassuarez.com/chu read the paper
+=> https://cbassuarez.com/papers/concerning-human-understanding.pdf the paper as a PDF, with its figures
 
 ## Dex Digital Sample Library · 2022–2026
 A free library of people, not sounds: open-access recordings and video from commissioned artists, published under CC BY 4.0. I co-founded it in 2022 and ran it through February 2026: about 5 TB from 25 artists.
+=> https://cbassuarez.com/media/portfolio/dex.png picture: the season 3 wall of artists
 => https://dexdsl.org dexdsl.org
 
 ## live surfaces
-This site answers in more than one register, and some of its pieces exist only while people are present. You're reading one of them.
+This site answers in more than one register, and some of its pieces exist only while people are present. You're in one of them.
+=> /string play String, a shared instrument (people in the browser hear you)
+=> /board the board: lines people left, fading over ten days
+=> /board/post leave a line on the board
+=> /room the 404 anteroom, right now
+=> /feed what I did online today
+=> /sign sign the guestbook
 ```
 ssh -t ssh.cbassuarez.com string   play the shared string
-ssh ssh.cbassuarez.com board       lines people left, fading
-ssh ssh.cbassuarez.com help        everything else
+ssh ssh.cbassuarez.com help        everything else, over ssh
 gemini://gemini.cbassuarez.com/    all of this, over gemini
 ```
 => https://cbassuarez.com/access every way in
 
 ## reach me
+=> /dm write to me (replies come back to your key)
+=> /mail read my reply
 ```
 ssh ssh.cbassuarez.com dm          write to me; I can reply to your key
 contact@cbassuarez.com
