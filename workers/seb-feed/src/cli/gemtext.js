@@ -25,8 +25,11 @@ function wrap(text, width, firstIndent = "", restIndent = firstIndent) {
   return lines;
 }
 
-function underline(text, char) {
-  return char.repeat(Array.from(text).length);
+// A heading wraps like a paragraph and is underlined to its longest line.
+function heading(text, char, width) {
+  const lines = wrap(text, width);
+  const longest = Math.max(...lines.map((l) => Array.from(l).length));
+  return char ? [...lines, char.repeat(longest)] : lines;
 }
 
 export function gemtextToText(source, width = WIDTH) {
@@ -45,13 +48,11 @@ export function gemtextToText(source, width = WIDTH) {
     if (line === "") {
       out.push("");
     } else if (line.startsWith("### ")) {
-      out.push(line.slice(4).trim());
+      out.push(...heading(line.slice(4).trim(), "", width));
     } else if (line.startsWith("## ")) {
-      const t = line.slice(3).trim();
-      out.push(t, underline(t, "-"));
+      out.push(...heading(line.slice(3).trim(), "-", width));
     } else if (line.startsWith("# ")) {
-      const t = line.slice(2).trim();
-      out.push(t, underline(t, "="));
+      out.push(...heading(line.slice(2).trim(), "=", width));
     } else if (line.startsWith("=>")) {
       const [target = "", ...label] = line.slice(2).trim().split(/\s+/);
       const url = target.startsWith("/") ? `${GEMINI_HOST}${target}` : target;
