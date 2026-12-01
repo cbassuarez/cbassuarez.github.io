@@ -9,6 +9,7 @@ package main
 import (
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -50,6 +51,8 @@ type screen struct {
 	token int
 	// a tool's own state (dmosh, the VPP runtime)
 	tool any
+	// when it appeared: an enter in the first instant is a double-press, not a choice
+	shownAt time.Time
 }
 
 func (s *screen) doc(width int) rendered {
@@ -80,7 +83,12 @@ type tuiModel struct {
 	done    chan struct{}
 	c       *Content
 	v       Visitor
+	clock   func() time.Time // set in a session; nil in tests
 }
+
+// doublePress is how soon after a page appears an enter is taken to be the
+// second half of the press that opened it, and ignored.
+const doublePress = 350 * time.Millisecond
 
 func newTUIModel(portfolio, caseStudy string, w, h int) *tuiModel {
 	return &tuiModel{
@@ -96,6 +104,9 @@ func (m *tuiModel) top() *screen { return m.stack[len(m.stack)-1] }
 
 func (m *tuiModel) push(s *screen) {
 	s.focus = -1
+	if m.clock != nil {
+		s.shownAt = m.clock()
+	}
 	m.stack = append(m.stack, s)
 	if s.kind == "doc" {
 		m.autoFocus()
@@ -561,6 +572,9 @@ func (m *tuiModel) handle(key string) {
 		if isBack(key) || isLeft(key) {
 			m.pop()
 		}
+		return
+	}
+	if isEnter(key) && m.clock != nil && m.clock().Sub(s.shownAt) < doublePress {
 		return
 	}
 	if s.kind != "home" {
