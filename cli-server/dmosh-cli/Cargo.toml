@@ -1,0 +1,15 @@
+[package]
+name = "dmosh-cli"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Runs dmosh's own engine (dmosh-core) from the command line, for the portfolio's ssh TUI."
+
+[dependencies]
+# dmosh's native engine, pinned to a published commit of github.com/cbassuarez/dmosh.
+dmosh-core = { git = "https://github.com/cbassuarez/dmosh", rev = "8b0a763cffae5c82d7706f9922506ddc667a2fe2" }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+strip = true
