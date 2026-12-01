@@ -2,6 +2,7 @@
 
 A terminal, browser and editor in one window. Open source (MIT) for Windows, macOS and Linux. I designed it and built it between September 15 and October 28, 2026. Every claim below links to the file that shows it, pinned to commit 3566ee5.
 
+=> https://cbassuarez.com/media/portfolio/nus/browser-poster.png picture: a page, native Find, its source and a kept link, in one workspace
 => https://github.com/cbassuarez/nus/releases download a preview
 => https://github.com/cbassuarez/nus source
 => https://cbassuarez.com/portfolio/nus this case study in a browser, with the drawings
@@ -12,10 +13,13 @@ My work at Ideum crosses platforms and disciplines. For one task the terminal, t
 
 ## one direction out of three
 Before writing the app I drew three complete directions on the same scene: the same test run, the same waiting agent, the same localhost page. Aurora was soft and rounded. Instrument framed each pane like a device, with readouts for refresh rate and latency. Broadsheet used rules instead of boxes. I chose Broadsheet on September 16 and kept the other two on the canvas as a record, marked as not being built.
+=> https://cbassuarez.com/media/portfolio/nus/direction-aurora.png picture: Aurora, drawn and not built
+=> https://cbassuarez.com/media/portfolio/nus/workspace-16x10.png picture: Broadsheet, as shipped
 => https://github.com/cbassuarez/nus/blob/3566ee5/design/canvas.json source: the design canvas
 
 ## the system
 Broadsheet was written down as tokens before it was code: paper and ink for both themes, six space signals that are the only chrome color, ANSI 0–15 per theme, one type ramp, four rule weights and fixed spacing. Two of its principles carry the rest: hierarchy by weight and case, never by color; nothing blurs.
+=> https://cbassuarez.com/media/portfolio/nus/tokens.png picture: the token board, paper and ink
 => https://github.com/cbassuarez/nus/blob/3566ee5/design/Tokens.dc.html source: the token board
 
 A theme in nus is a complete recipe, not a palette. Choosing one sets the UI, terminal, code and prose fonts, their size, leading and measure, the cursor's shape and motion, and the home artwork. Ten originals ship, five with light text and five with dark, and a regression script switches through them and screenshots each one.
@@ -24,6 +28,10 @@ A theme in nus is a complete recipe, not a palette. Choosing one sets the UI, te
 
 ## the hatch at rest: three answers, one pick
 The hatch is nus's quick terminal. Closed, it still has to say what is running, what needs you and what failed, on screens without a notch to hide in. I drew three answers: a 5 px seam, a tab of lamps, and the icon orbiting on a cord. I picked lamps on October 9. Shape carries the state (a breathing square is running, a diamond needs you, a circle finished, a hatched square failed), so it reads the same in a theme whose signal color is its ink.
+=> https://cbassuarez.com/media/portfolio/nus/hatch-seam.png picture: A · Seam
+=> https://cbassuarez.com/media/portfolio/nus/hatch-lamps.png picture: B · Lamps, picked
+=> https://cbassuarez.com/media/portfolio/nus/hatch-orbit.png picture: C · Orbit
+=> https://cbassuarez.com/media/portfolio/nus/hatch-shipped.png picture: Lamps, shipped
 => https://github.com/cbassuarez/nus/blob/3566ee5/spikes/composite/src/hatch_lamps.rs source: hatch_lamps.rs
 
 The board for lamps also states the case against it: it is a widget more than an ornament, it is the least beautiful of the three, and 7 px lamps are tight targets for touch.

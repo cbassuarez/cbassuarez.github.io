@@ -186,7 +186,7 @@ export function PortfolioIndexPage() {
             <Links items={[['install', 'https://viableprompt.org/install/'], ['spec', 'https://viableprompt.org/spec/'], ['source', 'https://github.com/cbassuarez/viable-prompt-protocol']]} />
           </Entry>
 
-          <Entry thumb={<Thumb href="/dma-2026" external={false} src="/media/portfolio/research-constructions.jpg" alt="CONSTRUCTIONS: light sculptures built from street lighting" />}>
+          <Entry thumb={<Thumb href="/chu" external={false} src="/media/portfolio/research-constructions.jpg" alt="CONSTRUCTIONS: light sculptures built from street lighting" />}>
             <b>cybernetics research</b> · 2023–2026
             <br />
             <i>Concerning Human Understanding</i> makes the case for reading art-making through second-order
@@ -195,7 +195,7 @@ export function PortfolioIndexPage() {
             and submitted to <i>Leonardo</i>. The same closed feedback loop is the basis of Viable Prompt
             Protocol. It builds on my M.M. thesis on cybernetics, dialectics and phenomenology (Peabody, 2023).
             <br />
-            <Links items={[['talk recap', '/dma-2026'], ['M.M. thesis', 'https://catalyst.library.jhu.edu/permalink/01JHU_INST/t3c16/alma991060710320007861']]} />
+            <Links items={[['read the paper', '/chu'], ['PDF', '/papers/concerning-human-understanding.pdf']]} />
           </Entry>
 
           <Entry thumb={<Thumb href="https://dexdsl.org" src="/media/portfolio/dex.png" alt="Dex Digital Sample Library: the season 3 wall of artists" />}>
