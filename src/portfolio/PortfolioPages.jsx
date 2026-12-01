@@ -1,43 +1,142 @@
-import { useEffect, useState } from 'react';
-
 // /portfolio and its case studies.
-// Main-site register: browser defaults, the 1995 shell, no stylesheet. The only
-// inline styles set a reading measure and lay figures side by side.
-// Every claim links to the file, release or commit that shows it. Evidence
-// links are pinned to a commit so they keep pointing at what was true.
+// Main-site register: browser defaults, the 1995 shell.
+// Scoped layout rules preserve the desktop composition
+// while allowing figures and entries to reflow on mobile.
+// Every claim links to the file, release or commit that shows it.
 
 const SITE_DOMAIN = 'cbassuarez.com';
 const NUS_SHA = '3566ee53c6ea4059da47ebfa05848db785a90bbe';
-const nusFile = (path) => `https://github.com/cbassuarez/nus/blob/${NUS_SHA}/${path}`;
+const nusFile = (path) =>
+  `https://github.com/cbassuarez/nus/blob/${NUS_SHA}/${path}`;
 const NUS_MEDIA = '/media/portfolio/nus';
 
-const MEASURE = { maxWidth: '40em' };
+const MEASURE = {
+  maxWidth: '40em',
+  overflowWrap: 'anywhere',
+};
 
-// Phones get figures one per row; a 1995 table doesn't reflow on its own.
-function useNarrow() {
-  const query = '(max-width: 700px)';
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const onChange = () => setNarrow(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-  return narrow;
-}
+const MEDIA_STYLE = {
+  display: 'block',
+  border: '1px solid #999',
+  maxWidth: '100%',
+  height: 'auto',
+  boxSizing: 'border-box',
+};
+
+const TERMINAL_THUMB_STYLE = {
+  whiteSpace: 'pre-wrap',
+  overflowWrap: 'anywhere',
+  fontSize: '12px',
+  border: '1px solid #999',
+  padding: '8px',
+  margin: 0,
+  width: '240px',
+  maxWidth: '100%',
+  boxSizing: 'border-box',
+};
+
+const PORTFOLIO_LAYOUT = `
+  .portfolio-entries,
+  .portfolio-figures {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+  }
+
+  .portfolio-entries td,
+  .portfolio-figures td {
+    overflow-wrap: anywhere;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .portfolio-entries img,
+  .portfolio-figures img {
+    max-width: 100%;
+    height: auto;
+    box-sizing: border-box;
+  }
+
+  .portfolio-entries pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 700px) {
+    .portfolio-entries,
+    .portfolio-entries tbody,
+    .portfolio-entries tr,
+    .portfolio-entries td,
+    .portfolio-figures,
+    .portfolio-figures tbody,
+    .portfolio-figures tr,
+    .portfolio-figures td {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .portfolio-entries tr {
+      margin-bottom: 1.5em;
+    }
+
+    .portfolio-entries td,
+    .portfolio-figures td {
+      padding: 0;
+    }
+
+    .portfolio-entries td + td {
+      padding-top: 0.5em;
+    }
+
+    .portfolio-entries td:first-child img {
+      width: 100%;
+    }
+
+    .portfolio-entries td:first-child pre {
+      width: 100% !important;
+    }
+
+    .portfolio-figures td {
+      margin-bottom: 1em;
+    }
+
+    .portfolio-figures td:last-child {
+      margin-bottom: 0;
+    }
+  }
+`;
+
+const ext = {
+  target: '_blank',
+  rel: 'noreferrer',
+};
 
 function Header({ subtitle }) {
   return (
     <>
+      <style>{PORTFOLIO_LAYOUT}</style>
+
       <center>
         <h1>{SITE_DOMAIN}</h1>
+
         <p>
           <i>{subtitle}</i>
         </p>
+
         <p>
-          [ <a href="/">home</a> ] [ <a href="/portfolio">portfolio</a> ] [ <a href="/works">works</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/contact">contact</a> ]
+          [ <a href="/">home</a> ]{' '}
+          [ <a href="/portfolio">portfolio</a> ]{' '}
+          [ <a href="/works">works</a> ]{' '}
+          [ <a href="/labs">labs</a> ]{' '}
+          [ <a href="/about">about</a> ]{' '}
+          [ <a href="/contact">contact</a> ]
         </p>
       </center>
+
       <hr />
     </>
   );
@@ -47,7 +146,7 @@ function Header({ subtitle }) {
 function Ev({ href, children }) {
   return (
     <small>
-      {' '}[ <a href={href} target="_blank" rel="noreferrer">{children}</a> ]
+      {' '}[ <a href={href} {...ext}>{children}</a> ]
     </small>
   );
 }
@@ -56,29 +155,55 @@ function Figure({ src, alt, caption, width = '100%' }) {
   return (
     <p>
       <a href={src}>
-        <img src={src} alt={alt} width={width} style={{ display: 'block', border: '1px solid #999' }} loading="lazy" />
+        <img
+          src={src}
+          alt={alt}
+          style={{
+            ...MEDIA_STYLE,
+            width,
+          }}
+          loading="lazy"
+        />
       </a>
+
       {caption ? <small>{caption}</small> : null}
     </p>
   );
 }
 
-// Side-by-side figures, the period way: a table.
+// Side-by-side figures on desktop, stacked on mobile.
 function FigureRow({ items }) {
-  const narrow = useNarrow();
-  if (narrow) {
-    return items.map((item) => <Figure key={item.src} src={item.src} alt={item.alt} caption={item.caption} />);
-  }
   return (
-    <table width="100%" cellPadding="0" cellSpacing="8" border="0">
+    <table
+      className="portfolio-figures"
+      width="100%"
+      cellPadding="0"
+      cellSpacing="8"
+      border="0"
+    >
       <tbody>
         <tr>
           {items.map((item) => (
-            <td key={item.src} valign="top" width={`${Math.floor(100 / items.length)}%`}>
+            <td
+              key={item.src}
+              valign="top"
+              width={`${Math.floor(100 / items.length)}%`}
+            >
               <a href={item.src}>
-                <img src={item.src} alt={item.alt} width="100%" style={{ display: 'block', border: '1px solid #999' }} loading="lazy" />
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  style={{
+                    ...MEDIA_STYLE,
+                    width: '100%',
+                  }}
+                  loading="lazy"
+                />
               </a>
-              <small>{item.caption}</small>
+
+              {item.caption ? (
+                <small>{item.caption}</small>
+              ) : null}
             </td>
           ))}
         </tr>
@@ -87,15 +212,18 @@ function FigureRow({ items }) {
   );
 }
 
-const THUMB_STYLE = { display: 'block', border: '1px solid #999' };
-const ext = { target: '_blank', rel: 'noreferrer' };
-
-// One row: a thumbnail (or a terminal excerpt) on the left, the entry on the right.
+// One row: thumbnail on the left, description on the right.
+// On narrow viewports, CSS stacks the cells.
 function Entry({ thumb, children }) {
   return (
     <tr>
-      <td valign="top" width="240">{thumb}</td>
-      <td valign="top">{children}</td>
+      <td valign="top" width="240">
+        {thumb}
+      </td>
+
+      <td valign="top">
+        {children}
+      </td>
     </tr>
   );
 }
@@ -103,7 +231,13 @@ function Entry({ thumb, children }) {
 function Thumb({ href, src, alt, external = true }) {
   return (
     <a href={href} {...(external ? ext : {})}>
-      <img src={src} alt={alt} width="240" style={THUMB_STYLE} loading="lazy" />
+      <img
+        src={src}
+        alt={alt}
+        width="240"
+        style={MEDIA_STYLE}
+        loading="lazy"
+      />
     </a>
   );
 }
@@ -113,7 +247,13 @@ function Links({ items }) {
     <small>
       {items.map(([label, href], index) => (
         <span key={label}>
-          {index > 0 ? ' ' : ''}[ <a href={href} {...(href.startsWith('http') ? ext : {})}>{label}</a> ]
+          {index > 0 ? ' ' : ''}
+          [ <a
+              href={href}
+              {...(href.startsWith('http') ? ext : {})}
+            >
+              {label}
+            </a> ]
         </span>
       ))}
     </small>
@@ -126,112 +266,275 @@ export function PortfolioIndexPage() {
       <Header subtitle="portfolio" />
 
       <h2>portfolio</h2>
+
       <div style={MEASURE}>
         <p>
-          Here are a couple pertinent projects I have been working on. This was last updated December 1, 2026.
+          Here are a couple pertinent projects I have been working
+          on. This was last updated December 1, 2026.
         </p>
+
         <p>
-          Click on an object to learn more, interact with the actual source, etc. Dig away! To learn more about my corporate work, which is largely private, reach out via email or ssh. contact@cbassuarez.com or 
-          <br>
-            <code>
-              ssh portfolio@ssh.cbassuarez.com</code> (interactive)
+          Click on an object to learn more, interact with the
+          actual source, etc. Dig away! To learn more about my
+          corporate work, which is largely private, reach out via
+          email or ssh. contact@cbassuarez.com or
+          <br />
+          <code>ssh portfolio@ssh.cbassuarez.com</code> (interactive)
         </p>
       </div>
 
-      <table cellPadding="8" cellSpacing="0" border="0" width="100%">
+      <table
+        className="portfolio-entries"
+        cellPadding="8"
+        cellSpacing="0"
+        border="0"
+        width="100%"
+      >
         <tbody>
-          <Entry thumb={<Thumb href="/portfolio/nus" external={false} src={`${NUS_MEDIA}/thumb.png`} alt="nus: a terminal and a browser page side by side in one window" />}>
+          <Entry
+            thumb={
+              <Thumb
+                href="/portfolio/nus"
+                external={false}
+                src={`${NUS_MEDIA}/thumb.png`}
+                alt="nus: a terminal and a browser page side by side in one window"
+              />
+            }
+          >
             <b><a href="/portfolio/nus">nus</a></b> · 2026
             <br />
-            A terminal multiplexer, internet browser and code editor in one window, available cross-platform. I needed a robust editor for work across all major OS platforms, and I found certain limitations on one platform or service model, so I wrote one myself for the kind of work I needed to do. I designed the
-            interaction model and the design system and wrote the Rust; 16 preview releases in under six weeks.
+            A terminal multiplexer, internet browser and code
+            editor in one window, available cross-platform. I
+            needed a robust editor for work across all major OS
+            platforms, and I found certain limitations on one
+            platform or service model, so I wrote one myself for
+            the kind of work I needed to do. I designed the
+            interaction model and the design system and wrote
+            the Rust; 16 preview releases in under six weeks.
             <br />
-            <Links items={[['case study', '/portfolio/nus'], ['download', 'https://github.com/cbassuarez/nus/releases'], ['source', 'https://github.com/cbassuarez/nus'], ['nus site', 'https://cbassuarez.com/nus.dev/']]} />
-          </Entry>
 
-          <Entry thumb={<Thumb href="https://tenney.app" src="/media/portfolio/tenney.png" alt="Tenney: the pitch lattice on an iPhone" />}>
-            <b><a href="https://tenney.app" {...ext}>Tenney</a></b> · 2025–2026
-            <br />
-            A just-intonation tuner, lattice and scale builder for performers. Pitch ratios up to the 31-limit
-            are represented as lattice you can touch and hear. iOS and macOS today; the Android app is being built against
-            the same test fixtures, so both have to give the same answers.
-            <br />
-            <Links items={[['tenney.app', 'https://tenney.app'], ['source', 'https://github.com/stagedevices/Tenney']]} />
-          </Entry>
-
-          <Entry thumb={<Thumb href="https://dmosh.com" src="/media/portfolio/dmosh.png" alt="dmosh: effect list and an empty clip panel" />}>
-            <b><a href="https://dmosh.com" {...ext}>dmosh</a></b> · 2025–2026
-            <br />
-            A datamosher that runs in the browser. ffmpeg compiled to WebAssembly transcodes the clip, dmosh
-            edits the raw frame stream (P-frame duplication, I-frame removal and others), and it re-encodes to
-            MP4 on static hosting with no server. Version 0.2.0 adds a desktop app built with Tauri and Rust.
-            <br />
-            <Links items={[['dmosh.com', 'https://dmosh.com'], ['v0.2.0', 'https://github.com/cbassuarez/dmosh/releases/latest'], ['source', 'https://github.com/cbassuarez/dmosh']]} />
-          </Entry>
-
-          <Entry thumb={<Thumb href="https://viableprompt.org" src="/media/portfolio/vpp.png" alt="Viable Prompt Protocol home page" />}>
-            <b><a href="https://viableprompt.org" {...ext}>Viable Prompt Protocol</a></b> · 2025–2026
-            <br />
-            A tagged, closed-loop protocol for auditable conversations with language models. A deterministic
-            runtime carries the tags, counters and cycles across every turn instead of asking the model to keep
-            them, and it installs as one portable Agent Skill with an MCP server. Version 1.5.
-            <br />
-            <Links items={[['install', 'https://viableprompt.org/install/'], ['spec', 'https://viableprompt.org/spec/'], ['source', 'https://github.com/cbassuarez/viable-prompt-protocol']]} />
-          </Entry>
-
-          <Entry thumb={<Thumb href="/chu" external={false} src="/media/portfolio/research-constructions.jpg" alt="CONSTRUCTIONS: light sculptures built from street lighting" />}>
-            <b>cybernetics research</b> · 2023–2026
-            <br />
-            <i>Concerning Human Understanding</i> makes the case for reading art-making through second-order
-            cybernetics, from Nicolas Schöffer&rsquo;s CYSP 1 to Olafur Eliasson, with CONSTRUCTIONS, my six
-            kinetic sculptures built from street lighting, as the practicum. Written for my DMA at CalArts (2025)
-            and submitted to <i>Leonardo</i>. The same closed feedback loop is the basis of Viable Prompt
-            Protocol. It builds on my M.M. thesis on cybernetics, dialectics and phenomenology (Peabody, 2023).
-            <br />
-            <Links items={[['read the paper', '/chu'], ['PDF', '/papers/concerning-human-understanding.pdf']]} />
-          </Entry>
-
-          <Entry thumb={<Thumb href="https://dexdsl.org" src="/media/portfolio/dex.png" alt="Dex Digital Sample Library: the season 3 wall of artists" />}>
-            <b><a href="https://dexdsl.org" {...ext}>Dex Digital Sample Library</a></b> · 2022–2026
-            <br />
-            A free library of people, not sounds: open-access recordings and video from commissioned artists,
-            published under CC BY 4.0. I co-founded it in 2022 and ran it through February 2026: about 5 TB from
-            25 artists, seeded by a $5,000 Peabody LAUNCHPad grant paid out as artist support, with the intake,
-            metadata and licensing steps each contributor followed.
-            <br />
-            <Links items={[['dexdsl.org', 'https://dexdsl.org']]} />
+            <Links
+              items={[
+                ['case study', '/portfolio/nus'],
+                ['download', 'https://github.com/cbassuarez/nus/releases'],
+                ['source', 'https://github.com/cbassuarez/nus'],
+                ['nus site', 'https://cbassuarez.com/nus.dev/'],
+              ]}
+            />
           </Entry>
 
           <Entry
             thumb={
-              <pre style={{ whiteSpace: 'pre-wrap', fontSize: '12px', border: '1px solid #999', padding: '8px', margin: 0, width: '240px', boxSizing: 'border-box' }}>
+              <Thumb
+                href="https://tenney.app"
+                src="/media/portfolio/tenney.png"
+                alt="Tenney: the pitch lattice on an iPhone"
+              />
+            }
+          >
+            <b>
+              <a href="https://tenney.app" {...ext}>Tenney</a>
+            </b> · 2025–2026
+            <br />
+            A just-intonation tuner, lattice and scale builder
+            for performers. Pitch ratios up to the 31-limit
+            are represented as lattice you can touch and hear.
+            iOS and macOS today; the Android app is being built
+            against the same test fixtures, so both have to give
+            the same answers.
+            <br />
+
+            <Links
+              items={[
+                ['tenney.app', 'https://tenney.app'],
+                ['source', 'https://github.com/stagedevices/Tenney'],
+              ]}
+            />
+          </Entry>
+
+          <Entry
+            thumb={
+              <Thumb
+                href="https://dmosh.com"
+                src="/media/portfolio/dmosh.png"
+                alt="dmosh: effect list and an empty clip panel"
+              />
+            }
+          >
+            <b>
+              <a href="https://dmosh.com" {...ext}>dmosh</a>
+            </b> · 2025–2026
+            <br />
+            A datamosher that runs in the browser. ffmpeg
+            compiled to WebAssembly transcodes the clip, dmosh
+            edits the raw frame stream (P-frame duplication,
+            I-frame removal and others), and it re-encodes to
+            MP4 on static hosting with no server. Version 0.2.0
+            adds a desktop app built with Tauri and Rust.
+            <br />
+
+            <Links
+              items={[
+                ['dmosh.com', 'https://dmosh.com'],
+                ['v0.2.0', 'https://github.com/cbassuarez/dmosh/releases/latest'],
+                ['source', 'https://github.com/cbassuarez/dmosh'],
+              ]}
+            />
+          </Entry>
+
+          <Entry
+            thumb={
+              <Thumb
+                href="https://viableprompt.org"
+                src="/media/portfolio/vpp.png"
+                alt="Viable Prompt Protocol home page"
+              />
+            }
+          >
+            <b>
+              <a href="https://viableprompt.org" {...ext}>
+                Viable Prompt Protocol
+              </a>
+            </b> · 2025–2026
+            <br />
+            A tagged, closed-loop protocol for auditable
+            conversations with language models. A deterministic
+            runtime carries the tags, counters and cycles across
+            every turn instead of asking the model to keep
+            them, and it installs as one portable Agent Skill
+            with an MCP server. Version 1.5.
+            <br />
+
+            <Links
+              items={[
+                ['install', 'https://viableprompt.org/install/'],
+                ['spec', 'https://viableprompt.org/spec/'],
+                ['source', 'https://github.com/cbassuarez/viable-prompt-protocol'],
+              ]}
+            />
+          </Entry>
+
+          <Entry
+            thumb={
+              <Thumb
+                href="/chu"
+                external={false}
+                src="/media/portfolio/research-constructions.jpg"
+                alt="CONSTRUCTIONS: light sculptures built from street lighting"
+              />
+            }
+          >
+            <b>cybernetics research</b> · 2023–2026
+            <br />
+            <i>Concerning Human Understanding</i> makes the
+            case for reading art-making through second-order
+            cybernetics, from Nicolas Schöffer&rsquo;s CYSP 1
+            to Olafur Eliasson, with CONSTRUCTIONS, my six
+            kinetic sculptures built from street lighting,
+            as the practicum. Written for my DMA at CalArts
+            (2025) and submitted to <i>Leonardo</i>. The same
+            closed feedback loop is the basis of Viable Prompt
+            Protocol. It builds on my M.M. thesis on cybernetics,
+            dialectics and phenomenology (Peabody, 2023).
+            <br />
+
+            <Links
+              items={[
+                ['read the paper', '/chu'],
+                ['PDF', '/papers/concerning-human-understanding.pdf'],
+              ]}
+            />
+          </Entry>
+
+          <Entry
+            thumb={
+              <Thumb
+                href="https://dexdsl.org"
+                src="/media/portfolio/dex.png"
+                alt="Dex Digital Sample Library: the season 3 wall of artists"
+              />
+            }
+          >
+            <b>
+              <a href="https://dexdsl.org" {...ext}>
+                Dex Digital Sample Library
+              </a>
+            </b> · 2022–2026
+            <br />
+            A free library of people, not sounds: open-access
+            recordings and video from commissioned artists,
+            published under CC BY 4.0. I co-founded it in 2022
+            and ran it through February 2026: about 5 TB from
+            25 artists, seeded by a $5,000 Peabody LAUNCHPad
+            grant paid out as artist support, with the intake,
+            metadata and licensing steps each contributor followed.
+            <br />
+
+            <Links
+              items={[
+                ['dexdsl.org', 'https://dexdsl.org'],
+              ]}
+            />
+          </Entry>
+
+          <Entry
+            thumb={
+              <pre style={TERMINAL_THUMB_STYLE}>
                 {'$ ssh ssh.cbassuarez.com\nhello.\n\nthis is cbassuarez.com from the command line.\ni’m seb. i make cybernetic music systems.'}
               </pre>
             }
           >
             <b>live surfaces</b> · ssh, Gemini and the anteroom
             <br />
-            This site also exists as a net art gallery, and some of its pieces exist only while people are
-            present or during moments of simultaneity (e.g. when more than one person visits a page that returns a 404 error; try it!)
+            This site also exists as a net art gallery, and
+            some of its pieces exist only while people are
+            present or during moments of simultaneity (e.g.
+            when more than one person visits a page that
+            returns a 404 error; try it!)
+
             <pre>
               {'ssh ssh.cbassuarez.com          the letter, in your terminal\nssh ssh.cbassuarez.com feed     what I did online today\ngemini://gemini.cbassuarez.com  the same letter, over Gemini'}
             </pre>
-            The anteroom opens only while two or more strangers ask for a page that doesn&rsquo;t exist: try a
-            missing URL at the same moment as a friend. String gives every visitor one string of a shared
-            instrument. Behind them: Cloudflare Workers with KV, Durable Objects, D1 and R2, and a Go server on
-            Fly.io for SSH and Gemini.
+
+            The anteroom opens only while two or more strangers
+            ask for a page that doesn&rsquo;t exist: try a
+            missing URL at the same moment as a friend. String
+            gives every visitor one string of a shared instrument.
+            Behind them: Cloudflare Workers with KV, Durable
+            Objects, D1 and R2, and a Go server on Fly.io for
+            SSH and Gemini.
             <br />
-            <Links items={[['try a missing page', '/this-does-not-exist'], ['String', '/labs/string'], ['all the ways in', '/access'], ['source', 'https://github.com/cbassuarez/cbassuarez.github.io']]} />
+
+            <Links
+              items={[
+                ['try a missing page', '/this-does-not-exist'],
+                ['String', '/labs/string'],
+                ['all the ways in', '/access'],
+                ['source', 'https://github.com/cbassuarez/cbassuarez.github.io'],
+              ]}
+            />
           </Entry>
         </tbody>
       </table>
 
       <hr />
-      <p>
+
+      <p style={{ overflowWrap: 'anywhere' }}>
         <small>
-          also: <a href="https://cbassuarez.github.io/phase-space/" {...ext}>phase-space</a> (a strange-attractor
-          instrument) · <a href="/labs/tell-me-about-your-day">tell me about your day</a> (a public piece that ends
-          at a thermal printer) · <a href="/labs/corpus">(to)complete</a> (one sentence, changed by visitation) ·{' '}
+          also:{' '}
+          <a
+            href="https://cbassuarez.github.io/phase-space/"
+            {...ext}
+          >
+            phase-space
+          </a>{' '}
+          (a strange-attractor instrument) ·{' '}
+          <a href="/labs/tell-me-about-your-day">
+            tell me about your day
+          </a>{' '}
+          (a public piece that ends at a thermal printer) ·{' '}
+          <a href="/labs/corpus">(to)complete</a>{' '}
+          (one sentence, changed by visitation) ·{' '}
           <a href="/labs">everything live</a>
         </small>
       </p>
@@ -249,15 +552,37 @@ export function NusCaseStudyPage() {
           [ <a href="/portfolio">portfolio</a> ]
         </small>
       </p>
+
       <h2>nus</h2>
+
       <div style={MEASURE}>
         <p>
-          A terminal, browser and editor in one window. Open source (MIT) for Windows, macOS and Linux. I
-          designed it and built it between September 15 and October 28, 2026.
+          A terminal, browser and editor in one window. Open
+          source (MIT) for Windows, macOS and Linux. I
+          designed it and built it between September 15
+          and October 28, 2026.
         </p>
+
         <p>
           <small>
-            [ <a href="https://github.com/cbassuarez/nus/releases" target="_blank" rel="noreferrer">download a preview</a> ] [ <a href="https://github.com/cbassuarez/nus" target="_blank" rel="noreferrer">source</a> ] [ <a href="https://cbassuarez.com/nus.dev/" target="_blank" rel="noreferrer">nus site</a> ]
+            [ <a
+                href="https://github.com/cbassuarez/nus/releases"
+                {...ext}
+              >
+                download a preview
+              </a> ]{' '}
+            [ <a
+                href="https://github.com/cbassuarez/nus"
+                {...ext}
+              >
+                source
+              </a> ]{' '}
+            [ <a
+                href="https://cbassuarez.com/nus.dev/"
+                {...ext}
+              >
+                nus site
+              </a> ]
           </small>
         </p>
       </div>
@@ -270,61 +595,110 @@ export function NusCaseStudyPage() {
           muted
           playsInline
           preload="none"
-          width="100%"
-          style={{ display: 'block', border: '1px solid #999' }}
+          style={{
+            ...MEDIA_STYLE,
+            width: '100%',
+          }}
         />
-        <small>A page, native Find, its source, and a kept link, in one workspace.</small>
+
+        <small>
+          A page, native Find, its source, and a kept link,
+          in one workspace.
+        </small>
       </p>
 
       <h3>the problem</h3>
+
       <div style={MEASURE}>
         <p>
-          My work at Ideum crosses platforms and disciplines. For one task the terminal, the browser, the
-          editor, the running processes and the assistant each lived in a separate app. nus gives them one
-          window model: spaces, tabs and splits, where a shell and a page are peers. A URL typed at a prompt
-          opens beside its shell, and a ports board traces each listening port back to the shell that
-          started it.
+          My work at Ideum crosses platforms and disciplines.
+          For one task the terminal, the browser, the
+          editor, the running processes and the assistant
+          each lived in a separate app. nus gives them one
+          window model: spaces, tabs and splits, where a
+          shell and a page are peers. A URL typed at a prompt
+          opens beside its shell, and a ports board traces
+          each listening port back to the shell that started it.
+
           <Ev href={nusFile('README.md')}>README</Ev>
         </p>
       </div>
 
       <h3>one direction out of three</h3>
+
       <div style={MEASURE}>
         <p>
-          Before writing the app I drew three complete directions on the same scene: the same test run, the
-          same waiting agent, the same localhost page. Aurora was soft and rounded. Instrument framed each
-          pane like a device, with readouts for refresh rate and latency. Broadsheet used rules instead of
-          boxes. I chose Broadsheet on September 16 and kept the other two on the canvas as a record, marked
-          as not being built.
-          <Ev href={nusFile('design/canvas.json')}>the canvas</Ev>
-          <Ev href={nusFile('design/Aurora.dc.html')}>Aurora</Ev>
+          Before writing the app I drew three complete
+          directions on the same scene: the same test run,
+          the same waiting agent, the same localhost page.
+          Aurora was soft and rounded. Instrument framed
+          each pane like a device, with readouts for refresh
+          rate and latency. Broadsheet used rules instead of
+          boxes. I chose Broadsheet on September 16 and
+          kept the other two on the canvas as a record,
+          marked as not being built.
+
+          <Ev href={nusFile('design/canvas.json')}>
+            the canvas
+          </Ev>
+
+          <Ev href={nusFile('design/Aurora.dc.html')}>
+            Aurora
+          </Ev>
         </p>
       </div>
+
       <FigureRow
         items={[
-          { src: `${NUS_MEDIA}/direction-aurora.png`, alt: 'Aurora direction: rounded, soft palette overlay', caption: 'Aurora · drawn, not built' },
-          { src: `${NUS_MEDIA}/workspace-16x10.png`, alt: 'Broadsheet as shipped: a dev server beside its page in nus', caption: 'Broadsheet · as shipped' }
+          {
+            src: `${NUS_MEDIA}/direction-aurora.png`,
+            alt: 'Aurora direction: rounded, soft palette overlay',
+            caption: 'Aurora · drawn, not built',
+          },
+          {
+            src: `${NUS_MEDIA}/workspace-16x10.png`,
+            alt: 'Broadsheet as shipped: a dev server beside its page in nus',
+            caption: 'Broadsheet · as shipped',
+          },
         ]}
       />
 
       <h3>the system</h3>
+
       <div style={MEASURE}>
         <p>
-          Broadsheet was written down as tokens before it was code: paper and ink for both themes, six
-          space signals that are the only chrome color, ANSI 0–15 per theme, one type ramp, four rule
-          weights and fixed spacing. Two of its principles carry the rest: hierarchy by weight and case,
+          Broadsheet was written down as tokens before it
+          was code: paper and ink for both themes, six
+          space signals that are the only chrome color,
+          ANSI 0–15 per theme, one type ramp, four rule
+          weights and fixed spacing. Two of its principles
+          carry the rest: hierarchy by weight and case,
           never by color; nothing blurs.
-          <Ev href={nusFile('design/Tokens.dc.html')}>tokens</Ev>
+
+          <Ev href={nusFile('design/Tokens.dc.html')}>
+            tokens
+          </Ev>
         </p>
+
         <p>
-          A theme in nus is a complete recipe, not a palette. Choosing one sets the UI, terminal, code and
-          prose fonts, their size, leading and measure, the cursor&rsquo;s shape and motion, and the home
-          artwork. Ten originals ship, five with light text and five with dark, and a regression script switches through
-          them and screenshots each one.
-          <Ev href={nusFile('docs/DESIGN.md')}>DESIGN.md</Ev>
-          <Ev href={nusFile('scripts/check-themes.py')}>check-themes.py</Ev>
+          A theme in nus is a complete recipe, not a palette.
+          Choosing one sets the UI, terminal, code and
+          prose fonts, their size, leading and measure, the
+          cursor&rsquo;s shape and motion, and the home
+          artwork. Ten originals ship, five with light text
+          and five with dark, and a regression script switches
+          through them and screenshots each one.
+
+          <Ev href={nusFile('docs/DESIGN.md')}>
+            DESIGN.md
+          </Ev>
+
+          <Ev href={nusFile('scripts/check-themes.py')}>
+            check-themes.py
+          </Ev>
         </p>
       </div>
+
       <Figure
         src={`${NUS_MEDIA}/tokens.png`}
         alt="The Broadsheet token board: paper and ink, space signals, ANSI colors, type, rules and spacing"
@@ -332,83 +706,170 @@ export function NusCaseStudyPage() {
       />
 
       <h3>the hatch at rest: three answers, one pick</h3>
-      <div style={MEASURE}>
-        <p>
-          The hatch is nus&rsquo;s quick terminal. Closed, it still has to say what is running, what needs
-          you and what failed, on screens without a notch to hide in. I drew three answers: a 5 px seam, a
-          tab of lamps, and the icon orbiting on a cord. I picked lamps on October 9. Shape carries the
-          state (a breathing square is running, a diamond needs you, a circle finished, a hatched square
-          failed), so it reads the same in a theme whose signal color is its ink.
-          <Ev href={nusFile('spikes/composite/src/hatch_lamps.rs')}>hatch_lamps.rs</Ev>
-        </p>
-        <p>
-          The board for lamps also states the case against it: it is a widget more than an ornament, it is
-          the least beautiful of the three, and 7 px lamps are tight targets for touch.
-          <Ev href={nusFile('design/HatchLamps.dc.html')}>the board</Ev>
-        </p>
-      </div>
-      <FigureRow
-        items={[
-          { src: `${NUS_MEDIA}/hatch-seam.png`, alt: 'Hatch direction A: a 5 pixel seam', caption: 'A · Seam' },
-          { src: `${NUS_MEDIA}/hatch-lamps.png`, alt: 'Hatch direction B: a tab of lamps, with for and against notes', caption: 'B · Lamps (picked)' },
-          { src: `${NUS_MEDIA}/hatch-orbit.png`, alt: 'Hatch direction C: the icon orbiting on a cord', caption: 'C · Orbit' }
-        ]}
-      />
-      <Figure src={`${NUS_MEDIA}/hatch-shipped.png`} alt="The shipped hatch in nus" caption="Lamps, shipped." />
 
       <div style={MEASURE}>
         <p>
-          Every contested part of the app went through the same process: three directions on the same
-          content, a common-ground board for what all three had to share, and a written pick. That covered
-          the sidebar header, tab drag, tab state, bookmarks, notifications and downloads.
-          <Ev href={nusFile('design/canvas.json')}>all ten pages</Ev>
+          The hatch is nus&rsquo;s quick terminal. Closed,
+          it still has to say what is running, what needs
+          you and what failed, on screens without a notch
+          to hide in. I drew three answers: a 5 px seam, a
+          tab of lamps, and the icon orbiting on a cord.
+          I picked lamps on October 9. Shape carries the
+          state (a breathing square is running, a diamond
+          needs you, a circle finished, a hatched square
+          failed), so it reads the same in a theme whose
+          signal color is its ink.
+
+          <Ev href={nusFile('spikes/composite/src/hatch_lamps.rs')}>
+            hatch_lamps.rs
+          </Ev>
+        </p>
+
+        <p>
+          The board for lamps also states the case against
+          it: it is a widget more than an ornament, it is
+          the least beautiful of the three, and 7 px lamps
+          are tight targets for touch.
+
+          <Ev href={nusFile('design/HatchLamps.dc.html')}>
+            the board
+          </Ev>
+        </p>
+      </div>
+
+      <FigureRow
+        items={[
+          {
+            src: `${NUS_MEDIA}/hatch-seam.png`,
+            alt: 'Hatch direction A: a 5 pixel seam',
+            caption: 'A · Seam',
+          },
+          {
+            src: `${NUS_MEDIA}/hatch-lamps.png`,
+            alt: 'Hatch direction B: a tab of lamps, with for and against notes',
+            caption: 'B · Lamps (picked)',
+          },
+          {
+            src: `${NUS_MEDIA}/hatch-orbit.png`,
+            alt: 'Hatch direction C: the icon orbiting on a cord',
+            caption: 'C · Orbit',
+          },
+        ]}
+      />
+
+      <Figure
+        src={`${NUS_MEDIA}/hatch-shipped.png`}
+        alt="The shipped hatch in nus"
+        caption="Lamps, shipped."
+      />
+
+      <div style={MEASURE}>
+        <p>
+          Every contested part of the app went through the
+          same process: three directions on the same
+          content, a common-ground board for what all three
+          had to share, and a written pick. That covered
+          the sidebar header, tab drag, tab state, bookmarks,
+          notifications and downloads.
+
+          <Ev href={nusFile('design/canvas.json')}>
+            all ten pages
+          </Ev>
         </p>
       </div>
 
       <h3>whose machine it is</h3>
+
       <div style={MEASURE}>
         <ul>
           <li>
-            No account. The profile is a name, a face and a start date in a file on your machine. Sync
-            between devices is sealed with a key you copy and travels through a folder or git remote you
-            already have.
-            <Ev href={nusFile('README.md')}>README</Ev>
+            No account. The profile is a name, a face and
+            a start date in a file on your machine. Sync
+            between devices is sealed with a key you copy
+            and travels through a folder or git remote
+            you already have.
+
+            <Ev href={nusFile('README.md')}>
+              README
+            </Ev>
           </li>
+
           <li>
-            The assistant sees the shell, the block in focus and the page beside it. Its skills come from
-            rules you write, and its memory is a file you can open.
-            <Ev href={nusFile('README.md')}>README</Ev>
+            The assistant sees the shell, the block in focus
+            and the page beside it. Its skills come from
+            rules you write, and its memory is a file
+            you can open.
+
+            <Ev href={nusFile('README.md')}>
+              README
+            </Ev>
           </li>
+
           <li>
-            For a managed agent runtime (designed, not built yet) I wrote the trust boundary first. Sending
-            context to a model and running a command are separate approvals, and text on a page or in a
-            repository can never grant a permission.
-            <Ev href={nusFile('docs/MANAGED_AGENT_RUNTIME.md')}>the design</Ev>
+            For a managed agent runtime (designed, not
+            built yet) I wrote the trust boundary first.
+            Sending context to a model and running a command
+            are separate approvals, and text on a page or in
+            a repository can never grant a permission.
+
+            <Ev href={nusFile('docs/MANAGED_AGENT_RUNTIME.md')}>
+              the design
+            </Ev>
           </li>
+
           <li>
-            Known limit: no Chrome extensions, because windowless CEF can&rsquo;t host them. The doc lays out
-            the wall and the routes through it.
-            <Ev href={nusFile('docs/EXTENSIONS.md')}>EXTENSIONS.md</Ev>
+            Known limit: no Chrome extensions, because
+            windowless CEF can&rsquo;t host them. The doc
+            lays out the wall and the routes through it.
+
+            <Ev href={nusFile('docs/EXTENSIONS.md')}>
+              EXTENSIONS.md
+            </Ev>
           </li>
         </ul>
       </div>
 
       <h3>shipping</h3>
+
       <div style={MEASURE}>
         <p>
-          16 preview releases between September 20 and October 28, 2026, for Windows, macOS and Linux, with
-          CI on main, a Homebrew tap and a security policy. 337 commits; 58 of them were written by Claude
-          as a coding agent.
-          <Ev href="https://github.com/cbassuarez/nus/releases">releases</Ev>
-          <Ev href={nusFile('.github/workflows/ci.yml')}>ci.yml</Ev>
-          <Ev href={nusFile('SECURITY.md')}>SECURITY.md</Ev>
+          16 preview releases between September 20 and
+          October 28, 2026, for Windows, macOS and Linux,
+          with CI on main, a Homebrew tap and a security
+          policy. 337 commits; 58 of them were written by
+          Claude as a coding agent.
+
+          <Ev href="https://github.com/cbassuarez/nus/releases">
+            releases
+          </Ev>
+
+          <Ev href={nusFile('.github/workflows/ci.yml')}>
+            ci.yml
+          </Ev>
+
+          <Ev href={nusFile('SECURITY.md')}>
+            SECURITY.md
+          </Ev>
         </p>
       </div>
 
       <hr />
+
       <p>
         <small>
-          [ <a href="/portfolio">back to portfolio</a> ] [ <a href="https://github.com/cbassuarez/nus/releases" target="_blank" rel="noreferrer">download</a> ] [ <a href="https://github.com/cbassuarez/nus" target="_blank" rel="noreferrer">source</a> ]
+          [ <a href="/portfolio">back to portfolio</a> ]{' '}
+          [ <a
+              href="https://github.com/cbassuarez/nus/releases"
+              {...ext}
+            >
+              download
+            </a> ]{' '}
+          [ <a
+              href="https://github.com/cbassuarez/nus"
+              {...ext}
+            >
+              source
+            </a> ]
         </small>
       </p>
     </>
