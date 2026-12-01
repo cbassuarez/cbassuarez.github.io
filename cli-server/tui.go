@@ -962,10 +962,10 @@ func (m *tuiModel) perform(in *tuiIntent, s ssh.Session, c *Content, v Visitor, 
 			case strings.HasSuffix(strings.ToLower(l.target), ".gmi"):
 				if text, err := fetchSiteText(l.target); err == nil {
 					d := parseGemDoc(text)
-					blocks = flatten(d)
 					if d.title != "" {
-						title = d.title
+						title, d.title = d.title, "" // the band carries the title
 					}
+					blocks = flatten(d)
 				}
 			default:
 				if text, err := fetchSiteText(l.target); err == nil {
@@ -1109,7 +1109,7 @@ func downloadBlocks() ([]gemBlock, error) {
 		if len(found) == 0 {
 			continue
 		}
-		blocks = append(blocks, gemBlock{kind: "blank"}, gemBlock{kind: "head", text: g.name})
+		blocks = append(blocks, gemBlock{kind: "blank"}, gemBlock{kind: "sub", text: g.name})
 		for _, a := range found {
 			blocks = append(blocks, gemBlock{kind: "link", text: fmt.Sprintf("%s · %d MB", a.Name, (a.Size+(1<<19))>>20), url: a.URL})
 		}
