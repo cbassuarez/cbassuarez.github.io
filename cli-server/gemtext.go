@@ -46,6 +46,21 @@ func wrapWords(text string, width int, firstIndent, restIndent string) []string 
 	return lines
 }
 
+// heading wraps like a paragraph and is underlined to its longest line.
+func heading(text, char string) []string {
+	lines := wrapWords(text, gemtextWidth, "", "")
+	if char == "" {
+		return lines
+	}
+	longest := 0
+	for _, l := range lines {
+		if n := utf8.RuneCountInString(l); n > longest {
+			longest = n
+		}
+	}
+	return append(lines, strings.Repeat(char, longest))
+}
+
 func gemtextToText(source string) string {
 	var out []string
 	pre := false
@@ -63,13 +78,11 @@ func gemtextToText(source string) string {
 		case line == "":
 			out = append(out, "")
 		case strings.HasPrefix(line, "### "):
-			out = append(out, strings.TrimSpace(line[4:]))
+			out = append(out, heading(strings.TrimSpace(line[4:]), "")...)
 		case strings.HasPrefix(line, "## "):
-			t := strings.TrimSpace(line[3:])
-			out = append(out, t, strings.Repeat("-", utf8.RuneCountInString(t)))
+			out = append(out, heading(strings.TrimSpace(line[3:]), "-")...)
 		case strings.HasPrefix(line, "# "):
-			t := strings.TrimSpace(line[2:])
-			out = append(out, t, strings.Repeat("=", utf8.RuneCountInString(t)))
+			out = append(out, heading(strings.TrimSpace(line[2:]), "=")...)
 		case strings.HasPrefix(line, "=>"):
 			fields := spaceRun.Split(strings.TrimSpace(line[2:]), -1)
 			target := fields[0]

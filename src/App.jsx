@@ -1386,7 +1386,8 @@ function ReplLabPage() {
 
 // Hidden "Concerning Human Understanding" (TDR short edit) PDF, hosted on
 // Cloudflare R2 (cbassuarez-assets bucket) rather than committed to the repo.
-const CHU_PDF_URL = 'https://pub-aacb7fc759594596babc442aeeb4c61e.r2.dev/chu/concerning-human-understanding.pdf';
+// Served from the site itself; the R2 bucket's public URL stopped answering (403).
+const CHU_PDF_URL = '/papers/concerning-human-understanding.pdf';
 
 function ChuPage() {
   // Hidden full-bleed PDF surface. Not linked from any nav; reachable only via
