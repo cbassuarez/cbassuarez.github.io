@@ -128,20 +128,10 @@ export function PortfolioIndexPage() {
       <h2>portfolio</h2>
       <div style={MEASURE}>
         <p>
-          Seven projects, written up once for whoever is reading. Each one starts with the thing itself, so
-          you can try it, and links to its source. nus has a full case study in which every claim links to
-          the file, release or commit behind it.
+          Here are a couple pertinent projects I have been working on. This was last updated December 1, 2026.
         </p>
         <p>
-          How I design: rules instead of boxes, shape before color, and nothing on screen that doesn&rsquo;t
-          carry information. This site follows the same rule. It uses the browser&rsquo;s own defaults, so the
-          color comes from the work.
-        </p>
-        <p>
-          <small>
-            the same portfolio in a terminal: <code>ssh portfolio@ssh.cbassuarez.com</code> (interactive) or{' '}
-            <code>curl https://cbassuarez.com/cli/portfolio</code>
-          </small>
+          Click on an object to learn more, interact with the actual source, etc. Dig away! To learn more about my corporate work, which is largely private, reach out via email or ssh. contact@cbassuarez.com or <code>ssh portfolio@ssh.cbassuarez.com</code> (interactive)
         </p>
       </div>
 
@@ -150,7 +140,7 @@ export function PortfolioIndexPage() {
           <Entry thumb={<Thumb href="/portfolio/nus" external={false} src={`${NUS_MEDIA}/thumb.png`} alt="nus: a terminal and a browser page side by side in one window" />}>
             <b><a href="/portfolio/nus">nus</a></b> · 2026
             <br />
-            A terminal, browser and editor in one window, for work that crosses platforms. I designed the
+            A terminal multiplexer, internet browser and code editor in one window, available cross-platform. I needed a robust editor for work across all major OS platforms, and I found certain limitations on one platform or service model, so I wrote one myself for the kind of work I needed to do. I designed the
             interaction model and the design system and wrote the Rust; 16 preview releases in under six weeks.
             <br />
             <Links items={[['case study', '/portfolio/nus'], ['download', 'https://github.com/cbassuarez/nus/releases'], ['source', 'https://github.com/cbassuarez/nus'], ['nus site', 'https://cbassuarez.com/nus.dev/']]} />
@@ -160,7 +150,7 @@ export function PortfolioIndexPage() {
             <b><a href="https://tenney.app" {...ext}>Tenney</a></b> · 2025–2026
             <br />
             A just-intonation tuner, lattice and scale builder for performers. Pitch ratios up to the 31-limit
-            sit on a lattice you can touch and hear. iOS and macOS today; the Android app is being built against
+            are represented as lattice you can touch and hear. iOS and macOS today; the Android app is being built against
             the same test fixtures, so both have to give the same answers.
             <br />
             <Links items={[['tenney.app', 'https://tenney.app'], ['source', 'https://github.com/stagedevices/Tenney']]} />
@@ -218,8 +208,8 @@ export function PortfolioIndexPage() {
           >
             <b>live surfaces</b> · ssh, Gemini and the anteroom
             <br />
-            This site answers in more than one register, and some of its pieces exist only while people are
-            present.
+            This site also exists as a net art gallery, and some of its pieces exist only while people are
+            present or during moments of simultaneity (e.g. when more than one person visits a page that returns a 404 error; try it!)
             <pre>
               {'ssh ssh.cbassuarez.com          the letter, in your terminal\nssh ssh.cbassuarez.com feed     what I did online today\ngemini://gemini.cbassuarez.com  the same letter, over Gemini'}
             </pre>
