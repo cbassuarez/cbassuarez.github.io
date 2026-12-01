@@ -131,7 +131,10 @@ export function PortfolioIndexPage() {
           Here are a couple pertinent projects I have been working on. This was last updated December 1, 2026.
         </p>
         <p>
-          Click on an object to learn more, interact with the actual source, etc. Dig away! To learn more about my corporate work, which is largely private, reach out via email or ssh. contact@cbassuarez.com or <code>ssh portfolio@ssh.cbassuarez.com</code> (interactive)
+          Click on an object to learn more, interact with the actual source, etc. Dig away! To learn more about my corporate work, which is largely private, reach out via email or ssh. contact@cbassuarez.com or 
+          <br>
+            <code>
+              ssh portfolio@ssh.cbassuarez.com</code> (interactive)
         </p>
       </div>
 
