@@ -1,5 +1,5 @@
 # Multi-stage build: tiny final image with just the binary + CA certs.
-FROM golang:1.22-alpine AS build
+FROM golang:1.26-alpine AS build
 WORKDIR /src
 
 # Copy everything first so `go mod tidy` can scan imports. (We sacrifice some
