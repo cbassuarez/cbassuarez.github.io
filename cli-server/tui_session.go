@@ -69,6 +69,7 @@ func runPortfolioTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
 	pty, winCh, _ := s.Pty()
 	m := newTUIModel(c.Portfolio("portfolio"), c.Portfolio("portfolio-nus"), pty.Window.Width, pty.Window.Height)
 	m.c, m.v = c, v
+	m.clock = time.Now
 	m.later = make(chan func(), 16)
 	m.done = make(chan struct{})
 	defer close(m.done)

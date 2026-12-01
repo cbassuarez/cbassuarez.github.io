@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 func loadPortfolio(t *testing.T) (string, string) {
@@ -210,6 +211,25 @@ func TestNavigation(t *testing.T) {
 	m.handle("q")
 	if !m.quit {
 		t.Fatal("q leaves")
+	}
+}
+
+// An enter right after a page appears is the tail of the press that opened
+// it: it must not choose the page's first row.
+func TestDoublePressIgnored(t *testing.T) {
+	p, c := loadPortfolio(t)
+	m := newTUIModel(p, c, 80, 24)
+	now := time.Unix(1000, 0)
+	m.clock = func() time.Time { return now }
+	m.openProject(sectionIndex(m, "live surfaces"))
+	m.handle("\r")
+	if m.intent != nil {
+		t.Fatalf("an enter 0 ms after the page opened played %q", m.intent.kind)
+	}
+	now = now.Add(doublePress + time.Millisecond)
+	m.handle("\r")
+	if m.intent == nil || m.intent.kind != "string" {
+		t.Fatalf("a deliberate enter plays String, got %+v", m.intent)
 	}
 }
 
