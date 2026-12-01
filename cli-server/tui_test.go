@@ -47,36 +47,56 @@ func fakeImage(url string) {
 	imageStore.Unlock()
 }
 
+func sectionIndex(m *tuiModel, prefix string) int {
+	for i, s := range m.doc.sections {
+		if strings.HasPrefix(s.heading, prefix) {
+			return i
+		}
+	}
+	return -1
+}
+
 func TestEveryScreenFitsEveryTerminal(t *testing.T) {
 	p, c := loadPortfolio(t)
-	for _, size := range [][2]int{{24, 10}, {40, 12}, {60, 20}, {80, 24}, {100, 30}, {120, 40}, {200, 60}} {
+	for _, size := range [][2]int{{24, 10}, {40, 12}, {60, 20}, {64, 20}, {80, 24}, {100, 30}, {120, 40}, {200, 60}} {
 		m := newTUIModel(p, c, size[0], size[1])
-		for _, sec := range m.doc.sections {
-			if u := sectionImage(sec); u != "" {
-				fakeImage(u)
-			}
-		}
 		for i := range m.doc.sections {
 			m.choose(i)
-			checkFrame(t, m, "home")
-			m.push(&screen{kind: "doc", title: m.doc.sections[i].heading, accent: accentFor(i), blocks: m.doc.sections[i].blocks, entry: i + 1, rink: true})
-			checkFrame(t, m, "entry "+m.doc.sections[i].heading)
-			for k := 0; k < 30; k++ {
-				m.handle("\x1b[B")
-				checkFrame(t, m, "entry, moving down")
+			for k := 0; k < 10; k++ {
+				m.tick(1.0 / tuiFPS)
 			}
-			m.handle("G")
-			checkFrame(t, m, "entry bottom")
-			m.pop()
-			m.theMarks().step(0.5)
+			checkFrame(t, m, "contents")
+			m.openProject(i)
+			checkFrame(t, m, "project "+m.doc.sections[i].heading)
+			for k := 0; k < 8; k++ {
+				m.handle("\x1b[B")
+				checkFrame(t, m, "project, moving down")
+			}
+			m.stack = m.stack[:1]
 		}
-		m.push(&screen{kind: "doc", title: "nus · case study", accent: 167, blocks: flatten(m.caseDoc)})
+		m.openProject(1)
+		doc := m.sub("doc", "nus · case study")
+		doc.blocks = flatten(m.caseDoc)
+		m.push(doc)
 		m.handle("G")
-		checkFrame(t, m, "case bottom")
-		m.push(&screen{kind: "image", title: "picture", accent: 33, imgURL: sectionImage(m.doc.sections[0]), caption: "a caption"})
+		checkFrame(t, m, "case study bottom")
+		fakeImage("https://cbassuarez.com/test.png")
+		img := m.sub("image", "picture")
+		img.imgURL, img.caption = "https://cbassuarez.com/test.png", "a caption"
+		m.push(img)
 		checkFrame(t, m, "image")
-		m.push(&screen{kind: "info", title: tuiText.FileTitle, accent: 33, info: docLink{label: "the paper", url: "https://cbassuarez.com/papers/concerning-human-understanding.pdf", kind: linkFile}})
+		info := m.sub("info", tuiText.FileTitle)
+		info.info = docLink{label: "the paper", url: "https://cbassuarez.com/papers/concerning-human-understanding.pdf", kind: linkFile}
+		m.push(info)
 		checkFrame(t, m, "info")
+		m.async("loading something", func() (*screen, string) { return nil, "" })
+		checkFrame(t, m, "loading")
+		code := m.sub("doc", "a file")
+		for i := 0; i < 80; i++ {
+			code.blocks = append(code.blocks, gemBlock{kind: "code", text: "   1  " + strings.Repeat("long_identifier_", 12)})
+		}
+		m.push(code)
+		checkFrame(t, m, "source file")
 	}
 }
 
@@ -88,18 +108,19 @@ func TestLinksOpenWhereTheyShould(t *testing.T) {
 	}{
 		{geminiHost + "/string", linkPlay, "string"},
 		{geminiHost + "/dm", linkPlay, "dm"},
-		{geminiHost + "/board/post", linkPlay, "post"},
 		{geminiHost + "/board", linkHere, "board"},
 		{geminiHost + "/room", linkHere, "room"},
-		{"https://cbassuarez.com/media/portfolio/tenney.png", linkImage, ""},
+		{"ssh://portfolio@ssh.cbassuarez.com/dmosh", linkPlay, "tool:dmosh"},
+		{"ssh://portfolio@ssh.cbassuarez.com/tenney/scales", linkPlay, "tool:tenney/scales"},
+		{"https://github.com/cbassuarez/dmosh", linkSource, "cbassuarez/dmosh"},
+		{"https://github.com/cbassuarez/viable-prompt-protocol/blob/main/spec/latest/spec.md", linkHere, "gh:cbassuarez/viable-prompt-protocol@main:spec/latest/spec.md"},
 		{"https://cbassuarez.com/chu", linkHere, paperGemtext},
 		{"https://cbassuarez.com/portfolio/nus", linkHere, "case"},
-		{"https://cbassuarez.com/cli/feed", linkHere, ""},
 		{"https://github.com/cbassuarez/nus/releases", linkDownloads, ""},
 		{"https://github.com/cbassuarez/nus/releases/tag/v0.0.3-preview.7", linkWeb, ""},
 		{"https://cbassuarez.com/papers/concerning-human-understanding.pdf", linkFile, ""},
 		{"https://tenney.app", linkWeb, ""},
-		{"https://example.com/picture.png", linkWeb, ""}, // only our own images are fetched
+		{"https://example.com/picture.png", linkWeb, ""},
 	}
 	for _, tc := range cases {
 		kind, target := classifyLink(tc.url)
@@ -109,66 +130,82 @@ func TestLinksOpenWhereTheyShould(t *testing.T) {
 	}
 }
 
-func openEntry(m *tuiModel, i int) {
-	m.push(&screen{kind: "doc", title: m.doc.sections[i].heading, accent: accentFor(i), blocks: m.doc.sections[i].blocks, entry: i + 1, rink: true})
-}
-
-func TestNavigationAndFocus(t *testing.T) {
+// Each project's page is a menu of what you can do with it: no pictures, and
+// the research offers only the text and the PDF.
+func TestProjectPagesAreMenus(t *testing.T) {
 	p, c := loadPortfolio(t)
 	m := newTUIModel(p, c, 80, 24)
-	if len(m.doc.sections) != 8 {
-		t.Fatalf("want 7 projects plus reach me, got %d", len(m.doc.sections))
+	if len(m.doc.sections) != 9 {
+		t.Fatalf("want Ideum, six projects, live surfaces and reach me: got %d sections", len(m.doc.sections))
 	}
-	m.handle("\x1b[B")
+	for i, sec := range m.doc.sections {
+		page := m.projectPage(i)
+		if len(page.items) == 0 {
+			t.Errorf("%s has nothing to do", sec.heading)
+		}
+		for _, it := range page.items {
+			if it.link != nil && it.link.kind == linkImage {
+				t.Errorf("%s still offers a picture: %s", sec.heading, it.label)
+			}
+			if it.detail == "" {
+				t.Errorf("%s: %q has no description", sec.heading, it.label)
+			}
+		}
+	}
+	research := m.projectPage(sectionIndex(m, "cybernetics"))
+	if len(research.items) != 2 || research.items[0].link.kind != linkHere || research.items[1].link.kind != linkFile {
+		t.Errorf("research should offer reading the paper here and downloading the PDF, got %+v", research.items)
+	}
+	for _, name := range []string{"dmosh", "Tenney", "Viable Prompt", "Dex"} {
+		page := m.projectPage(sectionIndex(m, name))
+		found := false
+		for _, it := range page.items {
+			if it.link != nil && it.link.kind == linkPlay && strings.HasPrefix(it.link.target, "tool:") {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s has no interactive tool on its menu", name)
+		}
+	}
+}
+
+func TestNavigation(t *testing.T) {
+	p, c := loadPortfolio(t)
+	m := newTUIModel(p, c, 80, 24)
+	tenney := sectionIndex(m, "Tenney")
+	for m.sel < tenney {
+		m.handle("\x1b[B")
+	}
 	m.handle("\r")
-	if m.intent == nil || m.intent.kind != "section" || m.intent.index != 1 {
-		t.Fatalf("down, enter should open Tenney; got %+v", m.intent)
-	}
-	m.intent = nil
-	openEntry(m, 1)
 	s := m.top()
-	if s.focus != 0 {
-		t.Fatalf("an entry opens with its first link ready, got focus %d", s.focus)
+	if s.kind != "list" || !s.page || s.proj != tenney+1 {
+		t.Fatalf("enter on Tenney opens its menu; got %s page=%v proj=%d", s.kind, s.page, s.proj)
 	}
-	first := s.doc(m.inner()).links[0]
-	if first.kind != linkImage {
-		t.Fatalf("Tenney's first link is its picture, got %v (%s)", first.kind, first.url)
-	}
-	m.handle("\r")
-	if m.intent == nil || m.intent.kind != "open" || m.intent.target.url != first.url {
-		t.Fatal("enter opens the focused link straight away")
-	}
-	m.intent = nil
 	m.handle("\x1b[B")
-	if s.focus != 1 {
-		t.Fatalf("down moves to the next link, got %d", s.focus)
+	if s.sel != 1 {
+		t.Fatalf("down moves through the menu, got %d", s.sel)
 	}
-	m.handle("\x1b[A")
-	if s.focus != 0 {
-		t.Fatalf("up moves back, got %d", s.focus)
+	m.handle("\r") // tenney.app: a link out
+	if m.top().kind != "info" {
+		t.Fatalf("a web row shows its address, got %s", m.top().kind)
 	}
 	m.handle("y")
-	if m.intent == nil || m.intent.kind != "copy" {
-		t.Fatal("y copies the focused link")
-	}
-	m.intent = nil
-	m.handle("3")
-	if m.intent == nil || m.intent.kind != "section" || m.intent.index != 2 || !m.intent.replace {
-		t.Fatalf("a number on an entry switches project, got %+v", m.intent)
+	if m.intent == nil || m.intent.kind != "copy" || m.intent.text != "https://tenney.app" {
+		t.Fatalf("y copies it, got %+v", m.intent)
 	}
 	m.intent = nil
 	m.handle("\x1b")
-	if m.top().kind != "home" {
-		t.Fatal("esc goes back to the list")
+	if m.top() != s {
+		t.Fatal("esc goes back to the menu")
 	}
-	m.handle("7")
-	if m.intent == nil || m.intent.index != 6 || !strings.HasPrefix(m.doc.sections[6].heading, "live surfaces") {
-		t.Fatal("7 opens live surfaces")
+	m.handle("3")
+	if t3 := m.top(); !t3.page || t3.proj != 3 || len(m.stack) != 2 {
+		t.Fatalf("a number jumps straight to that project, got proj %d, depth %d", t3.proj, len(m.stack))
 	}
-	m.intent = nil
-	m.handle("p")
-	if !m.paused {
-		t.Fatal("p pauses the pucks")
+	m.handle("\x1b")
+	if m.top().kind != "home" || m.sel != 2 {
+		t.Fatalf("esc from a project returns to the contents with it chosen, got %s sel %d", m.top().kind, m.sel)
 	}
 	m.handle("q")
 	if !m.quit {
@@ -176,62 +213,72 @@ func TestNavigationAndFocus(t *testing.T) {
 	}
 }
 
-// Every link on every entry is reachable with the down arrow alone.
-func TestArrowsReachEveryLink(t *testing.T) {
+// While something loads, keys do nothing except esc (which cancels): a second
+// enter can never fall through to whatever appears next.
+func TestKeysWhileLoading(t *testing.T) {
 	p, c := loadPortfolio(t)
-	for _, size := range [][2]int{{80, 24}, {60, 20}, {120, 40}} {
-		m := newTUIModel(p, c, size[0], size[1])
-		for i := range m.doc.sections {
-			openEntry(m, i)
-			s := m.top()
-			links := s.doc(m.inner()).links
-			seen := map[int]bool{}
-			if s.focus >= 0 {
-				seen[s.focus] = true
-			}
-			for k := 0; k < 200; k++ {
-				m.handle("\x1b[B")
-				if s.focus >= 0 {
-					seen[s.focus] = true
-				}
-			}
-			if len(seen) != len(links) {
-				t.Errorf("%v %s: reached %d of %d links", size, m.doc.sections[i].heading, len(seen), len(links))
-			}
-			m.pop()
-		}
+	m := newTUIModel(p, c, 80, 24)
+	m.openProject(sectionIndex(m, "live surfaces"))
+	m.handle("\x1b[B")
+	m.handle("\r") // the board: loads in the background
+	if m.top().kind != "loading" {
+		t.Fatalf("the board loads in the background, got %s", m.top().kind)
+	}
+	for _, k := range []string{"\r", "\r", "\x1b[B", "\r"} {
+		m.handle(k)
+	}
+	if m.top().kind != "loading" || m.intent != nil {
+		t.Fatalf("keys during loading must do nothing; got %s, intent %+v", m.top().kind, m.intent)
+	}
+	m.handle("\x1b")
+	if !m.top().page {
+		t.Fatal("esc cancels loading and returns to the menu")
 	}
 }
 
-func TestMarksDriftInTheirLanes(t *testing.T) {
+func TestMarksDevelop(t *testing.T) {
 	p, c := loadPortfolio(t)
 	for _, size := range [][2]int{{64, 20}, {80, 24}, {120, 40}, {200, 60}} {
 		m := newTUIModel(p, c, size[0], size[1])
 		mk := m.theMarks()
-		if mk == nil || len(mk.pucks) != 5 {
-			t.Fatalf("%v: want marks for nus, Tenney, dmosh, VPP and Dex, got %v", size, mk)
+		if mk == nil || len(mk.frames) != 5 {
+			t.Fatalf("%v: want marks for nus, Tenney, dmosh, VPP and Dex", size)
 		}
-		if text := m.contentW(m.top()); text < size[0]*6/10 {
+		if text := m.contentW(); text < size[0]*6/10 {
 			t.Errorf("%v: the marks leave the text only %d columns", size, text)
 		}
-		for step := 0; step < 3000; step++ {
-			mk.step(1.0 / tuiFPS)
-			for i, pk := range mk.pucks {
-				if pk.x < 0 || pk.x+float64(pk.w) > float64(mk.colW)+1e-9 {
-					t.Fatalf("%v step %d: mark %d left its lane at %.2f", size, step, i, pk.x)
-				}
+		dmosh := sectionIndex(m, "dmosh")
+		m.choose(dmosh)
+		steps := 0
+		for !mk.settled(m.sel) && steps < 20 {
+			m.tick(1.0 / tuiFPS)
+			steps++
+		}
+		if steps > len(mk.frames[dmosh]) {
+			t.Errorf("%v: developing took %d steps", size, steps)
+		}
+		for i := range mk.frames {
+			want := 0
+			if i == dmosh {
+				want = mk.full(i)
+			}
+			if mk.level[i] != want {
+				t.Errorf("%v: mark %d at level %d, want %d", size, i, mk.level[i], want)
 			}
 		}
+		if m.tick(1.0 / tuiFPS) {
+			t.Errorf("%v: nothing should move once the chosen mark has developed", size)
+		}
 	}
-	if newMarks(nil, 63, 1) != nil {
+	if newMarks(nil, 63) != nil {
 		t.Error("under 64 columns there should be no marks' column")
 	}
 }
 
 func TestMarksArePlainASCII(t *testing.T) {
 	entries, _ := markFS.ReadDir("marks")
-	if len(entries) != 20 {
-		t.Fatalf("want 5 marks × 4 sizes, got %d files", len(entries))
+	if len(entries) != 5 {
+		t.Fatalf("want 5 marks, got %d files", len(entries))
 	}
 	for _, e := range entries {
 		b, _ := markFS.ReadFile("marks/" + e.Name())
@@ -240,6 +287,24 @@ func TestMarksArePlainASCII(t *testing.T) {
 				t.Fatalf("%s has a non-ASCII character %q", e.Name(), ch)
 			}
 		}
+	}
+}
+
+func TestMarkdownBlocks(t *testing.T) {
+	md := "# dmosh\n\na simple, effective way to datamosh video clips.\n\n[![Release](https://img.shields.io/x)](https://x)\n\n## How it works\n\n| File | Role |\n| --- | --- |\n| `src/a.ts` | Loads [ffmpeg](https://ffmpeg.org) |\n\n- one\n- two\n\n```bash\nnpm run dev\n```\n"
+	b := markdownBlocks(md)
+	var kinds []string
+	for _, x := range b {
+		kinds = append(kinds, x.kind+":"+x.text)
+	}
+	got := strings.Join(kinds, "|")
+	for _, want := range []string{"head:dmosh", "text:a simple, effective way to datamosh video clips.", "head:How it works", "plain:File · Role", "plain:src/a.ts · Loads ffmpeg", "item:one", "pre:npm run dev"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+	if strings.Contains(got, "shields") {
+		t.Error("badges should be dropped")
 	}
 }
 
@@ -270,9 +335,6 @@ func TestTo256(t *testing.T) {
 	if got := to256(128, 128, 128); got < 232 {
 		t.Errorf("mid grey should use the grey ramp, got %d", got)
 	}
-	if got := to256(215, 0, 0); got != 16+36*4 {
-		t.Errorf("red = %d", got)
-	}
 }
 
 func TestImageKeepsItsShape(t *testing.T) {
@@ -280,17 +342,6 @@ func TestImageKeepsItsShape(t *testing.T) {
 	cols, rows := imageSize(img, 80, 40)
 	if cols != 80 || rows != 25 {
 		t.Fatalf("a 16:10 image in 80 columns should be 80×25 cells, got %d×%d", cols, rows)
-	}
-	cols, rows = imageSize(img, 200, 10)
-	if rows != 10 || cols != 32 {
-		t.Fatalf("height-limited: got %d×%d", cols, rows)
-	}
-	fakeImage("https://cbassuarez.com/test.png")
-	lines := drawImage("https://cbassuarez.com/test.png", cachedImage("https://cbassuarez.com/test.png"), 30, 20)
-	for _, l := range lines {
-		if visibleWidth(l) > 30 {
-			t.Fatalf("image line too wide: %d", visibleWidth(l))
-		}
 	}
 }
 

@@ -7,7 +7,7 @@ below), is reduced to a tone image by a recorded rule, dithered with its own
 algorithm at 2×4 dots per character cell, and each cell is drawn with the
 character from its own set whose shape is nearest those dots.
 
-  python3 scripts/tui-marks.py            # write cli-server/marks/<name>-<rows>.txt
+  python3 scripts/tui-marks.py            # write cli-server/marks/<name>.json
   python3 scripts/tui-marks.py --check    # fail if a source or an output changed
   python3 scripts/tui-marks.py --report   # tone fidelity per mark and size
 Needs Pillow and numpy. Glyph shapes come from SF Mono (macOS Terminal's font).
@@ -20,6 +20,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "marks", "src")
 OUT = os.path.join(HERE, "..", "cli-server", "marks")
 SIZES = (3, 4, 5, 6)  # rows; the TUI picks one to suit the terminal
+# Densities: the TUI shows a mark faint (a ghost) until it's chosen, then
+# develops it through these, ending at the full mark (1.0).
+LEVELS = (0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.92, 1.0)
 
 # name: source in SRC, its origin, sha256 prefix of that file, crop, tone rule, dither, characters
 MARKS = {
@@ -90,7 +93,7 @@ def glyph_dots(ch):
         _glyphs[ch] = (cov > 0.12, cov)
     return _glyphs[ch]
 
-def render(name, rows):
+def render(name, rows, level=1.0):
     src, origin, sha, crop, rule, method, chars = MARKS[name]
     if src.endswith(".ttf"):  # a wordmark set in its own typeface
         font = ImageFont.truetype(os.path.join(SRC, src), 400)
@@ -104,7 +107,7 @@ def render(name, rows):
     t = trim(tone(img, rule))
     cols = max(1, round(2 * rows * t.shape[1] / t.shape[0]))
     small = np.asarray(Image.fromarray((t * 255).astype(np.uint8)).resize((cols * 2, rows * 4), Image.BOX)).astype(float) / 255
-    dots = dither(small, method)
+    dots = dither(small * level, method)
     lines = []
     for r in range(rows):
         line = ""
@@ -125,25 +128,33 @@ def fidelity(lines, small):
     return float(np.corrcoef(drawn.ravel(), want.ravel())[0, 1])
 
 def main(args):
+    import json
     problems = []
     for name, (src, origin, sha, *_rest) in MARKS.items():
         digest = hashlib.sha256(open(os.path.join(SRC, src), "rb").read()).hexdigest()
         if not digest.startswith(sha):
             problems.append(f"{name}: {src} changed (sha256 {digest[:12]}, recorded {sha})")
+        out_data = {"levels": list(LEVELS), "sizes": {}}
         for rows in SIZES:
-            lines, small = render(name, rows)
-            text = "\n".join(lines) + "\n"
-            out = os.path.join(OUT, f"{name}-{rows}.txt")
+            frames = []
+            for level in LEVELS:
+                lines, small = render(name, rows, level)
+                frames.append(lines)
+            out_data["sizes"][str(rows)] = frames
             if "--report" in args:
+                lines, small = render(name, rows)
                 print(f"{name:7} {rows} rows × {max(map(len, lines)):>2} cols  tone r {fidelity(lines, small):.3f}")
-            elif "--check" in args:
-                if not os.path.exists(out) or open(out, encoding="utf-8").read() != text:
-                    problems.append(f"{name}-{rows}: output differs from the committed file")
-            else:
-                os.makedirs(OUT, exist_ok=True)
-                open(out, "w", encoding="utf-8").write(text)
+        text = json.dumps(out_data, ensure_ascii=True, separators=(",", ":")) + "\n"
+        out = os.path.join(OUT, f"{name}.json")
+        if "--check" in args:
+            if not os.path.exists(out) or open(out, encoding="utf-8").read() != text:
+                problems.append(f"{name}: output differs from the committed file")
+        elif "--report" not in args:
+            os.makedirs(OUT, exist_ok=True)
+            open(out, "w", encoding="utf-8").write(text)
     if problems:
         sys.exit("\n".join(problems))
+
 
 if __name__ == "__main__":
     main(sys.argv[1:])
