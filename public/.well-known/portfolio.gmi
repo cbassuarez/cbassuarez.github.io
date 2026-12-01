@@ -1,6 +1,6 @@
 # portfolio · Sebastian Suarez-Solis
 
-Designer and engineer. Seven projects, written up once for whoever is reading. Each one starts with the thing itself, so you can try it, and links to its source.
+Designer and engineer. Eight projects, written up once for whoever is reading. Each one starts with the thing itself, so you can try it, and links to its source.
 
 How I design: rules instead of boxes, shape before color, and nothing on screen that doesn't carry information.
 
@@ -9,63 +9,67 @@ ssh portfolio@ssh.cbassuarez.com    this portfolio, interactive
 ```
 => https://cbassuarez.com/portfolio the same page in a browser, with pictures
 
+## Ideum · 2026–
+Creative Technologist since August 2026. I came in for experience design, product design and prototyping, and widened the role to software development and integration, including in-house tools that save thousands on a project.
+
+An agentic harness builds and runs client demos; runs, debugs and compiles Unity scenes; writes in-house design bibles; and runs simulations. A CAD-precise 3D converter moves files into CAD-ready formats and out of vendor lock-in: on a 75,000 sq ft project it saved about $11,000, and the saving grows with the space. nus started here, out of the same cross-platform, cross-discipline work.
+=> https://ideum.com ideum.com — The studio.
+=> /dm ask me about the work — Most of it isn't public; write, and I'll talk you through what I can.
+
 ## nus · 2026
 A terminal, browser and editor in one window, for work that crosses platforms. I designed the interaction model and the design system and wrote the Rust; 16 preview releases in under six weeks.
-=> https://cbassuarez.com/media/portfolio/nus/workspace-16x10.png picture: a dev server beside its page, in nus
-=> https://cbassuarez.com/portfolio/nus the case study (every claim links to its source)
-=> https://github.com/cbassuarez/nus/releases download nus for macOS, Windows or Linux
-=> https://github.com/cbassuarez/nus source
+=> https://cbassuarez.com/portfolio/nus read the case study — Every claim in it links to its source: commits, design files, releases.
+=> https://github.com/cbassuarez/nus/releases download nus — Builds for macOS, Windows and Linux; pick one and get the command that downloads it.
+=> https://github.com/cbassuarez/nus browse the source — The Rust workspace, read here: README, recent commits, every file.
 ```
 curl https://cbassuarez.com/cli/portfolio/nus    the case study, as text
 ```
 
 ## Tenney · 2025–2026
 A just-intonation tuner, lattice and scale builder for performers. Pitch ratios up to the 31-limit sit on a lattice you can touch and hear. iOS and macOS today; the Android app is being built against the same test fixtures, so both have to give the same answers.
-=> https://cbassuarez.com/media/portfolio/tenney.png picture: the pitch lattice on an iPhone
-=> https://tenney.app tenney.app
-=> https://github.com/stagedevices/Tenney source
+=> ssh://portfolio@ssh.cbassuarez.com/tenney/scales the scale library, on its lattice — Tenney's own scale packs: pick a scale, walk its ratios, see where each sits on the 3·5 lattice.
+=> https://tenney.app tenney.app — The app, for iOS and macOS.
+=> https://github.com/stagedevices/Tenney browse the source — The Swift app, read here: README, recent commits, every file.
 
 ## dmosh · 2025–2026
 A datamosher that runs in the browser. ffmpeg compiled to WebAssembly transcodes the clip, dmosh edits the raw frame stream, and it re-encodes to MP4 on static hosting with no server. Version 0.2.0 adds a desktop app built with Tauri and Rust.
-=> https://cbassuarez.com/media/portfolio/dmosh.png picture: dmosh in the browser
-=> https://dmosh.com dmosh.com
-=> https://github.com/cbassuarez/dmosh source
+=> ssh://portfolio@ssh.cbassuarez.com/dmosh mosh a clip, here — dmosh's own Rust engine runs on this server: pick a clip and an effect, then watch the result play in your terminal.
+=> https://dmosh.com dmosh.com — The browser version: bring your own clip.
+=> https://github.com/cbassuarez/dmosh browse the source — The engine and the app, read here: README, recent commits, every file.
 
 ## Viable Prompt Protocol · 2025–2026
 A tagged, closed-loop protocol for auditable conversations with language models. A deterministic runtime carries the tags, counters and cycles across every turn instead of asking the model to keep them, and it installs as one portable Agent Skill with an MCP server. Version 1.5.
-=> https://cbassuarez.com/media/portfolio/vpp.png picture: viableprompt.org
-=> https://viableprompt.org/spec/ the v1.5 spec
-=> https://github.com/cbassuarez/viable-prompt-protocol source
+=> ssh://portfolio@ssh.cbassuarez.com/vpp run the protocol — Type a tagged message and watch VPP's own runtime parse it, advance its state and set the reply's contract.
+=> https://github.com/cbassuarez/viable-prompt-protocol/blob/main/spec/latest/spec.md read the v1.5 spec — The whole specification, read here.
+=> https://github.com/cbassuarez/viable-prompt-protocol browse the source — The runtime, the corpus and the experiments, read here.
 
 ## cybernetics research · 2023–2026
 "Concerning Human Understanding" makes the case for reading art-making through second-order cybernetics, from Nicolas Schöffer's CYSP 1 to Olafur Eliasson, with CONSTRUCTIONS, my six kinetic sculptures built from street lighting, as the practicum. Written for my DMA at CalArts (2025) and submitted to Leonardo. The same closed feedback loop is the basis of Viable Prompt Protocol.
-=> https://cbassuarez.com/media/portfolio/research-constructions.jpg picture: CONSTRUCTIONS, the practicum
-=> https://cbassuarez.com/chu read the paper
-=> https://cbassuarez.com/papers/concerning-human-understanding.pdf the paper as a PDF, with its figures
+=> https://cbassuarez.com/chu read the paper — The full text, here.
+=> https://cbassuarez.com/papers/concerning-human-understanding.pdf download the PDF — With its figures: one command downloads it.
 
 ## Dex Digital Sample Library · 2022–2026
 A free library of people, not sounds: open-access recordings and video from commissioned artists, published under CC BY 4.0. I co-founded it in 2022 and ran it through February 2026: about 5 TB from 25 artists.
-=> https://cbassuarez.com/media/portfolio/dex.png picture: the season 3 wall of artists
-=> https://dexdsl.org dexdsl.org
+=> ssh://portfolio@ssh.cbassuarez.com/dex browse the library — The catalog as it stands on dexdsl.org: every artist, instrument and season.
+=> https://dexdsl.org dexdsl.org — The library itself, with the recordings and video.
+=> https://github.com/dexdsl/dexdsl.github.io browse the source — The site and its catalog data, read here.
 
 ## live surfaces
 This site answers in more than one register, and some of its pieces exist only while people are present. You're in one of them.
-=> /string play String, a shared instrument (people in the browser hear you)
-=> /board the board: lines people left, fading over ten days
-=> /board/post leave a line on the board
-=> /room the 404 anteroom, right now
-=> /feed what I did online today
-=> /sign sign the guestbook
+=> /string play String — A shared instrument: you're one string, and people in the browser hear you.
+=> /board the board — Lines people left, fading a word at a time over ten days. Leave one from there.
+=> /room the 404 anteroom — It opens only while two or more people are on the site's 404 page.
+=> /feed today's feed — What I did online today, as it happened.
+=> /sign sign the guestbook — One line, kept.
 ```
 ssh -t ssh.cbassuarez.com string   play the shared string
 ssh ssh.cbassuarez.com help        everything else, over ssh
 gemini://gemini.cbassuarez.com/    all of this, over gemini
 ```
-=> https://cbassuarez.com/access every way in
 
 ## reach me
-=> /dm write to me (replies come back to your key)
-=> /mail read my reply
+=> /dm write to me — Only I read it, and I can reply to your ssh key.
+=> /mail read my reply — Replies to your key, if there are any.
 ```
 ssh ssh.cbassuarez.com dm          write to me; I can reply to your key
 contact@cbassuarez.com
