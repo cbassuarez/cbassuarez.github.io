@@ -51,7 +51,14 @@ func boardScreen(base *screen, c *Content) *screen {
 	base.items = []listItem{
 		{key: "▶", label: tuiText.LeaveLine, detail: tuiText.LeaveLineDetail, enter: func(m *tuiModel) { m.intent = &tuiIntent{kind: "post"} }},
 	}
-	base.tail = plainBlocks(c.RenderBoard())
+	// The board's own text ends by telling ssh users how to post; here the row above does that.
+	var lines []string
+	for _, l := range strings.Split(c.RenderBoard(), "\n") {
+		if !strings.HasPrefix(strings.TrimSpace(l), "leave a line:") {
+			lines = append(lines, l)
+		}
+	}
+	base.tail = plainBlocks(strings.Join(lines, "\n"))
 	return base
 }
 
