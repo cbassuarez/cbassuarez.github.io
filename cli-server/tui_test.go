@@ -3,7 +3,6 @@ package main
 import (
 	"image"
 	"image/color"
-	"math"
 	"os"
 	"strings"
 	"testing"
@@ -69,7 +68,7 @@ func TestEveryScreenFitsEveryTerminal(t *testing.T) {
 			m.handle("G")
 			checkFrame(t, m, "entry bottom")
 			m.pop()
-			m.theRink().step(0.5)
+			m.theMarks().step(0.5)
 		}
 		m.push(&screen{kind: "doc", title: "nus · case study", accent: 167, blocks: flatten(m.caseDoc)})
 		m.handle("G")
@@ -204,36 +203,28 @@ func TestArrowsReachEveryLink(t *testing.T) {
 	}
 }
 
-func TestPucksStayApartAndInside(t *testing.T) {
+func TestMarksDriftInTheirLanes(t *testing.T) {
 	p, c := loadPortfolio(t)
-	for _, size := range [][2]int{{80, 24}, {120, 40}, {60, 20}, {200, 60}} {
+	for _, size := range [][2]int{{64, 20}, {80, 24}, {120, 40}, {200, 60}} {
 		m := newTUIModel(p, c, size[0], size[1])
-		r := m.theRink()
-		if r == nil && size[0] < 80 {
-			continue // too small to play on: the list alone
+		mk := m.theMarks()
+		if mk == nil || len(mk.pucks) != 5 {
+			t.Fatalf("%v: want marks for nus, Tenney, dmosh, VPP and Dex, got %v", size, mk)
 		}
-		if r == nil || len(r.pucks) != 5 {
-			t.Fatalf("%v: want 5 pucks (nus, Tenney, dmosh, VPP, Dex), got %v", size, r)
+		if text := m.contentW(m.top()); text < size[0]*6/10 {
+			t.Errorf("%v: the marks leave the text only %d columns", size, text)
 		}
 		for step := 0; step < 3000; step++ {
-			if step%50 == 0 {
-				m.choose((step / 50) % len(m.doc.sections))
-				r.strike(step / 50 % 6)
-			}
-			r.step(1.0 / tuiFPS)
-			for i, a := range r.pucks {
-				if a.x < -0.01 || a.y < -0.01 || a.x+float64(a.w) > float64(r.w)+0.01 || a.y+float64(a.h) > float64(r.h)+0.01 {
-					t.Fatalf("%v step %d: puck %d left the rink at %.2f,%.2f", size, step, a.section, a.x, a.y)
-				}
-				for _, b := range r.pucks[i+1:] {
-					// drawn positions are rounded; allow touching, never overlapping art
-					ax, ay, bx, by := int(math.Round(a.x)), int(math.Round(a.y)), int(math.Round(b.x)), int(math.Round(b.y))
-					if ax < bx+b.w && bx < ax+a.w && ay < by+b.h && by < ay+a.h {
-						t.Fatalf("%v step %d: pucks %d and %d overlap", size, step, a.section, b.section)
-					}
+			mk.step(1.0 / tuiFPS)
+			for i, pk := range mk.pucks {
+				if pk.x < 0 || pk.x+float64(pk.w) > float64(mk.colW)+1e-9 {
+					t.Fatalf("%v step %d: mark %d left its lane at %.2f", size, step, i, pk.x)
 				}
 			}
 		}
+	}
+	if newMarks(nil, 63, 1) != nil {
+		t.Error("under 64 columns there should be no marks' column")
 	}
 }
 

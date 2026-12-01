@@ -17,7 +17,7 @@ package main
 //   a .pdf                                            → download command
 //   anything else                                     → clickable link, y copies it
 //
-// The marks in the rink are made from each project's own logo or wordmark by
+// The marks beside each entry are made from each project's own logo or wordmark by
 // scripts/tui-marks.py (sources and their origins in scripts/marks/); run it
 // after changing a source, and `--check` to confirm nothing drifted.
 //

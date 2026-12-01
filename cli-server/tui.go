@@ -363,7 +363,7 @@ type screen struct {
 	scroll  int
 	focus   int  // focused link in a doc, -1 for none
 	entry   int  // 1-based project number on a project's own page; 0 elsewhere
-	rink    bool // the rink stays on screen (a project's page)
+	rink    bool // a project's page: its mark stays beside it, as in the list
 	cacheW  int
 	cache   rendered
 }
@@ -392,7 +392,8 @@ type tuiModel struct {
 	quit    bool
 	intent  *tuiIntent
 	status  string
-	rink    *rink
+	marks   *marks
+	marksW  int
 	seed    int64
 	paused  bool
 }
@@ -442,49 +443,46 @@ func (m *tuiModel) inner() int { return m.width() - 2 }
 
 func accentFor(i int) int { return signalColors[i%len(signalColors)] }
 
-// rinkRows is the table's height, walls included, or 0 when the terminal is
-// too small to play on. It's the same on the list and inside an entry, so
-// opening a project doesn't move anything.
-func (m *tuiModel) rinkRows() int {
-	h := m.height()
-	if m.width() < 50 || h < 20 {
-		return 0
+// theMarks is the marks' column for the current width (nil when too narrow).
+func (m *tuiModel) theMarks() *marks {
+	if m.marks == nil || m.marksW != m.width() {
+		m.marks, m.marksW = newMarks(m.doc.sections, m.width(), m.seed), m.width()
 	}
-	n := h - 14
-	if max := h * 2 / 5; n > max {
-		n = max
-	}
-	if n > 18 {
-		n = 18
-	}
-	if n < 7 {
-		n = 7
-	}
-	return n
+	return m.marks
 }
 
-// theRink is built for the current size, and again when the size changes.
-func (m *tuiModel) theRink() *rink {
-	rows := m.rinkRows()
-	if rows == 0 {
-		return nil
+// markW is the marks' column width, 0 without one.
+func (m *tuiModel) markW() int {
+	if mk := m.theMarks(); mk != nil {
+		return mk.colW
 	}
-	w, h := m.inner()-2, rows-2
-	if m.rink == nil || m.rink.w != w || m.rink.h != h {
-		m.rink = newRink(m.doc.sections, w, h, m.seed)
-	}
-	return m.rink
+	return 0
 }
 
-// headerRows is everything above a document's text: the band, the rink on an
-// entry, the title chip and a blank line.
-func (m *tuiModel) headerRows(s *screen) int {
-	n := 3
-	if s.rink && m.theRink() != nil {
-		n += m.rinkRows()
+// blockRows is how tall each entry is in the list: its mark's height, at least 3.
+func (m *tuiModel) blockRows() int {
+	if mk := m.theMarks(); mk != nil && mk.rows > 3 {
+		return mk.rows
 	}
-	return n
+	return 3
 }
+
+// contentW is the width of a screen's text. On the list and a project's page
+// it's what's right of the bar, the marks' column and a two-space gap.
+func (m *tuiModel) contentW(s *screen) int {
+	if s.kind == "home" || s.rink {
+		if w := m.markW(); w > 0 {
+			return m.inner() - w - 4
+		}
+		return m.inner() - 2
+	}
+	return m.inner()
+}
+
+// headerRows is everything above a document's text: the band, the title chip
+// and a blank line; on a project's page, a blank line and the chip, with the
+// summary straight under it as in the list.
+func (m *tuiModel) headerRows(s *screen) int { return 3 }
 
 func (m *tuiModel) bodyHeight() int { return m.docBodyHeight(m.top()) }
 
@@ -500,7 +498,7 @@ func (m *tuiModel) maxScroll() int {
 	if s.kind != "doc" {
 		return 0
 	}
-	if n := len(s.doc(m.inner()).lines) - m.docBodyHeight(s); n > 0 {
+	if n := len(s.doc(m.contentW(s)).lines) - m.docBodyHeight(s); n > 0 {
 		return n
 	}
 	return 0
@@ -522,7 +520,7 @@ func (m *tuiModel) clampScroll() {
 // ensureVisible scrolls so the focused link is wholly in view.
 func (m *tuiModel) ensureVisible() {
 	s := m.top()
-	links := s.doc(m.inner()).links
+	links := s.doc(m.contentW(s)).links
 	if s.focus < 0 || s.focus >= len(links) {
 		return
 	}
@@ -539,7 +537,7 @@ func (m *tuiModel) ensureVisible() {
 func (m *tuiModel) autoFocus() {
 	s := m.top()
 	s.focus = -1
-	if links := s.doc(m.inner()).links; len(links) > 0 && links[0].first < s.scroll+m.docBodyHeight(s) {
+	if links := s.doc(m.contentW(s)).links; len(links) > 0 && links[0].first < s.scroll+m.docBodyHeight(s) {
 		s.focus = 0
 	}
 }
@@ -548,7 +546,7 @@ func (m *tuiModel) autoFocus() {
 // one line of scrolling, so the text between links can still be read.
 func (m *tuiModel) moveFocus(dir int) {
 	s := m.top()
-	links, bh := s.doc(m.inner()).links, m.docBodyHeight(s)
+	links, bh := s.doc(m.contentW(s)).links, m.docBodyHeight(s)
 	next := -1
 	if dir > 0 {
 		for i, l := range links {
@@ -588,7 +586,7 @@ func (m *tuiModel) moveFocus(dir int) {
 // focusLink is tab: the next link wherever it is, scrolled into view.
 func (m *tuiModel) focusLink(step int) {
 	s := m.top()
-	links := s.doc(m.inner()).links
+	links := s.doc(m.contentW(s)).links
 	if len(links) == 0 {
 		return
 	}
@@ -608,13 +606,12 @@ func (m *tuiModel) focusLink(step int) {
 	m.ensureVisible()
 }
 
-// choose moves the selection and strikes that project's puck.
+// choose moves the selection; that project's block gets the bar and chip.
 func (m *tuiModel) choose(i int) {
 	if i < 0 || i >= len(m.doc.sections) || i == m.sel {
 		return
 	}
 	m.sel = i
-	m.theRink().strike(i)
 }
 
 func digitKey(key string, n int) int {
@@ -659,7 +656,7 @@ func (m *tuiModel) handle(key string) {
 			}
 		}
 	case "doc":
-		links := s.doc(m.inner()).links
+		links := s.doc(m.contentW(s)).links
 		bh := m.docBodyHeight(s)
 		switch key {
 		case "\x1b", "\x1b[D", "\x1bOD", "h", "\x7f", "\x08":
@@ -796,15 +793,28 @@ func (m *tuiModel) siteBand() string {
 	return band(strings.TrimSpace(tuiText.Band)+"  ·  "+m.doc.title, colCobalt, m.width())
 }
 
-// rinkLines draws the table, indented one column, or nothing if it doesn't fit.
-func (m *tuiModel) rinkLines(title string) []string {
-	r := m.theRink()
-	if r == nil {
-		return nil
-	}
-	var out []string
-	for _, l := range r.lines(m.sel, title) {
-		out = append(out, " "+l)
+// block lays out rows the way the list does: a bar beside the chosen entry's
+// first barRows rows, the marks' column, two spaces, then the text.
+func (m *tuiModel) block(chosen bool, colour int, left, right []string, rows, barRows int) []string {
+	markW := m.markW()
+	out := make([]string, rows)
+	for r := range out {
+		bar := " "
+		if chosen && r < barRows {
+			bar = fg(colour) + "▌" + sgrReset
+		}
+		l, rt := "", ""
+		if r < len(left) && markW > 0 {
+			l = fg(colour) + left[r] + sgrReset
+		}
+		if r < len(right) {
+			rt = right[r]
+		}
+		gap := ""
+		if markW > 0 {
+			gap = "  "
+		}
+		out[r] = bar + " " + padTo(l, markW) + gap + rt
 	}
 	return out
 }
@@ -816,92 +826,65 @@ func (m *tuiModel) keysWithRange(keys string) string {
 	return strings.ReplaceAll(keys, "{n}", fmt.Sprintf("1–%d", len(m.doc.sections)))
 }
 
-// homeFrame: the rink, then the contents. The chosen entry is a chip with its
-// summary under it; the others are a line each.
+// homeFrame is a contents page: every project a block, its mark beside its
+// name and summary. The chosen one has a bar and a chip.
 func (m *tuiModel) homeFrame() []string {
-	inner := m.inner()
-	lines := []string{m.siteBand()}
-	if rk := m.rinkLines(tuiText.Greeting); rk != nil {
-		lines = append(lines, rk...)
-	} else {
-		lines = append(lines, "", " "+sgrBold+clip(tuiText.Greeting, inner)+sgrReset, " "+ornament(inner))
-	}
-	room := m.height() - len(lines) - 2
-	n := len(m.doc.sections)
-	summary := room - n
-	if summary > 3 {
-		summary = 3
-	}
-	if summary < 0 {
-		summary = 0
-	}
-	if spare := room - n - summary; spare >= 4 {
-		intro := wrapWords(sectionBlurb(m.doc.intro), inner, "", "")
-		if len(intro) > spare-2 {
-			intro = intro[:spare-2]
-		}
-		if len(intro) > 3 {
-			intro = intro[:3]
-		}
-		lines = append(lines, "")
-		for _, l := range intro {
-			lines = append(lines, " "+l)
-		}
-		lines = append(lines, "")
-		room -= len(intro) + 2
-	}
-	var list []string
-	selRow := 0
+	mk, h := m.theMarks(), m.blockRows()
+	textW := m.contentW(m.top())
+	var body []string
+	var tops []int
+	selTop, selEnd := 0, 0
 	for i, sec := range m.doc.sections {
+		num := fmt.Sprint(i + 1)
+		var right []string
 		if i == m.sel {
-			selRow = len(list)
-			list = append(list, " "+chipRow(entryLabel(i, sec.heading), accentFor(i), inner))
-			blurb := wrapWords(sectionBlurb(sec.blocks), inner-4, "", "")
-			if len(blurb) > summary {
-				blurb = blurb[:summary]
-				if summary > 0 {
-					blurb[summary-1] = clip(blurb[summary-1]+" …", inner-4)
-				}
-			}
-			for _, l := range blurb {
-				list = append(list, "     "+l)
-			}
+			right = append(right, chip(num+"  "+clip(shortName(sec.heading), textW-6), accentFor(i)))
 		} else {
-			list = append(list, " "+tag(fmt.Sprint(i+1), accentFor(i))+"  "+clip(sec.heading, inner-4))
+			right = append(right, tag(num, accentFor(i))+"  "+sgrBold+clip(shortName(sec.heading), textW-4)+sgrReset)
+		}
+		blurb := wrapWords(sectionBlurb(sec.blocks), textW, "", "")
+		if len(blurb) > h-1 {
+			blurb = blurb[:h-1]
+			blurb[h-2] = clip(blurb[h-2]+" …", textW)
+		}
+		right = append(right, blurb...)
+		tops = append(tops, len(body))
+		if i == m.sel {
+			selTop = len(body)
+		}
+		body = append(body, m.block(i == m.sel, accentFor(i), mk.lines(i), right, h, h)...)
+		if i == m.sel {
+			selEnd = len(body)
+		}
+		body = append(body, "")
+	}
+	room := m.height() - 4
+	// Start at the earliest entry that still keeps the chosen one in view.
+	start := selTop
+	for _, t := range tops {
+		if t <= selTop && selEnd-t <= room {
+			start = t
+			break
 		}
 	}
-	start := 0
-	if len(list) > room && room > 0 {
-		start = selRow - room/3
-		if start > len(list)-room {
-			start = len(list) - room
-		}
-		if start < 0 {
-			start = 0
-		}
-	}
-	end := start + room
-	if end > len(list) {
-		end = len(list)
-	}
-	if end > start {
-		lines = append(lines, list[start:end]...)
+	lines := []string{m.siteBand(), ""}
+	for i := start; i < len(body) && i < start+room; i++ {
+		lines = append(lines, body[i])
 	}
 	return m.fill(lines, m.footer(m.keysWithRange(tuiText.HomeKeys), ""))
 }
 
-// header is the top of every screen past the list: the band, the rink on an
-// entry, then the screen's own chip, in the same colour as its row in the list.
+// header is the top of a screen past the list: the band, then the screen's
+// chip, in the same colour as its row in the list.
 func (m *tuiModel) header(s *screen) []string {
-	lines := []string{m.siteBand()}
-	if s.rink {
-		lines = append(lines, m.rinkLines("")...)
-	}
-	title := " " + s.title
+	return []string{m.siteBand(), " " + chip(m.chipTitle(s), s.accent), ""}
+}
+
+func (m *tuiModel) chipTitle(s *screen) string {
 	if s.entry > 0 {
-		title = entryLabel(s.entry-1, s.title)
+		return fmt.Sprintf("%d  %s", s.entry, s.title)
 	}
-	return append(lines, " "+chipRow(title, s.accent, m.inner()), "")
+	return s.title
 }
 
 // shownURL is a link's address as the footer shows it.
@@ -914,9 +897,12 @@ func shownURL(l docLink) string {
 
 func (m *tuiModel) docFrame() []string {
 	s := m.top()
-	inner := m.inner()
-	r := s.doc(inner)
-	lines := m.header(s)
+	cw := m.contentW(s)
+	r := s.doc(cw)
+	content := []string{chip(clip(m.chipTitle(s), cw-2), s.accent)}
+	if !s.rink {
+		content = append(content, "")
+	}
 	end := s.scroll + m.docBodyHeight(s)
 	if end > len(r.lines) {
 		end = len(r.lines)
@@ -928,9 +914,20 @@ func (m *tuiModel) docFrame() []string {
 	for i := s.scroll; i < end; i++ {
 		line := r.lines[i]
 		if i >= focusFirst && i < focusFirst+focusN {
-			line = chipRow(r.links[s.focus].plain[i-focusFirst], s.accent, inner)
+			line = chipRow(r.links[s.focus].plain[i-focusFirst], s.accent, cw)
 		}
-		lines = append(lines, " "+line)
+		content = append(content, line)
+	}
+	lines := []string{m.siteBand()}
+	if s.rink {
+		// A project's page is its block from the list, opened: the same bar,
+		// its mark in the same column, the text beside it.
+		lines = append(lines, "")
+		lines = append(lines, m.block(true, s.accent, m.theMarks().lines(s.entry-1), content, m.height()-4, m.blockRows())...)
+	} else {
+		for _, l := range content {
+			lines = append(lines, " "+l)
+		}
 	}
 	keys := tuiText.DocKeys
 	if s.entry > 0 {
@@ -1003,12 +1000,12 @@ func (m *tuiModel) infoFrame() []string {
 
 const (
 	tuiIdleLimit  = 20 * time.Minute
-	tuiStillAfter = 3 * time.Minute // the pucks rest once nobody has pressed a key for this long
-	tuiFPS        = 12
+	tuiStillAfter = 3 * time.Minute // the marks rest once nobody has pressed a key for this long
+	tuiFPS        = 6
 )
 
 // screenWriter sends only the lines that changed since the last frame, so the
-// rink can move without redrawing the whole screen.
+// marks can drift without redrawing the whole screen.
 type screenWriter struct {
 	w    io.Writer
 	prev []string
@@ -1037,11 +1034,11 @@ func (sw *screenWriter) draw(lines []string) {
 // reset forces a full redraw, after something else has used the screen.
 func (sw *screenWriter) reset() { sw.prev = nil }
 
-// animating: the rink is on screen, motion isn't paused, and someone has been
+// animating: marks are on screen, motion isn't paused, and someone has been
 // here lately.
 func (m *tuiModel) animating(lastKey time.Time) bool {
 	s := m.top()
-	return !m.paused && (s.kind == "home" || s.rink) && m.theRink() != nil && time.Since(lastKey) < tuiStillAfter
+	return !m.paused && (s.kind == "home" || s.rink) && m.theMarks() != nil && time.Since(lastKey) < tuiStillAfter
 }
 
 func runPortfolioTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
@@ -1105,7 +1102,7 @@ func runPortfolioTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
 			mu.Lock()
 			moving := m.animating(lastKey)
 			if moving {
-				m.theRink().step(math.Min(dt, 0.25))
+				m.theMarks().step(math.Min(dt, 0.25))
 			}
 			mu.Unlock()
 			if moving {
