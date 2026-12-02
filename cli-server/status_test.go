@@ -10,6 +10,21 @@ import (
 	"testing"
 )
 
+func TestStatusCommandPreservesPunctuationWithoutAShell(t *testing.T) {
+	for _, line := range []string{"Don't break the silence.", `Use an "old idea".`, "$(touch /tmp/never-executed); a literal line", "quote — one line"} {
+		action, text, ok := parseStatusCommand("status set " + line)
+		if !ok || action != "set" || text != line {
+			t.Fatalf("lost literal status text: %q => %q, %q, %v", line, action, text, ok)
+		}
+	}
+	if _, _, ok := parseStatusCommand("statuses set hello"); ok {
+		t.Fatal("a different command must not be treated as status")
+	}
+	if action, text, ok := parseStatusCommand(" STATUS\tSET\t hello "); !ok || action != "set" || text != "hello" {
+		t.Fatalf("whitespace command failed: %q %q %v", action, text, ok)
+	}
+}
+
 func TestStatusWritesCarrySignedSSHIdentityAndSupportClear(t *testing.T) {
 	v := Visitor{Surface: "ssh", Credential: strings.Repeat("a", 64), Client: strings.Repeat("c", 64)}
 	var bodies []map[string]any

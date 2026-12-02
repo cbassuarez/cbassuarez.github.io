@@ -1225,15 +1225,26 @@ function PressPage() {
 }
 
 function WorksPage() {
-  const isMobile = useIsMobile();
   const worksFrame = useRef(null);
+  const initialWorksSrc = useRef(`/works-console/index.html?nostyle=1&headless=1&embedded=1${window.location.hash}`);
+  const [frameHeight, setFrameHeight] = useState('72vh');
   useEffect(() => {
     const syncHash = () => {
       const child = worksFrame.current?.contentWindow;
       if (child && child.location.hash !== window.location.hash) child.location.hash = window.location.hash;
     };
+    const resize = (event) => {
+      if (event.origin !== window.location.origin || event.source !== worksFrame.current?.contentWindow) return;
+      if (event.data?.type !== 'works:resize') return;
+      const height = Number(event.data.height);
+      if (Number.isFinite(height) && height >= 160 && height < 100000) setFrameHeight(`${Math.ceil(height) + 16}px`);
+    };
     window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
+    window.addEventListener('message', resize);
+    return () => {
+      window.removeEventListener('hashchange', syncHash);
+      window.removeEventListener('message', resize);
+    };
   }, []);
 
   return (
@@ -1253,7 +1264,7 @@ function WorksPage() {
       <iframe
         ref={worksFrame}
         title="Works"
-        src={`/works-console/index.html?nostyle=1&headless=1&embedded=1${window.location.hash}`}
+        src={initialWorksSrc.current}
         onLoad={(event) => {
           const child = event.currentTarget.contentWindow;
           // Keep console navigation and Copy URL on the single public route.
@@ -1263,7 +1274,7 @@ function WorksPage() {
             }
           });
         }}
-        style={{ width: '100%', height: isMobile ? '64vh' : '78vh', border: 0, display: 'block' }}
+        style={{ width: '100%', height: frameHeight, border: 0, display: 'block' }}
       />
 
     </>
