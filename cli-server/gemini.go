@@ -213,6 +213,8 @@ func classifyGeminiPath(path string) string {
 		return "status"
 	case "/string", "/string.gmi":
 		return "string"
+	case "/constructions", "/constructions.gmi":
+		return "constructions"
 	case "/room", "/room.gmi", "/anteroom":
 		return "room"
 	case "/works", "/works.gmi":
@@ -235,7 +237,10 @@ func renderGeminiPage(page string, content *Content) string {
 		return geminiLetter(content.Letter())
 	}
 	if page == "help" {
-		return "# from here\n\nread and write here. sound and the interactive project tools live in the SSH portfolio or your browser.\n\n" + geminiHomeLinks
+		return "# from here\n\nread and write here. sound and the interactive project tools live in the SSH letter, portfolio or your browser.\n\n" + geminiHomeLinks + geminiMoreLinks + "\n=> / back to the letter\n"
+	}
+	if page == "constructions" {
+		return constructionsGemtext + "\n=> / back to the letter\n"
 	}
 	if page == "contact" {
 		return "# to reach me\n\nwrite here with a client certificate if you want a reply to find you here. return to /mail with the same certificate. without one, include an email address if you want an answer.\n\nmessages fade over ten days once read.\n\n=> /dm write to seb (private)\n=> /mail check for a reply\n=> mailto:contact@cbassuarez.com email me\n=> https://cbassuarez.com/contact contact on the website\n=> / back to the letter\n"
@@ -263,14 +268,14 @@ func renderGeminiPage(page string, content *Content) string {
 // explicit boundary in the canonical file so an edit to its voice is reflected
 // here without trying to interpret or reflow shell commands as Gemtext.
 func geminiLetter(letter string) string {
-	intro, _, _ := strings.Cut(letter, "\nfrom here:\n")
+	intro := letterOpening(letter)
 	intro = strings.Replace(intro, "from the command line", "over Gemini", 1)
-	return strings.TrimSpace(intro) + "\n\n— seb\n\n" + geminiHomeLinks
+	return intro + "\n\n" + geminiHomeLinks + "\n— seb\n"
 }
 
-const geminiHomeLinks = `## read
+const geminiHomeLinks = `## a work
+=> /constructions CONSTRUCTIONS — light, material and feedback
 => /portfolio my portfolio
-=> /board lines people left
 
 ## play
 String happens between people on the site. play it in your browser or over SSH; Gemini introduces it.
@@ -280,17 +285,21 @@ String happens between people on the site. play it in your browser or over SSH; 
 write with a client certificate if you want a reply to find you here. come back with the same certificate to read it. without one, include an email address if you want an answer.
 => /dm write to seb (private)
 => /mail check for a reply
-=> /board/post leave a line (seb approves it first)
 
+=> /help other ways onward
+=> https://cbassuarez.com/ the website
+`
+
+const geminiMoreLinks = `
 ## elsewhere
+=> /board lines people left
+=> /board/post leave a line (seb approves it first)
 => /feed recent activity
 => /room the anteroom, right now
 => /works works
 => /contact other ways to reach me
 => /version website build
 => /humans humans.txt
-=> https://cbassuarez.com/ the website
-=> / back to the letter
 `
 
 // writeGeminiHeader writes a Gemini status line: "<code> <meta>\r\n".

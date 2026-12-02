@@ -1,13 +1,15 @@
 # cli-server
 
-The SSH and Gemini front-end for cbassuarez.com. The default SSH visit prints
-a letter and closes; the portfolio and String take an interactive terminal.
-Gemini offers reading, messages and links into the browser/SSH pieces. Public
+The SSH and Gemini front-end for cbassuarez.com. A default terminal visit opens
+The Letter; without a PTY, it prints the plain-text edition and closes. The
+portfolio and String also take an interactive terminal. Gemini offers a linked
+textual Letter, reading, messages and handoffs into browser/SSH pieces. Public
 reading needs no account; owner actions require an allowlisted SSH public key.
 Both surfaces share a content layer that fetches state from the Cloudflare worker.
 
 ```
-ssh ssh.cbassuarez.com              # the hand-typed letter
+ssh ssh.cbassuarez.com              # The Letter; q leaves
+ssh -T ssh.cbassuarez.com           # the letter as plain text, then close
 ssh portfolio@ssh.cbassuarez.com    # interactive portfolio; q leaves
 ssh -t ssh.cbassuarez.com string    # play String; q leaves
 ssh ssh.cbassuarez.com feed         # what's been happening online today
@@ -17,7 +19,8 @@ ssh ssh.cbassuarez.com contact      # how to reach
 ssh ssh.cbassuarez.com version      # build label
 ssh ssh.cbassuarez.com status       # seb's latest public line
 
-gemini://gemini.cbassuarez.com/     # the letter (with => links)
+gemini://gemini.cbassuarez.com/     # the textual letter (with => links)
+gemini://gemini.cbassuarez.com/constructions # the work, with photo/source links
 ```
 
 ## Owner status line
@@ -101,7 +104,9 @@ caches for 5 min, and falls back to a hard-coded copy if the site is down.
 Keep the standalone `from here:` line: Gemini takes the shared greeting before
 it and supplies native links instead of the SSH command menu. Update
 `FallbackLetter` in `content.go` alongside the canonical file; a test checks
-that they agree.
+that they agree. The Worker's `CLI_LETTER_FALLBACK` must agree too. The shared
+prose is `letterOpening`; `letter_content.go` holds the documentary plate URL
+and the CONSTRUCTIONS reading with an exact excerpt from the source paper.
 Gemini also adapts the portfolio's TUI-internal SSH action links into web
 connection instructions; the shared Gemtext and SSH tools remain unchanged.
 
@@ -114,6 +119,35 @@ the deletion page asks for explicit confirmation before it acts.
 The TUI keeps writing results in a scrollable document, including reply and
 retry instructions. Escape returns to the visit; q leaves. A cancelled or
 empty direct SSH message is not submitted.
+
+## Receiving and responding
+
+The private-message route reaches the existing signed Worker relay. Reading
+the public Letter requires no key. A visitor who wants a reply here must write
+with an SSH public key or Gemini client certificate and return with the same
+credential; those two protocols have separate return identities. Keyless
+visitors can include an email address. The system does not promise a reply.
+
+Seb reads the inbox with an SSH key allowlisted in
+`MESSAGES_ADMIN_CREDENTIALS`:
+
+```sh
+ssh -i /path/to/owner-key -o IdentitiesOnly=yes ssh.cbassuarez.com inbox
+ssh -i /path/to/owner-key -o IdentitiesOnly=yes ssh.cbassuarez.com inbox reply MESSAGE_ID < reply.txt
+```
+
+The first command opens the displayed messages and starts their ten-day fade;
+the inbox shows whether a sender can receive a reply and whether an existing
+reply has been seen. The visitor reads an SSH reply with `ssh
+ssh.cbassuarez.com mail`, using the original key, or opens `/mail` in Gemini
+with the original certificate. Replies begin their own ten-day fade when the
+visitor first sees them. Board approval/rejection remains separate.
+
+The Worker has an inbox-digest delivery path through the configured contact
+form service. Configuration and a local relay test do not prove that Seb
+received a digest, saw a message, or replied. Validate those steps with an
+explicitly labelled test message and Seb's real routine before claiming a
+complete production correspondence loop.
 
 ## Local dev
 

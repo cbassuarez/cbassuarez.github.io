@@ -115,21 +115,31 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		// terminal by default, and the portfolio opens interactive.
 		if strings.EqualFold(s.User(), "portfolio") {
 			if isPty {
-				runPortfolioTUI(s, content, visitor, startKeys(s))
+				runPortfolioTUI(s, content, visitor, startKeys(s, s.Context().Done()))
 				return
 			}
 			fmt.Fprint(out, gemtextToText(content.Portfolio("portfolio")))
+			return
+		}
+		if isPty {
+			runLetterTUI(s, content, visitor, startKeys(s, s.Context().Done()))
 			return
 		}
 		fmt.Fprint(out, content.Letter())
 		return
 	}
 	switch strings.ToLower(args[0]) {
+	case "letter":
+		if isPty {
+			runLetterTUI(s, content, visitor, startKeys(s, s.Context().Done()))
+			return
+		}
+		fmt.Fprint(out, content.Letter())
 	case "repl":
 		handleSSHRepl(s, content, args[1:]) // binary WAV on stdout: never CRLF-translated
 	case "string":
 		if isPty {
-			playString(s, content, visitor, startKeys(s))
+			playString(s, content, visitor, startKeys(s, s.Context().Done()))
 			return
 		}
 		fmt.Fprint(out, content.renderString()+"\nto play it from here:  ssh -t ssh.cbassuarez.com string\n")
@@ -169,7 +179,7 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		fmt.Fprint(out, content.InboxAction(visitor, strings.ToLower(args[1]), id, text))
 	case "portfolio":
 		if isPty && len(args) == 1 {
-			runPortfolioTUI(s, content, visitor, startKeys(s))
+			runPortfolioTUI(s, content, visitor, startKeys(s, s.Context().Done()))
 			return
 		}
 		name := "portfolio"
@@ -205,7 +215,7 @@ func ptyKeys(s ssh.Session, isPty bool) <-chan string {
 	if !isPty {
 		return nil
 	}
-	return startKeys(s)
+	return startKeys(s, s.Context().Done())
 }
 
 // readMessage reads what the visitor writes. Without a terminal (keys == nil,
