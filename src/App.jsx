@@ -3021,8 +3021,6 @@ function ColophonPage() {
 }
 
 function AccessPage() {
-  const rowStyle = { margin: '0.4em 0', display: 'flex', flexWrap: 'wrap', gap: '0.4em 1.2em' };
-  const labelStyle = { minWidth: '20em', fontFamily: MONO_FONT_STACK };
   return (
     <>
       <center>
@@ -3044,34 +3042,34 @@ function AccessPage() {
       </p>
       <p>start with the letter. reading needs no account or key. each command below starts a new visit.</p>
 
-      <div style={{ marginTop: '1em' }}>
-        <p style={rowStyle}>
-          <code style={labelStyle}>ssh ssh.cbassuarez.com</code>
+      <div>
+        <p>
+          <code>ssh ssh.cbassuarez.com</code>{' — '}
           <span>a short letter, then choices for reading, playing or writing. it prints and closes.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}>ssh portfolio@ssh.cbassuarez.com</code>
+        <p>
+          <code>ssh portfolio@ssh.cbassuarez.com</code>{' — '}
           <span>the portfolio, interactive. arrows choose, enter opens, esc goes back, q leaves.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}>ssh -t ssh.cbassuarez.com string</code>
+        <p>
+          <code>ssh -t ssh.cbassuarez.com string</code>{' — '}
           <span>play with people on the site. space plucks, q leaves; sound is in the browser.</span>
         </p>
-        <p id="gemini" style={rowStyle}>
-          <code style={labelStyle}>gemini://gemini.cbassuarez.com/</code>
+        <p id="gemini">
+          <code>gemini://gemini.cbassuarez.com/</code>{' — '}
           <span>the letter, linked reading, the board and messages. open this address in a Gemini client; standard web browsers do not open Gemini addresses.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}>curl https://cbassuarez.com/cli</code>
+        <p>
+          <code>curl https://cbassuarez.com/cli</code>{' — '}
           <span>the hand-typed letter, in plain text.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}>curl https://cbassuarez.com/cli/portfolio</code>
+        <p>
+          <code>curl https://cbassuarez.com/cli/portfolio</code>{' — '}
           <span>the portfolio, in plain text.</span>
         </p>
-        <p style={rowStyle}>
+        <p>
 
-          <code style={labelStyle}><a href="/humans.txt">/humans.txt</a></code>
+          <code><a href="/humans.txt">/humans.txt</a></code>{' — '}
           <span>the operator's signed colophon.</span>
         </p>
       </div>
@@ -3082,49 +3080,80 @@ function AccessPage() {
         leave an address in your message. for the full command list: <code>ssh ssh.cbassuarez.com help</code>.
       </p>
 
-      <p style={{ marginTop: '1.5em' }}>live pieces in the browser:</p>
+      <details id="status">
+        <summary>Update the homepage status (Seb only)</summary>
+        <p>Use Terminal on a computer with the authorized SSH key.</p>
+        <ol>
+          <li>Run <code>ssh -t ssh.cbassuarez.com status set</code>.</li>
+          <li>Type the new message. Press Enter, then Ctrl-D to publish. Ctrl-C cancels; empty input leaves the current message unchanged.</li>
+          <li>The server confirms the saved text. Check it with <code>ssh ssh.cbassuarez.com status</code>, or open the <a href="/">homepage</a>.</li>
+        </ol>
+        <p>
+          For a single command: <code>ssh ssh.cbassuarez.com status set "your message"</code>.
+          Each successful post replaces the previous message. The limit is 500 characters;
+          line breaks become spaces. The message stays until replaced or cleared.
+        </p>
+        <p>
+          Posting publishes directly; no commit, build or deployment is needed. The homepage
+          checks on page load, once a minute while visible, and when you return to the tab.
+          Storage can take about a minute to propagate; an open page may then need its next check.
+          Reload after waiting to check sooner. The Oblique Strategies quotation stays above the rule.
+        </p>
+        <p>
+          To remove the message: <code>ssh ssh.cbassuarez.com status clear</code>.
+          For these instructions in Terminal: <code>ssh ssh.cbassuarez.com status help</code>.
+          Gemini can read the status but cannot change it.
+        </p>
+        <p>
+          If a write is refused, use the authorized key explicitly:
+          {' '}<code>ssh -i /path/to/key -o IdentitiesOnly=yes ssh.cbassuarez.com status set "your message"</code>.
+          {' '}<code>ssh ssh.cbassuarez.com whoami</code> shows which key identity the server received.
+        </p>
+      </details>
+
+      <p>live pieces in the browser:</p>
 
       <div>
-        <p style={rowStyle}>
-          <code style={labelStyle}><a href="/labs/string">/labs/string</a></code>
+        <p>
+          <code><a href="/labs/string">/labs/string</a></code>{' — '}
           <span>shared string instrument, multi-visitor.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}><a href="/labs/repl">/labs/repl</a></code>
+        <p>
+          <code><a href="/labs/repl">/labs/repl</a></code>{' — '}
           <span>live-coding REPL in score-grid notation.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}><a href="/labs/feed">/labs/feed</a></code>
+        <p>
+          <code><a href="/labs/feed">/labs/feed</a></code>{' — '}
           <span>everything I did online today.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}><a href="/labs/guestbook">/labs/guestbook</a></code>
+        <p>
+          <code><a href="/labs/guestbook">/labs/guestbook</a></code>{' — '}
           <span>a place to leave a small mark.</span>
         </p>
       </div>
 
-      <p style={{ marginTop: '1.5em' }}>smaller endpoints for those building things:</p>
+      <p>smaller endpoints for those building things:</p>
 
       <div>
-        <p style={rowStyle}>
-          <code style={labelStyle}><a href="/version.json">/version.json</a></code>
+        <p>
+          <code><a href="/version.json">/version.json</a></code>{' — '}
           <span>the live build manifest.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}><a href="https://seb-feed.cbassuarez.workers.dev/api/feed?limit=20" target="_blank" rel="noreferrer">/api/feed</a></code>
+        <p>
+          <code><a href="https://seb-feed.cbassuarez.workers.dev/api/feed?limit=20" target="_blank" rel="noreferrer">/api/feed</a></code>{' — '}
           <span>the seb feed as JSON.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}><a href="https://seb-feed.cbassuarez.workers.dev/api/coroom/snapshot" target="_blank" rel="noreferrer">/api/coroom/snapshot</a></code>
+        <p>
+          <code><a href="https://seb-feed.cbassuarez.workers.dev/api/coroom/snapshot" target="_blank" rel="noreferrer">/api/coroom/snapshot</a></code>{' — '}
           <span>/404 anteroom state as JSON.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}><a href="/.well-known/cli-letter.txt">/.well-known/cli-letter.txt</a></code>
+        <p>
+          <code><a href="/.well-known/cli-letter.txt">/.well-known/cli-letter.txt</a></code>{' — '}
           <span>canonical text of the curl letter.</span>
         </p>
       </div>
 
-      <p style={{ marginTop: '1.5em' }}>
+      <p>
         — more at <a href="/colophon">/colophon</a>
       </p>
     </>

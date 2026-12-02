@@ -91,6 +91,8 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		switch action {
 		case "":
 			fmt.Fprint(out, content.RenderStatus())
+		case "help", "--help", "-h":
+			io.WriteString(out, statusHelp)
 		case "set":
 			if text == "" {
 				text = readMessage(s, out, ptyKeys(s, isPty), "your public status line (up to 500 characters). this replaces the previous line.")

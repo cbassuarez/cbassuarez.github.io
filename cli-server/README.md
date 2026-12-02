@@ -22,32 +22,67 @@ gemini://gemini.cbassuarez.com/     # the letter (with => links)
 
 ## Owner status line
 
-Only a verified SSH key listed in the Worker's `MESSAGES_ADMIN_CREDENTIALS`
-can replace or remove the status shown above the site's navigation:
+The website reads the latest line directly from the Worker. **Posting a
+message does not require a build, commit, push or deployment.** Each new post
+replaces the previous line below the Oblique Strategies quote on the homepage.
+The SSH/Gemini connection instructions appear beneath it.
+
+Start with the instructions in the SSH service itself:
 
 ```sh
+ssh ssh.cbassuarez.com status help
+```
+
+Read, post or clear the line:
+
+```sh
+ssh ssh.cbassuarez.com status
 ssh ssh.cbassuarez.com status set "working on something new today."
 printf '%s' 'a thought to keep for a while.' | ssh ssh.cbassuarez.com status set
+ssh -t ssh.cbassuarez.com status set
 ssh ssh.cbassuarez.com status clear
 ```
 
-`status set` with no text reads stdin (Ctrl-D to finish); `ssh -t` also supports
-interactive entry. Blank or cancelled input leaves the previous line alone.
-The line can contain up to 500 characters. Newlines and extra whitespace become
-spaces; overlong text is rejected rather than truncated. Each successful post
-overwrites one KV key, with no public history or automatic expiry. KV updates
-can take about a minute to reach every location.
+The interactive command accepts a message, then Ctrl-D publishes it; Ctrl-C
+cancels. Without `-t`, `status set` reads stdin to EOF, so it also accepts a
+piped file. Blank or cancelled input leaves the previous line alone. The
+limit is 500 characters. Newlines and extra whitespace become spaces;
+overlong text is rejected rather than truncated. There is one stored line,
+with no public history or automatic expiry.
 
-This reuses the existing signed relay. Fly's `RELAY_SECRET` must match the
-Worker's `RELAY_SECRET`. The Worker allowlist contains the hash printed by
-`ssh ssh.cbassuarez.com whoami`, using the same key you will post with. Connect
-with `-i /path/to/key -o IdentitiesOnly=yes` if your SSH agent offers a different
-key first. Gemini can read `gemini://gemini.cbassuarez.com/status`; it cannot
-change the status. Do not put private SSH keys or relay secrets in this repo.
+Only a verified SSH key listed in the Worker's `MESSAGES_ADMIN_CREDENTIALS`
+can post or clear the line. Use the same key as the owner inbox. If your SSH
+agent offers another key first, select the intended key explicitly:
 
-Deployment requires both `wrangler deploy --config workers/seb-feed/wrangler.toml`
-from the repository root and `fly deploy` from `cli-server/`. GitHub Pages
-publishes the website separately; it does not deploy these services.
+```sh
+ssh -i /path/to/owner-key -o IdentitiesOnly=yes ssh.cbassuarez.com status set
+```
+
+A successful write prints the saved line, homepage URL, readback command and
+propagation timing. KV updates can take about a minute to reach every
+location. Open website tabs poll once per minute as well; allow for both
+storage propagation and the next poll, or reload the homepage after waiting.
+`ssh ssh.cbassuarez.com status` reads the current stored line. The native web
+guide is at `https://cbassuarez.com/access#status`.
+
+### One-time setup and code releases
+
+The status feature requires the website, Go SSH service and Worker route to
+be deployed once. GitHub Pages publishes the website. Deploy the Worker from
+the repository root with `wrangler deploy --config workers/seb-feed/wrangler.toml`
+and deploy the SSH service with `fly deploy` from `cli-server/`. The Pages
+workflow does not deploy those services. Repeat these deployments only when
+the corresponding code changes, not when posting a new status.
+
+Fly's `RELAY_SECRET` must match the Worker's `RELAY_SECRET`. The Worker
+allowlist contains the hash printed by `ssh ssh.cbassuarez.com whoami`, using
+the same key that will post. Configure these existing settings once; a normal
+post does not change credentials or configuration. Do not put private SSH
+keys or relay secrets in this repository.
+
+Anyone can read the line over SSH or `gemini://gemini.cbassuarez.com/status`.
+Gemini cannot change it. The portfolio TUI is a public visitor interface;
+owner posting uses the explicit `status set` SSH command above.
 
 ## Layout
 

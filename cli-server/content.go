@@ -208,7 +208,7 @@ func (c *Content) renderHelp() string {
 		"  repl <hash> | mpv -    render a /labs/repl patch to audio",
 		"",
 		"whoami      the hash this server knows your key by",
-		"status set <text> / status clear   replace or remove my status (seb's SSH key only)",
+		"status help  how I post or clear the homepage status (owner key; no deploy)",
 		"",
 	}, "\n")
 }
