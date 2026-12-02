@@ -4,7 +4,7 @@ import { fetchTmaydStatus } from './tmayd/tmaydApi';
 import { PortfolioIndexPage, NusCaseStudyPage } from './portfolio/PortfolioPages';
 import BoardPage from './board/BoardPage';
 
-const SITE_DOMAIN = 'cbassuarez.com';
+const SITE_NAME = 'seb suarez';
 const OPERATOR_NAME = 'seb suarez';
 const OPERATOR_IMAGE = '/seb-portrait.jpg';
 const FEED_API_BASE = import.meta.env.VITE_FEED_API_BASE || 'https://seb-feed.cbassuarez.workers.dev';
@@ -67,13 +67,6 @@ const LAB_ENTRIES = [
     description: 'live-coding score-grid REPL'
   },
   {
-    key: 'works-list',
-    label: 'works list',
-    href: '/labs/works-list',
-    still: '/labs/stills/works-list.webp',
-    description: 'curated three-work Praetorius page'
-  },
-  {
     key: 'feed',
     label: 'seb feed',
     href: '/labs/feed',
@@ -86,13 +79,6 @@ const LAB_ENTRIES = [
     href: '/labs/guestbook',
     still: '/labs/stills/guestbook.webp',
     description: 'signed public guestbook stream'
-  },
-  {
-    key: 'chunk-surfer',
-    label: 'chunk surfer',
-    href: '/labs/chunk-surfer',
-    still: '/labs/stills/chunk-surfer.webp',
-    description: '3D psychological horror · public beta'
   },
   {
     key: 'tell-me-about-your-day',
@@ -175,6 +161,7 @@ function highlightFromLinkColor(linkColor) {
   const paper = { r: 255, g: 255, b: 204 };
   return rgbToCss(mixRgb(source, paper, 0.72));
 }
+
 
 const OBLIQUE_STRATEGIES = [
   'Use an old idea.',
@@ -787,7 +774,7 @@ function MarkdownRoutePage({ title, subtitle, sourcePath }) {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>{subtitle}</i>
         </p>
@@ -823,7 +810,7 @@ function RecentWorksPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>recent</i>
         </p>
@@ -855,7 +842,7 @@ function RecentWorksPage() {
             <td>let go / letting go</td>
             <td>Premiered; the performance film is now in the cutting room.</td>
             <td>
-              [ <a href="/labs/works-list">works list</a> ] [ <a href="https://www.youtube.com/watch?v=fV3o2fRln8A" target="_blank" rel="noreferrer">video</a> ]
+              [ <a href="/works">works</a> ] [ <a href="https://www.youtube.com/watch?v=fV3o2fRln8A" target="_blank" rel="noreferrer">video</a> ]
             </td>
           </tr>
           <tr>
@@ -869,7 +856,7 @@ function RecentWorksPage() {
             <td>Praetorius update</td>
             <td>v0.3 next: completed Builder (CLI-in-web), full skin reskin, expanded themes, CDN-centered runtime, YouTube support, and Clean Mode for PDFs.</td>
             <td>
-              [ <a href="/labs/works-list">works list</a> ] [ <a href="https://www.npmjs.com/package/praetorius" target="_blank" rel="noreferrer">npm</a> ] [ <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">github</a> ]
+              [ <a href="/works">works</a> ] [ <a href="https://www.npmjs.com/package/praetorius" target="_blank" rel="noreferrer">npm</a> ] [ <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">github</a> ]
             </td>
           </tr>
           <tr>
@@ -885,7 +872,7 @@ function RecentWorksPage() {
       <h3>Where To Enter First</h3>
       <ul>
         <li>
-          start with [ <a href="/labs/works-list">works list</a> ] for the quickest representative route through listening + score context.
+          start with [ <a href="/works">works</a> ] for the quickest representative route through listening + score context.
         </li>
         <li>
           move to [ <a href="/works">works archive</a> ] for deeper score/media coverage across the full catalog.
@@ -1029,7 +1016,7 @@ function LabsDirectoryPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>labs</i>
         </p>
@@ -1095,7 +1082,7 @@ function AboutPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>about</i>
         </p>
@@ -1170,7 +1157,7 @@ function PressPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>press</i>
         </p>
@@ -1227,7 +1214,7 @@ function PressPage() {
       <h3>Selected Current Projects</h3>
       <ul>
         <li>
-          let go / letting go: premiered; performance film in post-production. [ <a href="/labs/works-list">entry</a> ] [ <a href="https://www.youtube.com/watch?v=fV3o2fRln8A" target="_blank" rel="noreferrer">video</a> ]
+          let go / letting go: premiered; performance film in post-production. [ <a href="/works">entry</a> ] [ <a href="https://www.youtube.com/watch?v=fV3o2fRln8A" target="_blank" rel="noreferrer">video</a> ]
         </li>
         <li>
           THE TUB: premiered; currently being prepared for CalArts Expo. [ <a href="/dma-2026">context</a> ]
@@ -1252,12 +1239,32 @@ function PressPage() {
 }
 
 function WorksPage() {
-  const isMobile = useIsMobile();
+  const worksFrame = useRef(null);
+  const initialWorksSrc = useRef(`/works-console/index.html?nostyle=1&headless=1&embedded=1${window.location.hash}`);
+  const [frameHeight, setFrameHeight] = useState('72vh');
+  useEffect(() => {
+    const syncHash = () => {
+      const child = worksFrame.current?.contentWindow;
+      if (child && child.location.hash !== window.location.hash) child.location.hash = window.location.hash;
+    };
+    const resize = (event) => {
+      if (event.origin !== window.location.origin || event.source !== worksFrame.current?.contentWindow) return;
+      if (event.data?.type !== 'works:resize') return;
+      const height = Number(event.data.height);
+      if (Number.isFinite(height) && height >= 160 && height < 100000) setFrameHeight(`${Math.ceil(height) + 16}px`);
+    };
+    window.addEventListener('hashchange', syncHash);
+    window.addEventListener('message', resize);
+    return () => {
+      window.removeEventListener('hashchange', syncHash);
+      window.removeEventListener('message', resize);
+    };
+  }, []);
 
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>works</i>
         </p>
@@ -1269,30 +1276,37 @@ function WorksPage() {
       <hr />
 
       <iframe
-        title="Praetorius Works"
-        src="/works-console/index.html?nostyle=1&headless=1"
-        style={{ width: '100%', height: isMobile ? '64vh' : '78vh', border: 0, display: 'block' }}
+        ref={worksFrame}
+        title="Works"
+        src={initialWorksSrc.current}
+        onLoad={(event) => {
+          const child = event.currentTarget.contentWindow;
+          // Keep console navigation and Copy URL on the single public route.
+          child.addEventListener('hashchange', () => {
+            if (window.location.hash !== child.location.hash) {
+              window.history.replaceState(null, '', `/works${window.location.search}${child.location.hash}`);
+            }
+          });
+        }}
+        style={{ width: '100%', height: frameHeight, border: 0, display: 'block' }}
       />
-      {isMobile ? (
-        <p>
-          <small>
-            mobile fallback: [ <a href="/works-console/index.html?nostyle=1&headless=1">open works console directly</a> ]
-          </small>
-        </p>
-      ) : null}
+
     </>
   );
 }
 
-function LabsWorksListPage() {
-  return (
-    <iframe
-      title="Praetorius Labs Works List"
-      src="/labs/works-list/index.html"
-      onLoad={(event) => wireIframeTopNavigation(event.currentTarget)}
-      style={{ width: '100%', height: '100vh', border: 0, display: 'block' }}
-    />
-  );
+function CanonicalRedirect({ to, legacyWorks = false }) {
+  let suffix = currentSearchAndHash();
+  if (legacyWorks) {
+    const previous = new URLSearchParams(window.location.hash.slice(1)).get('work');
+    const canonical = { '1': 29, '2': 48, '3': 9 }[previous];
+    if (canonical) suffix = `${window.location.search}#work-${canonical}`;
+  }
+  const destination = `${to}${suffix}`;
+  useEffect(() => {
+    window.location.replace(destination);
+  }, [destination]);
+  return <p>opening <a href={destination}>{to}</a>…</p>;
 }
 
 function currentSearchAndHash() {
@@ -1351,37 +1365,7 @@ function StringLabPage() {
 }
 
 function ReplLabPage() {
-  const isMobile = useIsMobile();
-
-  return (
-    <>
-      <center>
-        <h1>{SITE_DOMAIN}</h1>
-        <p>
-          <i>repl</i>
-        </p>
-        <p>
-          [ <a href="/">home</a> ] [ <a href="/works">works</a> ] [ <a href="/labs">labs</a> ] [ <a href="/labs/string">string</a> ] [ <a href="/labs/chunk-surfer">chunk surfer</a> ] [ <a href="/about">about</a> ] [ <a href="/contact">contact</a> ]
-        </p>
-      </center>
-
-      <hr />
-
-      <iframe
-        title="cbassuarez REPL"
-        src="/labs/repl/index.html?v=20260503r5"
-        onLoad={(event) => wireIframeTopNavigation(event.currentTarget)}
-        style={{ width: '100%', height: isMobile ? '72vh' : '82vh', border: 0, display: 'block' }}
-      />
-      {isMobile ? (
-        <p>
-          <small>
-            mobile fallback: [ <a href="/labs/repl/index.html?v=20260503r5">open repl directly</a> ]
-          </small>
-        </p>
-      ) : null}
-    </>
-  );
+  return <CanonicalRedirect to="/labs/repl/index.html" />;
 }
 
 // Hidden "Concerning Human Understanding" (TDR short edit) PDF, hosted on
@@ -1466,33 +1450,70 @@ function SiteLeftPane() {
   );
 }
 
-function SplitPaneLayout({ children, naturalHeight = false }) {
-  const obliqueLine = useMemo(() => {
+function ObliqueQuote() {
+  const line = useMemo(() => {
     const index = Math.floor(Math.random() * OBLIQUE_STRATEGIES.length);
     return OBLIQUE_STRATEGIES[index] || 'Use an old idea.';
   }, []);
+  return (
+    <p><small><q>{line}</q><br /><i>{OBLIQUE_ATTRIBUTION}</i></small></p>
+  );
+}
+
+// One owner-written line, shared across the web and SSH. The worker keeps
+// only the latest message; React renders it as text, never as HTML.
+function SiteStatus() {
+  const [status, setStatus] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const refresh = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch(`${FEED_API_BASE}/api/status`, {
+          cache: 'no-store', signal: controller.signal
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setStatus(typeof data?.status?.text === 'string' ? data.status.text : null);
+        }
+      } catch (_) { /* Preserve the last successful read during a network gap. */ }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+  return (
+    <div>
+      <p aria-live="polite" aria-atomic="true">{status}</p>
+      <TerminalAccessLinks />
+    </div>
+  );
+}
+
+function SplitPaneLayout({ children, naturalHeight = false }) {
   const paneHeight = '72vh';
 
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>cybernetic artist homepage</i>
         </p>
-        <p>
-          <small>
-            <q>{obliqueLine}</q>
-            <br />
-            <i>{OBLIQUE_ATTRIBUTION}</i>
-          </small>
-        </p>
+        <ObliqueQuote />
         <p>
           [ <a href="/">home</a> ] [ <a href="/portfolio">portfolio</a> ] [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/contact">contact</a> ]
         </p>
       </center>
 
       <hr />
+      <SiteStatus />
 
       <table border="1" cellPadding="8" width="100%" style={{ tableLayout: 'fixed' }}>
         <tbody>
@@ -1571,7 +1592,7 @@ function TerminalAccessLinks() {
     <p>
       <code>ssh ssh.cbassuarez.com</code>{' '}[ <a href="/access">access</a> ]
       <br />
-      <a href="gemini://gemini.cbassuarez.com/"><code>gemini://gemini.cbassuarez.com/</code></a>
+      <code>gemini://gemini.cbassuarez.com/</code>
     </p>
   );
 }
@@ -1579,13 +1600,9 @@ function TerminalAccessLinks() {
 function HomePage({ shellMode = false }) {
   const isMobile = useIsMobile();
   const hits = useTruthfulHitCounter();
-  const { feedItems, feedMeta, feedSources, isBooting, currentActivity } = useSebFeed();
+  const { feedItems, feedMeta, feedSources, isBooting } = useSebFeed();
   const [tmaydActive, setTmaydActive] = useState(false);
   const [bootDotCount, setBootDotCount] = useState(1);
-  const obliqueLine = useMemo(() => {
-    const index = Math.floor(Math.random() * OBLIQUE_STRATEGIES.length);
-    return OBLIQUE_STRATEGIES[index] || 'Use an old idea.';
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1614,32 +1631,6 @@ function HomePage({ shellMode = false }) {
   }, [isBooting]);
 
   const bootDots = '.'.repeat(bootDotCount);
-  const [marqueeStableText, setMarqueeStableText] = useState('waiting for seb feed...');
-  const [marqueeStableKey, setMarqueeStableKey] = useState('');
-  const mobileStatusText = isBooting ? `syncing feed${bootDots}` : marqueeStableText;
-
-  const marqueeText = useMemo(() => {
-    if (isBooting) {
-      return `boot: syncing seb feed${bootDots} /// boot: fetching sources${bootDots} /// boot: compiling timeline${bootDots}`;
-    }
-    return marqueeStableText;
-  }, [isBooting, bootDots, marqueeStableText]);
-
-  useEffect(() => {
-    if (isBooting) return;
-
-    const fallbackActivity = selectCurrentActivityClient(feedItems, Date.now());
-    const activity = currentActivity || fallbackActivity;
-    const activityKey = activity
-      ? `${activity.source || 'feed'}|${activity.text || ''}|${activity.at || ''}`
-      : 'none';
-
-    if (activityKey !== marqueeStableKey) {
-      setMarqueeStableKey(activityKey);
-      setMarqueeStableText(composeCurrentActivityLine(activity));
-    }
-  }, [isBooting, currentActivity, feedItems, marqueeStableKey]);
-
   const spotifyNow = useMemo(
     () => feedItems.find((item) => String(item.source || '').toLowerCase() === 'spotify') || null,
     [feedItems]
@@ -1703,9 +1694,6 @@ function HomePage({ shellMode = false }) {
   if (shellMode) {
     return (
       <>
-        <marquee behavior="scroll" direction="left" scrollAmount="2" scrollDelay="30" style={{ fontFamily: MONO_FONT_STACK }}>
-          {marqueeText}
-        </marquee>
 
         <a id="about" />
         <h2>about</h2>
@@ -1725,7 +1713,6 @@ function HomePage({ shellMode = false }) {
 
         <p>
         visit <a href="/works">works</a> to explore pieces; the <a href="/portfolio">portfolio</a> for design and engineering work; <a href="/contact">contact</a> for commissions, performances, and collaborations; </p>
-        <TerminalAccessLinks />
         
         <p>
                 or let the site choose a random{' '}
@@ -1799,30 +1786,15 @@ function HomePage({ shellMode = false }) {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>cybernetic artist homepage</i>
         </p>
-        <p>
-          <small>
-            <q>{obliqueLine}</q>
-            <br />
-            <i>{OBLIQUE_ATTRIBUTION}</i>
-          </small>
-        </p>
+        <ObliqueQuote />
       </center>
 
       <hr />
-
-      {isMobile ? (
-        <p>
-          <small style={{ fontFamily: MONO_FONT_STACK }}>{mobileStatusText}</small>
-        </p>
-      ) : (
-        <marquee behavior="scroll" direction="left" scrollAmount="2" scrollDelay="30" style={{ fontFamily: MONO_FONT_STACK }}>
-          {marqueeText}
-        </marquee>
-      )}
+      <SiteStatus />
 
       {isMobile ? (
         <>
@@ -1849,8 +1821,7 @@ function HomePage({ shellMode = false }) {
           <p>
             currently building live cybernetic works. visit <a href="/works">works</a> to explore pieces, the <a href="/portfolio">portfolio</a> for design and engineering work, or <a href="/contact">contact</a> for commissions, performances, and collaborations.
           </p>
-          <TerminalAccessLinks />
-          <p>
+            <p>
             I also create tools: <a href="/portfolio/nus">nus</a>, <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://github.com/stagedevices/Tenney" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://github.com/cbassuarez/SyncTimer" target="_blank" rel="noreferrer">SyncTimer</a>.
           </p>
 
@@ -1956,8 +1927,7 @@ function HomePage({ shellMode = false }) {
                 <p>
                   currently building live cybernetic works. visit <a href="/works">works</a> to explore pieces, the <a href="/portfolio">portfolio</a> for design and engineering work, or <a href="/contact">contact</a> for commissions, performances, and collaborations.
                 </p>
-                <TerminalAccessLinks />
-                <p>
+                        <p>
                   press page: [ <a href="/press">open</a> ] | cv: [ <a href="/press/suarez-solis_sebastian_cv_may2026.pdf" target="_blank" rel="noreferrer" download>download PDF</a> ]
                 </p>
                 <p>
@@ -2059,7 +2029,7 @@ function FeedPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>what is seb doing // live feed</i>
         </p>
@@ -2176,7 +2146,7 @@ function GuestbookPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>guestbook.exe [NEW] // full history</i>
         </p>
@@ -2546,7 +2516,7 @@ function ContactPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>contact seb</i>
         </p>
@@ -2730,7 +2700,7 @@ function TalkRecapPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>dma — april 2026</i>
         </p>
@@ -3012,7 +2982,7 @@ function ColophonPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>colophon</i>
         </p>
@@ -3056,7 +3026,7 @@ function AccessPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>access</i>
         </p>
@@ -3087,9 +3057,9 @@ function AccessPage() {
           <code style={labelStyle}>ssh -t ssh.cbassuarez.com string</code>
           <span>play with people on the site. space plucks, q leaves; sound is in the browser.</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}><a href="gemini://gemini.cbassuarez.com/">gemini://gemini.cbassuarez.com/</a></code>
-          <span>the letter, linked reading, the board and messages. open in a Gemini browser.</span>
+        <p id="gemini" style={rowStyle}>
+          <code style={labelStyle}>gemini://gemini.cbassuarez.com/</code>
+          <span>the letter, linked reading, the board and messages. open this address in a Gemini client; standard web browsers do not open Gemini addresses.</span>
         </p>
         <p style={rowStyle}>
           <code style={labelStyle}>curl https://cbassuarez.com/cli</code>
@@ -3100,6 +3070,7 @@ function AccessPage() {
           <span>the portfolio, in plain text.</span>
         </p>
         <p style={rowStyle}>
+
           <code style={labelStyle}><a href="/humans.txt">/humans.txt</a></code>
           <span>the operator's signed colophon.</span>
         </p>
@@ -3244,7 +3215,7 @@ function NotFoundPlain({ isRoomPage = false }) {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>404 // not found</i>
         </p>
@@ -3323,7 +3294,7 @@ const sectionTitleStyle = { fontStyle: 'italic', margin: '1.2em 0 0.4em', textAl
   return (
     <>
       <center>
-        <h1 style={{ marginBottom: 0 }}>{SITE_DOMAIN}</h1>
+        <h1 style={{ marginBottom: 0 }}>{SITE_NAME}</h1>
         <p style={{ margin: '0.2em 0' }}>
           <small>
             <i>404 // not found</i> · <i>occupied</i>
@@ -3663,7 +3634,7 @@ export default function App() {
   const isAccessPage = /^\/access\/?$/i.test(pathname);
   const isTalkRecapPage = /^\/dma-2026\/?$/i.test(pathname);
   const isRecentPage = /^\/(?:recent|events)\/?$/i.test(pathname);
-  const isLabsWorksListPage = /^\/labs\/works?-list\/?$/i.test(pathname);
+  const isLabsWorksListPage = /^\/(?:labs\/works?-list|works-console)(?:\/index\.html)?\/?$/i.test(pathname);
   const isLabsDirectoryPage = /^\/labs\/?$/i.test(pathname);
   const isLabsChildRoute = /^\/labs\/.+/i.test(pathname);
   const isCorpusLabPage = /^\/labs\/corpus\/?$/i.test(pathname);
@@ -3707,7 +3678,7 @@ const isNotFoundRoute = !isKnownRoute;
 
   let page = isHomePage ? <HomePage shellMode={useSplitPaneShell} /> : <NotFoundPage />;
   if (isLabsWorksListPage) {
-    page = <LabsWorksListPage />;
+    page = <CanonicalRedirect to="/works" legacyWorks />;
   } else if (isCorpusLabPage) {
     page = <CorpusLabPage />;
   } else if (isMortsLabPage) {

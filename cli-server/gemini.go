@@ -209,6 +209,8 @@ func classifyGeminiPath(path string) string {
 		return "letter"
 	case "/feed", "/feed.gmi":
 		return "feed"
+	case "/status", "/status.gmi":
+		return "status"
 	case "/string", "/string.gmi":
 		return "string"
 	case "/room", "/room.gmi", "/anteroom":

@@ -4,7 +4,7 @@
 // while allowing figures and entries to reflow on mobile.
 // Every claim links to the file, release or commit that shows it.
 
-const SITE_DOMAIN = 'cbassuarez.com';
+const SITE_NAME = 'seb suarez';
 const NUS_SHA = '3566ee53c6ea4059da47ebfa05848db785a90bbe';
 const nusFile = (path) =>
   `https://github.com/cbassuarez/nus/blob/${NUS_SHA}/${path}`;
@@ -121,7 +121,7 @@ function Header({ subtitle }) {
       <style>{PORTFOLIO_LAYOUT}</style>
 
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
 
         <p>
           <i>{subtitle}</i>

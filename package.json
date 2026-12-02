@@ -24,7 +24,10 @@
     "dry-run:tmayd-api": "WRANGLER_LOG_PATH=.wrangler/logs npm --prefix workers/tmayd-api run deploy -- --dry-run",
     "test:workers": "npm run test:seb-feed && npm run test:tmayd-api && npm run typecheck:tmayd-api",
     "dry-run:workers": "npm run dry-run:seb-feed && npm run dry-run:tmayd-api",
-    "ci:all": "npm run build && npm run test:chunk-surfer && npm run test:this-person && npm run test:workers && npm run dry-run:workers"
+    "ci:all": "npm run build && npm run test:chunk-surfer && npm run test:this-person && npm run test:workers && npm run dry-run:workers",
+    "prebuild": "node scripts/build-works-catalog.mjs",
+    "test:works": "node --test scripts/test-works-catalog.mjs",
+    "test:repl-samples": "node --test scripts/test-repl-samples.mjs"
   },
   "dependencies": {
     "@chenglou/pretext": "^0.0.7",

@@ -1,4 +1,5 @@
 import { normalizeWork } from './lib/work-normalize.js';
+import { embeddedMedia, hasPlayableMedia } from './lib/work-media.js';
 
 const PRAE_VIEW_MODE = (() => {
   try {
@@ -91,9 +92,19 @@ const themeBtn  = document.getElementById('wc-theme-toggle');
   let stylelessCommandModeActive = false;
   let stylelessNoteEl = null;
   let stylelessTopPane = null;
-  const STYLELESS_CMD_PANE_HEIGHT = '14rem';
+  const stylelessNarrow = window.matchMedia('(max-width: 700px)');
+  let reportedContentHeight = 0;
+  let heightReportFrame = 0;
 
   applyRenderMode();
+  if (isStylelessMode) {
+    applyStylelessLayout();
+    stylelessNarrow.addEventListener('change', applyStylelessLayout);
+    window.addEventListener('load', reportContentHeight, { once: true });
+    const observer = new ResizeObserver(reportContentHeight);
+    observer.observe(document.body);
+    if (themeRoot) observer.observe(themeRoot);
+  }
 
   function applyRenderMode(){
     if (!(PRAE_VIEW_MODE.styleless || PRAE_VIEW_MODE.headless)) return;
@@ -133,8 +144,8 @@ const themeBtn  = document.getElementById('wc-theme-toggle');
       table.setAttribute('cellspacing', '0');
       table.setAttribute('width', '100%');
       table.style.tableLayout = 'fixed';
-      table.style.height = '76vh';
-      table.style.minHeight = '76vh';
+      table.style.height = '44rem';
+      table.style.minHeight = '0';
 
       const tbody = document.createElement('tbody');
       const tr = document.createElement('tr');
@@ -144,8 +155,8 @@ const themeBtn  = document.getElementById('wc-theme-toggle');
       right.setAttribute('width', '38%');
       left.setAttribute('valign', 'top');
       right.setAttribute('valign', 'top');
-      left.style.height = '76vh';
-      right.style.height = '76vh';
+      left.style.height = '44rem';
+      right.style.height = '44rem';
       left.style.overflow = 'hidden';
       right.style.overflow = 'hidden';
 
@@ -184,9 +195,9 @@ const themeBtn  = document.getElementById('wc-theme-toggle');
         stylelessCmdWrap.style.marginTop = '0';
         stylelessCmdWrap.style.paddingTop = '0.5rem';
         stylelessCmdWrap.style.borderTop = '1px solid';
-        stylelessCmdWrap.style.flex = `0 0 ${STYLELESS_CMD_PANE_HEIGHT}`;
-        stylelessCmdWrap.style.height = STYLELESS_CMD_PANE_HEIGHT;
-        stylelessCmdWrap.style.display = 'flex';
+        stylelessCmdWrap.style.flex = '0 0 auto';
+        stylelessCmdWrap.style.height = 'auto';
+        stylelessCmdWrap.style.display = 'none';
         stylelessCmdWrap.style.flexDirection = 'column';
         stylelessCmdWrap.style.minHeight = '0';
         stylelessCmdWrap.style.overflow = 'hidden';
@@ -211,6 +222,10 @@ const themeBtn  = document.getElementById('wc-theme-toggle');
         stylelessCmdWrap.appendChild(heading);
         stylelessCmdWrap.appendChild(stylelessCmdOut);
         rightPane.appendChild(stylelessCmdWrap);
+        new MutationObserver(() => {
+          refreshStylelessRightPaneLayout();
+          reportContentHeight();
+        }).observe(stylelessCmdOut, { childList: true });
       }
     }
 
@@ -229,8 +244,8 @@ const themeBtn  = document.getElementById('wc-theme-toggle');
     if (frame) {
       frame.style.display = 'flex';
       frame.style.flexDirection = 'column';
-      frame.style.height = '76vh';
-      frame.style.minHeight = '76vh';
+      frame.style.height = '44rem';
+      frame.style.minHeight = '0';
       frame.style.overflow = 'hidden';
       frame.style.boxSizing = 'border-box';
     }
@@ -241,8 +256,8 @@ const themeBtn  = document.getElementById('wc-theme-toggle');
     if (pane) {
       pane.style.display = 'flex';
       pane.style.flexDirection = 'column';
-      pane.style.height = '76vh';
-      pane.style.minHeight = '76vh';
+      pane.style.height = '44rem';
+      pane.style.minHeight = '0';
       pane.style.overflow = 'hidden';
       pane.style.boxSizing = 'border-box';
       if (stylelessTopPane && stylelessTopPane.parentElement !== pane) {
@@ -284,6 +299,70 @@ const themeBtn  = document.getElementById('wc-theme-toggle');
       closeBtn.replaceWith(closeLink);
     }
     refreshStylelessRightPaneLayout();
+  }
+
+  function applyStylelessLayout() {
+    if (!isStylelessMode) return;
+    const narrow = stylelessNarrow.matches;
+    const table = consoleRoot.querySelector('[data-plain-split]');
+    const frame = consoleRoot.querySelector('.wc-frame');
+    const pane = consoleRoot.querySelector('.wc-pdfpane');
+    // Content height must not depend on the containing iframe's viewport.
+    document.documentElement.style.height = 'auto';
+    document.documentElement.style.minHeight = '0';
+    document.body.style.height = 'auto';
+    document.body.style.minHeight = '0';
+    if (themeRoot) themeRoot.style.height = 'auto';
+    if (table) {
+      table.style.height = narrow ? 'auto' : '44rem';
+      table.style.minHeight = '0';
+      for (const node of [table, ...table.querySelectorAll('tbody, tr, td')]) {
+        node.style.display = narrow ? 'block' : '';
+        if (node.tagName === 'TD') {
+          node.style.width = narrow ? '100%' : node.getAttribute('width');
+          node.style.height = narrow ? 'auto' : '44rem';
+          node.style.overflow = narrow ? 'visible' : 'hidden';
+          node.style.boxSizing = 'border-box';
+        }
+      }
+    }
+    if (frame) {
+      frame.style.height = narrow ? 'auto' : '44rem';
+      frame.style.minHeight = '0';
+      frame.style.overflow = narrow ? 'visible' : 'hidden';
+    }
+    if (out) {
+      out.style.flex = narrow ? '0 1 auto' : '1 1 auto';
+      out.style.maxHeight = narrow ? '20rem' : 'none';
+    }
+    if (pane) {
+      pane.style.height = narrow ? 'auto' : '44rem';
+      pane.style.minHeight = '0';
+      pane.style.overflow = narrow ? 'visible' : 'hidden';
+      pane.style.display = pane.hidden ? 'none' : 'flex';
+    }
+    if (stylelessTopPane) {
+      stylelessTopPane.style.flex = narrow ? '0 0 auto' : '1 1 auto';
+      stylelessTopPane.style.overflow = narrow ? 'visible' : 'hidden';
+    }
+    if (stylelessNoteEl) {
+      stylelessNoteEl.style.flex = narrow ? '0 0 auto' : '1 1 auto';
+      stylelessNoteEl.style.overflowY = narrow ? 'visible' : 'auto';
+    }
+    refreshStylelessRightPaneLayout();
+    reportContentHeight();
+  }
+
+  function reportContentHeight() {
+    if (!isStylelessMode || window.parent === window) return;
+    cancelAnimationFrame(heightReportFrame);
+    heightReportFrame = requestAnimationFrame(() => {
+      const root = themeRoot || consoleRoot;
+      const height = Math.ceil(root.getBoundingClientRect().bottom + window.scrollY + 8);
+      if (height === reportedContentHeight) return;
+      reportedContentHeight = height;
+      window.parent.postMessage({ type: 'works:resize', height }, location.origin);
+    });
   }
 
 
@@ -514,14 +593,14 @@ function attachPageFollow(slug, audio){
     section('Commands');
     smoothLines([
       'help                   Show this help',
-      'list                   List the three works with actions',
+      'list                   List all works with actions',
       'open <n>               Print program note for work n',
       'play <n> [mm:ss|s]     Play work n at time (defaults to first cue)',
       'pause <n>              Pause work n',
       'stop <n>               Stop work n',
       'copy <n> [time]        Copy deep link (supports ?t=)',
       'goto <n> [time]        Jump to #work-n (supports ?t=)',
-      'pdf <n>                Open PDF for work n (1 & 3 only)',
+      'pdf <n>                Open the available score or paper',
       'vol <0–100>            Set volume percent',
       'speed <0.5–2>          Set playback rate',
       'resume [n]             Resume last (or specific) work',
@@ -623,6 +702,14 @@ function attachPageFollow(slug, audio){
     const n = parseInt(args[0],10);
     const w = works[n];
     if(!w){ return appendLine(`error: unknown work ${args[0]||''}`,'err',true); }
+    if (!w.audio && !w.audioUrl) {
+      if (embeddedMedia(w)) {
+        stopAllAudio();
+        showInspectorForWork(w, { preferPdf: false });
+        return appendLine('Use the recording player to start playback.', 'muted', true);
+      }
+      return appendLine('No recording is available for this work.', 'muted', true);
+    }
     const t = args[1] ? time(args[1]) : (w.cues[0]?.t ?? 0);
     if(t<0){ return appendLine(`error: invalid time "${args[1]||''}" (use mm:ss or seconds)`,'err',true); }
 
@@ -717,11 +804,13 @@ detachPageFollow();
 
 function pdfCmd(nRaw){
   const n = parseInt(nRaw,10);
-  if(!nRaw){ return appendLine('error: pdf requires a work number (1 or 3)','err',true); }
+  if(!nRaw){ return appendLine('error: pdf requires a work number','err',true); }
   const w = works[n];
   if(!w){ return appendLine(`error: unknown work ${nRaw}`,'err',true); }
   if(!w.pdf){ return appendLine(`error: no PDF available for work ${n}`,'err',true); }
-  showInspectorForWork(w, { preferPdf: true });
+  // Explicit PDF commands must open the score even when the work has audio.
+  showPdfPane(w.pdf, w.title);
+  renderInspectorText(w);
 // If audio was already playing:
   //  • same work → do not restart
   //  • different work → switch to this work’s audio
@@ -755,8 +844,13 @@ if (!inspectorText && inspectorMount) {
 if (inspectorText && inspectorMount && inspectorText.parentElement !== inspectorMount) {
   inspectorMount.appendChild(inspectorText);
 }
+if (isStylelessMode) {
+  stylelessNoteEl = inspectorText;
+  applyStylelessLayout();
+}
 if (isStylelessMode && pdfPane) {
   pdfPane.hidden = true;
+  pdfPane.style.display = 'none';
 }
 // === PageFollow → PDF viewer wiring (split-pane iframe) ===
 let pendingPdfGoto = null;
@@ -845,6 +939,7 @@ worksConsole.classList.add('has-pdf');
 pdfPane.removeAttribute('inert');                 // a11y: allow focus
 pdfPane.setAttribute('aria-hidden', 'false');
 pdfPane.hidden = false;
+if (isStylelessMode) pdfPane.style.display = 'flex';
 pdfPane.classList.add('is-open');
 if (pdfFrame) pdfFrame.style.display = '';
 
@@ -869,6 +964,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{
 
 function renderInspectorText(work){
   if (!inspectorText || !work) return;
+  inspectorText.querySelectorAll('audio').forEach((audio) => audio.pause());
   inspectorText.textContent = '';
   inspectorText.scrollTop = 0;
 
@@ -877,6 +973,102 @@ function renderInspectorText(work){
   tStrong.textContent = work.title || `Work ${work.id || ''}`;
   title.appendChild(tStrong);
   inspectorText.appendChild(title);
+
+  const metadata = [work.year, work.type].filter(Boolean);
+  if (metadata.length) {
+    const p = document.createElement('p');
+    p.textContent = metadata.join(' · ');
+    inspectorText.appendChild(p);
+  }
+
+  const embed = embeddedMedia(work);
+  if (work.audio || work.audioUrl) {
+    const label = document.createElement('p');
+    label.textContent = work.audioLabel || 'Recording';
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'none';
+    audio.src = normalizeSrc(work.audioUrl || work.audio);
+    audio.style.width = '100%';
+    audio.addEventListener('play', () => stopAllAudio(audio));
+    inspectorText.append(label, audio);
+  }
+  if (embed && !work.audio && !work.audioUrl) {
+    const frame = document.createElement('iframe');
+    frame.src = embed.embedUrl;
+    frame.title = `${work.title} — recording`;
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.loading = 'lazy';
+    frame.style.width = '100%';
+    frame.style.height = embed.kind === 'bandcamp' ? '400px' : embed.kind === 'soundcloud' ? '180px' : '260px';
+    frame.style.border = '0';
+    inspectorText.appendChild(frame);
+  }
+  if (work.mediaNote) {
+    const p = document.createElement('p');
+    p.textContent = work.mediaNote;
+    inspectorText.appendChild(p);
+  }
+
+  const links = Array.isArray(work.links) ? [...work.links] : [];
+  if (work.pdf) links.push({ label: work.documentLabel || (work.type === 'paper' ? 'Read paper' : 'Open score'), href: work.pdf });
+  if (work.audio) links.push({ label: work.audioLabel || 'Open audio', href: work.audio });
+  if (links.length) {
+    const p = document.createElement('p');
+    const seen = new Set();
+    for (const link of links) {
+      if (!link?.href || seen.has(link.href)) continue;
+      let url;
+      try { url = new URL(link.href, location.origin); } catch { continue; }
+      if (!['http:', 'https:'].includes(url.protocol)) continue;
+      if (seen.size) p.appendChild(document.createTextNode(' · '));
+      seen.add(link.href);
+      const a = document.createElement('a');
+      a.href = url.href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = link.label || 'Open';
+      p.appendChild(a);
+    }
+    inspectorText.appendChild(p);
+  }
+
+  if (work.cover) {
+    const image = document.createElement('img');
+    image.src = work.cover;
+    image.alt = `${work.title} — artwork`;
+    image.loading = 'lazy';
+    image.style.maxWidth = '100%';
+    image.style.maxHeight = '260px';
+    image.style.objectFit = 'contain';
+    image.addEventListener('error', () => image.remove(), { once: true });
+    inspectorText.appendChild(image);
+  }
+  if (Array.isArray(work.images) && work.images.length) {
+    const gallery = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = `Photographs (${work.images.length})`;
+    gallery.appendChild(summary);
+    work.images.forEach((image, index) => {
+      const p = document.createElement('p');
+      const a = document.createElement('a');
+      a.href = image.src;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const img = document.createElement('img');
+      img.src = image.src;
+      img.alt = image.alt || `${work.title} — documentation ${index + 1}`;
+      img.loading = 'lazy';
+      img.style.maxWidth = '100%';
+      img.style.height = 'auto';
+      a.appendChild(img);
+      p.appendChild(a);
+      gallery.appendChild(p);
+    });
+    inspectorText.appendChild(gallery);
+  }
 
   const oneliner = String(work.onelinerEffective ?? '').trim();
   if (oneliner) {
@@ -895,24 +1087,29 @@ function renderInspectorText(work){
     .map(part => part.trim())
     .filter(Boolean);
 
-  if (!descParagraphs.length) {
-    const empty = document.createElement('p');
-    empty.textContent = 'No description available.';
-    inspectorText.appendChild(empty);
-    return;
-  }
-
   descParagraphs.forEach((text) => {
     const p = document.createElement('p');
     p.textContent = text;
     inspectorText.appendChild(p);
   });
+  const credits = Array.isArray(work.credits) ? work.credits : [];
+  if (credits.length) {
+    const heading = document.createElement('h3');
+    heading.textContent = 'Credits';
+    inspectorText.appendChild(heading);
+    for (const credit of credits) {
+      const p = document.createElement('p');
+      p.textContent = typeof credit === 'string' ? credit : [credit.role, credit.name].filter(Boolean).join(': ');
+      inspectorText.appendChild(p);
+    }
+  }
 }
 
 function showInspectorForWork(work, options = {}){
   const w = work || null;
   if (!w || !pdfPane) return;
-  const preferPdf = options.preferPdf !== false;
+  // Opening a work starts with its recording and notes. PDF is an explicit action.
+  const preferPdf = options.preferPdf === true && !hasPlayableMedia(w);
 
   if (preferPdf && w.pdf) {
     showPdfPane(w.pdf, w.title || `Work ${w.id || ''}`);
@@ -921,6 +1118,7 @@ function showInspectorForWork(work, options = {}){
     pdfPane.removeAttribute('inert');
     pdfPane.setAttribute('aria-hidden', 'false');
     pdfPane.hidden = false;
+    if (isStylelessMode) pdfPane.style.display = 'flex';
     pdfPane.classList.add('is-open');
     if (pdfTitle) pdfTitle.textContent = String(w.title || `Work ${w.id || ''}`);
     if (pdfFrame) {
@@ -943,6 +1141,7 @@ delete worksConsole.dataset.pdfSlug;
 
 if (isStylelessMode) {
   pdfPane.hidden = true;
+  pdfPane.style.display = 'none';
   pdfFrame.src = 'about:blank';
   if (pdfFrame) pdfFrame.style.display = '';
   if (inspectorText) inspectorText.textContent = '';
@@ -1070,11 +1269,11 @@ new MutationObserver(()=> kickAlign(4))
 
 /* Reuse your previous helpers (keep or paste if you removed them) */
 function choosePdfViewer(url){
+  const resolved = new URL(url, location.origin);
+  if (resolved.origin === location.origin) return resolved.href;
   const m = url.match(/https?:\/\/(?:drive|docs)\.google\.com\/file\/d\/([^/]+)\//);
   if (m) {
-    // Prefer PDF.js for page control:
-    const direct = `https://drive.google.com/uc?export=download&id=${m[1]}`;
-  return `https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(direct)}#page=1&zoom=page-width&toolbar=0`;
+    return `https://drive.google.com/file/d/${m[1]}/preview`;
 
   }
   const sameOrigin = url.startsWith(location.origin);
@@ -1205,7 +1404,11 @@ function normalizePdfUrl(u){
 
   function commandOutputTarget(){
     if (isStylelessMode && stylelessCommandModeActive && stylelessCmdOut) {
-      if (stylelessCmdWrap) stylelessCmdWrap.hidden = false;
+      const pane = stylelessCmdWrap?.parentElement;
+      if (pane?.hidden) {
+        pane.hidden = false;
+        pane.style.display = 'flex';
+      }
       refreshStylelessRightPaneLayout();
       return stylelessCmdOut;
     }
@@ -1214,48 +1417,24 @@ function normalizePdfUrl(u){
 
   function refreshStylelessRightPaneLayout(){
     if (!isStylelessMode || !stylelessNoteEl || !stylelessCmdWrap || !stylelessTopPane) return;
-    const paneEl = stylelessTopPane.parentElement;
-    if (paneEl) {
-      if (stylelessTopPane.parentElement !== paneEl) paneEl.appendChild(stylelessTopPane);
-      if (stylelessCmdWrap.parentElement !== paneEl) paneEl.appendChild(stylelessCmdWrap);
-      if (paneEl.firstElementChild !== stylelessTopPane) paneEl.insertBefore(stylelessTopPane, paneEl.firstChild);
-      if (stylelessCmdWrap.previousElementSibling !== stylelessTopPane) paneEl.insertBefore(stylelessCmdWrap, stylelessTopPane.nextSibling);
-    }
-
-    const hasCommandOutput = stylelessCommandModeActive && !stylelessCmdWrap.hidden;
-    if (hasCommandOutput) {
-      stylelessCmdWrap.hidden = false;
-      stylelessNoteEl.style.flex = '1 1 auto';
-      stylelessNoteEl.style.minHeight = '0';
-      stylelessNoteEl.style.maxHeight = 'none';
-      stylelessNoteEl.style.overflowY = 'auto';
-      stylelessTopPane.style.flex = '1 1 auto';
-      stylelessTopPane.style.minHeight = '0';
-      stylelessTopPane.style.maxHeight = 'none';
-      stylelessTopPane.style.borderBottom = '1px solid';
-      stylelessCmdWrap.style.flex = `0 0 ${STYLELESS_CMD_PANE_HEIGHT}`;
-      stylelessCmdWrap.style.height = STYLELESS_CMD_PANE_HEIGHT;
-      stylelessCmdWrap.style.minHeight = '0';
-      stylelessCmdWrap.style.maxHeight = STYLELESS_CMD_PANE_HEIGHT;
-      stylelessCmdWrap.style.overflowY = 'hidden';
-      stylelessCmdWrap.style.borderTop = '1px solid';
-    } else {
-      stylelessCmdWrap.hidden = true;
-      stylelessNoteEl.style.flex = '1 1 auto';
-      stylelessNoteEl.style.minHeight = '0';
-      stylelessNoteEl.style.maxHeight = 'none';
-      stylelessNoteEl.style.overflowY = 'auto';
-      stylelessTopPane.style.flex = '1 1 auto';
-      stylelessTopPane.style.minHeight = '0';
-      stylelessTopPane.style.maxHeight = 'none';
-      stylelessTopPane.style.borderBottom = '';
-      stylelessCmdWrap.style.flex = `0 0 ${STYLELESS_CMD_PANE_HEIGHT}`;
-      stylelessCmdWrap.style.height = STYLELESS_CMD_PANE_HEIGHT;
-      stylelessCmdWrap.style.minHeight = '0';
-      stylelessCmdWrap.style.maxHeight = STYLELESS_CMD_PANE_HEIGHT;
-      stylelessCmdWrap.style.overflowY = 'hidden';
-      stylelessCmdWrap.style.borderTop = '1px solid';
-    }
+    const narrow = stylelessNarrow.matches;
+    const hasCommandOutput = stylelessCommandModeActive && Boolean(stylelessCmdOut?.childNodes.length);
+    stylelessCmdWrap.hidden = !hasCommandOutput;
+    // An inline display:flex overrides the browser's [hidden] default.
+    stylelessCmdWrap.style.display = hasCommandOutput ? 'flex' : 'none';
+    stylelessCmdWrap.style.flex = '0 0 auto';
+    stylelessCmdWrap.style.height = 'auto';
+    stylelessCmdWrap.style.maxHeight = '12rem';
+    stylelessCmdWrap.style.minHeight = '0';
+    stylelessCmdWrap.style.overflow = 'hidden';
+    stylelessTopPane.style.flex = narrow ? '0 0 auto' : '1 1 auto';
+    stylelessTopPane.style.minHeight = '0';
+    stylelessTopPane.style.maxHeight = 'none';
+    stylelessTopPane.style.borderBottom = '';
+    stylelessNoteEl.style.flex = narrow ? '0 0 auto' : '1 1 auto';
+    stylelessNoteEl.style.minHeight = '0';
+    stylelessNoteEl.style.maxHeight = 'none';
+    stylelessNoteEl.style.overflowY = narrow ? 'visible' : 'auto';
   }
 
   function scrollTargetToBottom(target){
@@ -1327,6 +1506,10 @@ function normalizePdfUrl(u){
   }
 
   function createPlayButtons(work, workIndex){
+    if (!hasPlayableMedia(work)) return [];
+    if (!work.audio && !work.audioUrl) {
+      return [btn(`open ${work.id}`, work.media.kind === 'youtube' ? 'Watch' : 'Listen')];
+    }
     const buttons = [createPlayButton(workIndex)];
     const cues = Array.isArray(work?.cues) ? work.cues : [];
     cues.forEach((cue) => {
@@ -1536,7 +1719,9 @@ function normalizePdfUrl(u){
   out.scrollTop = out.scrollHeight;
 }
 
-  function focusInput(){ $('#works-console').addEventListener('click', ()=> input.focus(), {capture:true}); input.focus(); }
+  function focusInput(){
+    if (window.matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+  }
   function placeCaretEnd(){ const v = input.value; input.value=''; input.value=v; }
 
   /* ===== Media helpers ===== */
@@ -1684,7 +1869,7 @@ function clearHud(){
   function pct(x){ return Math.max(0,Math.min(1, x)); }
   function secOrTime(s){ return (/^\d+(:[0-5]?\d)?$/.test(s||'')) ? time(s) : null; }
   function deepUrl(n, tSec){
-    const base = `${location.origin}${location.pathname}#work-${n}`;
+    const base = `${location.origin}/works#work-${n}`;
     return tSec ? `${base}?t=${tSec|0}` : base;
   }
   function copyWithTime(n, tRaw){

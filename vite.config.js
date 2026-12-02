@@ -15,8 +15,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(import.meta.dirname, 'index.html'),
-        chunkSurfer: resolve(import.meta.dirname, 'labs/chunk-surfer/index.html')
+        main: resolve(import.meta.dirname, 'index.html')
       }
     }
   }

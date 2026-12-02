@@ -87,6 +87,26 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		out = crlfWriter{s}
 	}
 
+	if action, text, isStatus := parseStatusCommand(s.RawCommand()); isStatus {
+		switch action {
+		case "":
+			fmt.Fprint(out, content.RenderStatus())
+		case "set":
+			if text == "" {
+				text = readMessage(s, out, ptyKeys(s, isPty), "your public status line (up to 500 characters). this replaces the previous line.")
+			}
+			fmt.Fprint(out, content.SetStatus(visitor, text, false))
+		case "clear":
+			if text != "" {
+				io.WriteString(out, statusHelp)
+				return
+			}
+			fmt.Fprint(out, content.SetStatus(visitor, "", true))
+		default:
+			io.WriteString(out, statusHelp)
+		}
+		return
+	}
 	args := strings.Fields(strings.TrimSpace(strings.Join(s.Command(), " ")))
 	if len(args) == 0 {
 		// ssh portfolio@ssh.cbassuarez.com: no command, so OpenSSH asks for a

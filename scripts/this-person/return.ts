@@ -20,7 +20,7 @@ function main(): void {
         "div",
         { class: "flow-actions" },
         h("a", { class: "action action--primary", href: "../", text: "open the consent surface" }),
-        h("a", { class: "action action--quiet", href: "../wall/", text: "view the repository" })
+        h("a", { class: "action action--quiet", href: "../wall/", text: "view the public wall" })
       )
     )
   );

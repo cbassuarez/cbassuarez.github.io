@@ -202,6 +202,7 @@ function isAdmin(env: any, relay: Relay | null): boolean {
 // ── routes ───────────────────────────────────────────────────────────────
 
 const ROUTES = new Set([
+  "/api/status",
   "/api/board",
   "/api/dm",
   "/api/mail",
@@ -222,6 +223,57 @@ export async function handleMessages(
 ): Promise<Response | null> {
   if (!ROUTES.has(url.pathname)) return null;
   const kv: KVNamespace | undefined = env.HITS_KV;
+  // The latest owner-written line is independent of the decaying message
+  // board: one key, no history, no expiry. resolveRelay has already verified
+  // the SSH identity before it reaches this handler.
+  if (url.pathname === "/api/status") {
+    const reply = (status: number, body: unknown) => {
+      const response = respond(deps, allowOrigin, status, body);
+      response.headers.set("cache-control", "no-store");
+      return response;
+    };
+    if (!kv) return reply(503, { error: "status_unconfigured" });
+    if (request.method === "GET") {
+      let status = null;
+      try {
+        const raw = await kv.get("site:status");
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (typeof saved?.text === "string" && typeof saved?.at === "string") {
+            status = { text: saved.text, at: saved.at };
+          }
+        }
+      } catch {
+        return reply(503, { error: "status_unavailable" });
+      }
+      return reply(200, { status });
+    }
+    if (request.method !== "POST") return reply(405, { error: "method_not_allowed" });
+    if (!isAdmin(env, relay)) return reply(403, { error: "status_not_allowed" });
+    if (!(await deps.checkRateLimit(env.RATE_LIMIT_MESSAGES_POST, `status:${relay!.credential}`))) {
+      return reply(429, { error: "rate_limited" });
+    }
+    let body: any;
+    try {
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).byteLength > 8192) return reply(413, { error: "status_too_long" });
+      body = JSON.parse(raw);
+    } catch {
+      return reply(400, { error: "invalid_json" });
+    }
+    if (body?.clear === true && body.text === undefined) {
+      await kv.delete("site:status");
+      return reply(200, { status: null });
+    }
+    if (typeof body?.text !== "string") return reply(422, { error: "status_required" });
+    // Status is a single line, including when pasted or piped from a file.
+    const text = body.text.replace(/\s+/gu, " ").replace(/[\u0000-\u001f\u007f]/g, "").trim();
+    if (!text) return reply(422, { error: "status_required" });
+    if (Array.from(text).length > 500) return reply(422, { error: "status_too_long" });
+    const status = { text, at: new Date().toISOString() };
+    await kv.put("site:status", JSON.stringify(status));
+    return reply(200, { status });
+  }
   const secret = String(env.MESSAGES_SECRET || "");
   if (!kv || !secret) return respond(deps, allowOrigin, 503, { error: "messages_unconfigured" });
   const now = Date.now();

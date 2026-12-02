@@ -2,8 +2,9 @@
 
 The SSH and Gemini front-end for cbassuarez.com. The default SSH visit prints
 a letter and closes; the portfolio and String take an interactive terminal.
-Gemini offers reading, messages and links into the browser/SSH pieces. Both
-share a content layer that fetches state from the Cloudflare worker.
+Gemini offers reading, messages and links into the browser/SSH pieces. Public
+reading needs no account; owner actions require an allowlisted SSH public key.
+Both surfaces share a content layer that fetches state from the Cloudflare worker.
 
 ```
 ssh ssh.cbassuarez.com              # the hand-typed letter
@@ -14,9 +15,39 @@ ssh ssh.cbassuarez.com room         # /404 anteroom state
 ssh ssh.cbassuarez.com works        # list of works
 ssh ssh.cbassuarez.com contact      # how to reach
 ssh ssh.cbassuarez.com version      # build label
+ssh ssh.cbassuarez.com status       # seb's latest public line
 
 gemini://gemini.cbassuarez.com/     # the letter (with => links)
 ```
+
+## Owner status line
+
+Only a verified SSH key listed in the Worker's `MESSAGES_ADMIN_CREDENTIALS`
+can replace or remove the status shown above the site's navigation:
+
+```sh
+ssh ssh.cbassuarez.com status set "working on something new today."
+printf '%s' 'a thought to keep for a while.' | ssh ssh.cbassuarez.com status set
+ssh ssh.cbassuarez.com status clear
+```
+
+`status set` with no text reads stdin (Ctrl-D to finish); `ssh -t` also supports
+interactive entry. Blank or cancelled input leaves the previous line alone.
+The line can contain up to 500 characters. Newlines and extra whitespace become
+spaces; overlong text is rejected rather than truncated. Each successful post
+overwrites one KV key, with no public history or automatic expiry. KV updates
+can take about a minute to reach every location.
+
+This reuses the existing signed relay. Fly's `RELAY_SECRET` must match the
+Worker's `RELAY_SECRET`. The Worker allowlist contains the hash printed by
+`ssh ssh.cbassuarez.com whoami`, using the same key you will post with. Connect
+with `-i /path/to/key -o IdentitiesOnly=yes` if your SSH agent offers a different
+key first. Gemini can read `gemini://gemini.cbassuarez.com/status`; it cannot
+change the status. Do not put private SSH keys or relay secrets in this repo.
+
+Deployment requires both `wrangler deploy --config workers/seb-feed/wrangler.toml`
+from the repository root and `fly deploy` from `cli-server/`. GitHub Pages
+publishes the website separately; it does not deploy these services.
 
 ## Layout
 
