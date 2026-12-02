@@ -27,11 +27,12 @@ type listItem struct {
 }
 
 type screen struct {
-	kind   string // home, list, doc, image, info, loading, play, prompt
-	title  string
-	accent int
-	proj   int  // 1-based project whose mark stays beside this screen; 0 for none
-	page   bool // a project's own page
+	kind      string // home, list, doc, image, info, loading, play, prompt
+	title     string
+	accent    int
+	proj      int  // 1-based project whose mark stays beside this screen; 0 for none
+	portfolio bool // belongs to the nested project browser
+	page      bool // a project's own page
 	// list
 	head  []gemBlock // above the rows
 	note  []string   // filled in later (live surfaces: what's happening now)
@@ -88,6 +89,9 @@ type tuiModel struct {
 	graphicsSupported bool
 	draft             []rune
 	composer          *letterComposer
+	railFocus         bool
+	railSel           int
+	portfolioVisit    []*screen
 }
 
 // doublePress is how soon after a page appears an enter is taken to be the
@@ -107,6 +111,13 @@ func newTUIModel(portfolio, caseStudy string, w, h int) *tuiModel {
 func (m *tuiModel) top() *screen { return m.stack[len(m.stack)-1] }
 
 func (m *tuiModel) push(s *screen) {
+	if p, ok := s.tool.(portfolioPayload); ok {
+		m.doc = p.doc
+		m.caseDoc = p.caseDoc
+		m.marks = nil
+		m.marksW = 0
+		s.tool = nil
+	}
 	s.focus = -1
 	if m.clock != nil {
 		s.shownAt = m.clock()
@@ -129,7 +140,7 @@ func (m *tuiModel) width() int {
 	if m.w < 24 {
 		return 24
 	}
-	return m.w
+	return m.w - m.railWidth()
 }
 
 func (m *tuiModel) height() int {
@@ -168,7 +179,7 @@ func (m *tuiModel) blockRows() int {
 
 // contentW is the width of the text beside the bar and the marks' column.
 func (m *tuiModel) contentW() int {
-	if m.letterMode && m.top().kind == "doc" {
+	if m.welcomeScreen(m.top()) && m.top().kind == "doc" {
 		return m.letterTextWidth()
 	}
 	if w := m.markW(); w > 0 {
@@ -182,7 +193,7 @@ func (m *tuiModel) bodyRows() int { return m.height() - 4 }
 
 // docBodyHeight is a document's text height: the body less its title chip.
 func (m *tuiModel) docBodyHeight(s *screen) int {
-	if m.letterMode {
+	if m.welcomeScreen(s) {
 		return max(1, m.height()-7)
 	}
 	if n := m.bodyRows() - 1; n > 1 {
@@ -357,7 +368,7 @@ func linkItem(text, url string) listItem {
 // and text after it sit below.
 func (m *tuiModel) projectPage(i int) *screen {
 	sec := m.doc.sections[i]
-	s := &screen{kind: "list", title: sec.heading, accent: accentFor(i), proj: i + 1, page: true}
+	s := &screen{kind: "list", title: sec.heading, accent: accentFor(i), proj: i + 1, page: true, portfolio: m.letterMode}
 	for _, b := range sec.blocks {
 		switch {
 		case b.kind == "link":
@@ -384,14 +395,21 @@ func (m *tuiModel) openProject(i int) {
 		return
 	}
 	m.choose(i)
-	m.stack = m.stack[:1]
+	floor := 1
+	for k := len(m.stack) - 1; k >= 0; k-- {
+		if m.stack[k].kind == "home" {
+			floor = k + 1
+			break
+		}
+	}
+	m.stack = m.stack[:floor]
 	m.push(m.projectPage(i))
 }
 
 // sub is a new screen inside the current project.
 func (m *tuiModel) sub(kind, title string) *screen {
 	from := m.top()
-	return &screen{kind: kind, title: title, accent: from.accent, proj: from.proj}
+	return &screen{kind: kind, title: title, accent: from.accent, proj: from.proj, portfolio: from.portfolio}
 }
 
 // async shows a loading screen while work runs in the background, then
@@ -399,7 +417,7 @@ func (m *tuiModel) sub(kind, title string) *screen {
 func (m *tuiModel) async(title string, work func() (*screen, string)) {
 	m.token++
 	tok := m.token
-	m.push(&screen{kind: "loading", title: title, accent: m.top().accent, proj: m.top().proj, token: tok})
+	m.push(&screen{kind: "loading", title: title, accent: m.top().accent, proj: m.top().proj, token: tok, portfolio: m.top().portfolio})
 	if m.later == nil {
 		return
 	}
@@ -458,6 +476,10 @@ func (m *tuiModel) open(l docLink) {
 		base := m.sub("list", "")
 		m.async(tuiText.SourceTitle, func() (*screen, string) { return sourceScreen(base, l.target) })
 	case linkPlay:
+		if m.letterMode && l.target == "dm" {
+			m.beginLetterDraft()
+			return
+		}
 		switch {
 		case strings.HasPrefix(l.target, "tool:"):
 			m.openTool(strings.TrimPrefix(l.target, "tool:"))
@@ -575,11 +597,24 @@ var keyHandlers = map[string]func(m *tuiModel, s *screen, key string) bool{}
 // handle applies one key. Anything that needs the ssh session becomes an intent.
 func (m *tuiModel) handle(key string) {
 	m.status = ""
-	if m.letterMode && m.handleLetterKey(key) {
+	s := m.top()
+	if m.letterMode && (key == "\x02" || m.railFocus) {
+		if s.kind == "letter-sending" {
+			m.status = "sending is already in progress; leaving cannot recall it."
+			return
+		}
+		if m.railFocus && (key == "q" || key == "\x03") {
+			m.quit = true
+			return
+		}
+		if m.handleRail(key) {
+			return
+		}
+	}
+	if h, ok := keyHandlers[s.kind]; ok && h(m, s, key) {
 		return
 	}
-	s := m.top()
-	if h, ok := keyHandlers[s.kind]; ok && h(m, s, key) {
+	if m.letterMode && m.handleLetterKey(key) {
 		return
 	}
 	switch key {
@@ -599,7 +634,7 @@ func (m *tuiModel) handle(key string) {
 	if isEnter(key) && m.clock != nil && m.clock().Sub(s.shownAt) < doublePress {
 		return
 	}
-	if !m.letterMode && s.kind != "home" {
+	if (!m.letterMode || s.portfolio) && s.kind != "home" {
 		if d := digitKey(key, len(m.doc.sections)); d >= 0 {
 			m.openProject(d)
 			return
@@ -608,6 +643,8 @@ func (m *tuiModel) handle(key string) {
 	switch s.kind {
 	case "home":
 		switch {
+		case isBack(key) && len(m.stack) > 1:
+			m.pop()
 		case isUp(key) || key == "\x1b[Z":
 			m.choose(m.sel - 1)
 		case isDown(key) || key == "\t":
@@ -714,7 +751,7 @@ func infoCopyText(l docLink) string {
 // ── frames ───────────────────────────────────────────────────────────────
 
 func band(text string, colour, width int) string {
-	return bg(colour) + fg(colWhite) + sgrBold + padTo(" "+clip(text, width-2), width) + sgrReset
+	return bg(colour) + fg(routeInk(colour)) + sgrBold + padTo(" "+clip(text, width-2), width) + sgrReset
 }
 
 func ornament(width int) string {
@@ -787,7 +824,7 @@ func (m *tuiModel) block(chosen bool, colour, markColour int, left, right []stri
 // frame draws the whole screen: every line at most m.w wide, exactly m.h lines.
 func (m *tuiModel) frame() []string {
 	s := m.top()
-	if m.letterMode && (s.kind == "doc" || s.kind == "image" || s.kind == "letter-compose" || s.kind == "letter-sending" || s.kind == "loading" || s.kind == "info") {
+	if m.welcomeScreen(s) && (s.kind == "doc" || s.kind == "image" || s.kind == "letter-compose" || s.kind == "letter-sending" || s.kind == "loading" || s.kind == "info") {
 		return m.letterFrame()
 	}
 	if s.kind == "home" {

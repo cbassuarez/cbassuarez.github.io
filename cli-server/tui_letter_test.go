@@ -81,7 +81,7 @@ func TestLetterEditorKeepsInsertionPointAndSpaces(t *testing.T) {
 	}
 }
 func TestLetterOriginalPlateAndNoInvalidHyperlinks(t *testing.T) {
-	original, err := os.ReadFile("../public/media/portfolio/research-constructions.jpg")
+	original, err := os.ReadFile("../public/media/portfolio/constructions-tree-night.jpg")
 	if err != nil {
 		t.Fatal(err)
 	}

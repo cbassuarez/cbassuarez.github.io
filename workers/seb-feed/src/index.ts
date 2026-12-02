@@ -4300,8 +4300,8 @@ they came to be.
 from here:
 
   ssh -t ssh.cbassuarez.com
-  enter the letter. arrows choose, enter opens, esc returns,
-  q leaves. in a pipe, the letter stays plain text.
+  come in. arrows choose, enter opens, esc returns,
+  q leaves. in a pipe, this stays plain text.
 
 to read:
   ssh portfolio@ssh.cbassuarez.com
@@ -4326,9 +4326,9 @@ for the board, feed, repl and other commands:
 other ways in:
   https://cbassuarez.com/access
   gemini://gemini.cbassuarez.com/
-  the letter, portfolio and messages in a Gemini browser.
+  reading, portfolio and messages in a Gemini browser.
 
-this plain-text letter ends here. each command above starts a new visit.
+this plain-text visit ends here. each command above starts a new one.
 
 — seb
 `;

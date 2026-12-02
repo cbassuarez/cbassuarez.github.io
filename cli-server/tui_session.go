@@ -95,7 +95,7 @@ func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter boo
 	m.later = make(chan func(), 16)
 	m.done = make(chan struct{})
 	defer close(m.done)
-	fmt.Fprint(s, "\x1b[?1049h\x1b[?25l\x1b[2J")
+	fmt.Fprint(s, "\x1b[?1049h"+bg(16)+fg(colWhite)+"\x1b[?25l\x1b[2J")
 	defer fmt.Fprint(s, sgrReset+"\x1b[?25h\x1b[?1049l"+tuiText.Bye+"\r\n")
 	graphics := newTerminalGraphics(s)
 	defer graphics.Close()
@@ -112,14 +112,14 @@ func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter boo
 		mu.Lock()
 		defer mu.Unlock()
 		m.graphicsSupported = graphics.Supported()
-		lines := m.frame()
+		lines := m.fullFrame()
 		img, col, row, cols, rows := m.letterPlate()
 		if img == nil {
 			_ = graphics.Clear()
 		}
 		sw.draw(lines)
 		if img != nil {
-			_ = graphics.Draw(m.top().imgURL, img, terminalImagePlacement{Row: row, Col: col, Columns: cols, Rows: rows})
+			_ = graphics.Draw(m.top().imgURL, img, terminalImagePlacement{Row: row, Col: col + m.railWidth(), Columns: cols, Rows: rows})
 		}
 	}
 	draw()
@@ -221,7 +221,7 @@ func (m *tuiModel) perform(in *tuiIntent, s ssh.Session, c *Content, v Visitor, 
 // runInput takes the screen for writing, then opens the full result for reading.
 // A footer cannot hold reply/retry instructions, especially in a narrow window.
 func (m *tuiModel) runInput(s ssh.Session, keys <-chan string, mu *sync.Mutex, prompt string, send func(string) string) {
-	fmt.Fprint(s, "\x1b[2J\x1b[H\x1b[?25h")
+	fmt.Fprint(s, bg(16)+fg(colWhite)+"\x1b[2J\x1b[H\x1b[?25h")
 	text := readMessage(s, crlfWriter{s}, keys, prompt)
 	result := tuiText.NothingSent
 	if strings.TrimSpace(text) != "" {

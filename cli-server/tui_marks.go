@@ -167,12 +167,12 @@ func shortName(heading string) string { return strings.SplitN(heading, " · ", 2
 
 // chip is a label on its project's colour: the chosen entry, a page's title.
 func chip(text string, colour int) string {
-	return bg(colour) + fg(colWhite) + sgrBold + " " + text + " " + sgrReset
+	return bg(colour) + fg(routeInk(colour)) + sgrBold + " " + text + " " + sgrReset
 }
 
 // chipRow is a full-width coloured row: the focused link.
 func chipRow(text string, colour, width int) string {
-	return bg(colour) + fg(colWhite) + sgrBold + padTo(clip(text, width), width) + sgrReset
+	return bg(colour) + fg(routeInk(colour)) + sgrBold + padTo(clip(text, width), width) + sgrReset
 }
 
 // tag is a row's marker: a coloured bar beside text in the terminal's own

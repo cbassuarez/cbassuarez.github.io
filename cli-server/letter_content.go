@@ -10,7 +10,7 @@ func letterOpening(letter string) string {
 	return strings.TrimSpace(opening)
 }
 
-const letterPlateURL = "https://cbassuarez.com/media/portfolio/research-constructions.jpg"
+const letterPlateURL = "https://cbassuarez.com/media/portfolio/constructions-tree-night.jpg"
 
 // The excerpt is from the practicum in Concerning Human Understanding, not
 // new copy written in the author's voice. The photograph is documentary; this
@@ -25,8 +25,8 @@ From "Concerning Human Understanding":
 
 > Working these materials provided feedback which, over the course of many months of fabrication, tuned the system in a way; working these materials by hand provided feedback, nudging me to make certain decisions in tooling, processing, composition, and arrangement. As I went along, its final form became more and more apparent, a result of a recursive cybernetic process; one might argue that as I was using this recursive process to present a recursive piece, the output of this work is of the second order of cybernetics.
 
-Photograph: CONSTRUCTIONS installed, with sodium light falling across the sculptures. This is a record of the installation, not a live control surface.
-=> https://cbassuarez.com/media/portfolio/research-constructions.jpg the installation photograph (JPEG)
+Photograph: sodium light reaching the large tree at night, from the CalArts balcony. This is a record of CONSTRUCTIONS, not a live control surface.
+=> https://cbassuarez.com/media/portfolio/constructions-tree-night.jpg the installation photograph (JPEG)
 
 The full account begins at "Practicum: CONSTRUCTIONS, a contemporary cybernetic artwork" in the paper. It follows the work from fabrication through performance and the audience-tunable installation at CalArts EXPO 2024.
 => https://cbassuarez.com/papers/concerning-human-understanding.gmi read the paper as text — find the Practicum section
