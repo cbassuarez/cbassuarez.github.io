@@ -251,7 +251,12 @@ export async function handleMessages(
     if (url.pathname === "/api/inbox") {
       const [boardMeta, dmMeta] = await Promise.all([listMeta(kv, "board"), listMeta(kv, "dm")]);
       const pending = boardMeta.filter((m) => m.meta.s === "pending").sort((a, b) => a.meta.t - b.meta.t);
-      const dms = dmMeta.sort((a, b) => b.meta.t - a.meta.t).slice(0, 50);
+      // Keep unread messages reachable even when more than one inbox page
+      // has accumulated. Opening this page marks its unread DMs as read, so
+      // the next opening brings the remaining unread ones to the front.
+      const dms = dmMeta
+        .sort((a, b) => Number(b.meta.s === "unread") - Number(a.meta.s === "unread") || b.meta.t - a.meta.t)
+        .slice(0, 50);
       const pendingRecords = (await Promise.all(pending.map((m) => get(kv, "board", m.id)))).filter(Boolean) as MessageRecord[];
       const dmRecords = (await Promise.all(dms.map((m) => get(kv, "dm", m.id)))).filter(Boolean) as MessageRecord[];
       // Opening the inbox is reading: unread DMs start their ten days now.

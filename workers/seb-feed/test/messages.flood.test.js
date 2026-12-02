@@ -131,6 +131,36 @@ test("the digest goes out at most once a day and carries no message text", async
   assert.equal(ctx.digests.length, 2, "next day, another one (still unread)");
 });
 
+test("opening the inbox again reveals unread DMs beyond its latest 50", async () => {
+  const ctx = setup();
+  const admin = { surface: "ssh", credential: ADMIN, client: hex(32) };
+  const ids = [];
+  for (let i = 0; i < 51; i += 1) {
+    now = START + i * 1000;
+    const dm = await call(ctx, "/api/dm", {
+      body: { text: `a message for seb ${i}` },
+      relay: { surface: "ssh", credential: hex(32), client: hex(32) },
+    });
+    assert.equal(dm.status, 200);
+    ids.push(dm.body.id);
+  }
+
+  const first = await call(ctx, "/api/inbox", { relay: admin });
+  assert.equal(first.body.dms.length, 50);
+  assert.equal(first.body.dms.every((dm) => dm.unread), true);
+  assert.equal(first.body.dms.some((dm) => dm.id === ids[0]), false);
+
+  const second = await call(ctx, "/api/inbox", { relay: admin });
+  assert.equal(second.body.dms.length, 50);
+  assert.equal(second.body.dms[0].id, ids[0], "the older unread DM comes before already read messages");
+  assert.equal(second.body.dms[0].unread, true);
+  assert.equal(second.body.dms.filter((dm) => dm.unread).length, 1);
+  assert.equal(JSON.parse(await ctx.kv.get(`msg:dm:${ids[0]}`)).status, "read");
+
+  const third = await call(ctx, "/api/inbox", { relay: admin });
+  assert.equal(third.body.dms.some((dm) => dm.unread), false, "all 51 messages have now been exposed for reading");
+});
+
 test("storage never holds a raw address, browser token or key hash input", async () => {
   const ctx = setup();
   now = START;

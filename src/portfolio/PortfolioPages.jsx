@@ -277,9 +277,7 @@ export function PortfolioIndexPage() {
           Click on an object to learn more, interact with the
           actual source, etc. Dig away! To learn more about my
           corporate work, which is largely private, reach out via
-          email or ssh. contact@cbassuarez.com or
-          <br />
-          <code>ssh portfolio@ssh.cbassuarez.com</code> (interactive)
+          email at <a href="mailto:contact@cbassuarez.com">contact@cbassuarez.com</a>.
         </p>
       </div>
 
@@ -480,11 +478,11 @@ export function PortfolioIndexPage() {
           <Entry
             thumb={
               <pre style={TERMINAL_THUMB_STYLE}>
-                {'$ ssh ssh.cbassuarez.com\nhello.\n\nthis is cbassuarez.com from the command line.\ni’m seb. i make cybernetic music systems.'}
+                {'ssh ssh.cbassuarez.com\ngemini://gemini.cbassuarez.com'}
               </pre>
             }
           >
-            <b>live surfaces</b> · ssh, Gemini and the anteroom
+            <b>live surfaces</b> · String and the anteroom
             <br />
             This site also exists as a net art gallery, and
             some of its pieces exist only while people are
@@ -492,17 +490,10 @@ export function PortfolioIndexPage() {
             when more than one person visits a page that
             returns a 404 error; try it!)
 
-            <pre>
-              {'ssh ssh.cbassuarez.com          the letter, in your terminal\nssh ssh.cbassuarez.com feed     what I did online today\ngemini://gemini.cbassuarez.com  the same letter, over Gemini'}
-            </pre>
-
             The anteroom opens only while two or more strangers
             ask for a page that doesn&rsquo;t exist: try a
             missing URL at the same moment as a friend. String
             gives every visitor one string of a shared instrument.
-            Behind them: Cloudflare Workers with KV, Durable
-            Objects, D1 and R2, and a Go server on Fly.io for
-            SSH and Gemini.
             <br />
 
             <Links

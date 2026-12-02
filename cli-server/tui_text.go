@@ -52,7 +52,7 @@ var tuiText = struct {
 	BoardTitle      string
 	LeaveLine       string
 	LeaveLineDetail string
-	WriteDM         string
+	WriteResult     string
 	WritePost       string
 	WriteSign       string
 	NothingSent     string
@@ -140,7 +140,7 @@ var tuiText = struct {
 	BoardTitle:      "the board",
 	LeaveLine:       "leave a line",
 	LeaveLineDetail: "One line. seb approves it first; then it fades, a word at a time, over ten days.",
-	WriteDM:         "write to seb. only seb reads it.",
+	WriteResult:     "after writing",
 	WritePost:       "a line for the board. seb approves it first; then it fades over ten days.",
 	WriteSign:       "one line for the guestbook.",
 	NothingSent:     "nothing sent.",

@@ -1,11 +1,14 @@
 # cli-server
 
-The SSH and Gemini front-end for cbassuarez.com. Both surfaces are one-shot
-(no REPL, no auth) and share one content layer that fetches live state from
-the Cloudflare worker.
+The SSH and Gemini front-end for cbassuarez.com. The default SSH visit prints
+a letter and closes; the portfolio and String take an interactive terminal.
+Gemini offers reading, messages and links into the browser/SSH pieces. Both
+share a content layer that fetches state from the Cloudflare worker.
 
 ```
 ssh ssh.cbassuarez.com              # the hand-typed letter
+ssh portfolio@ssh.cbassuarez.com    # interactive portfolio; q leaves
+ssh -t ssh.cbassuarez.com string    # play String; q leaves
 ssh ssh.cbassuarez.com feed         # what's been happening online today
 ssh ssh.cbassuarez.com room         # /404 anteroom state
 ssh ssh.cbassuarez.com works        # list of works
@@ -29,6 +32,22 @@ gemini://gemini.cbassuarez.com/     # the letter (with => links)
 The canonical letter lives at `https://cbassuarez.com/.well-known/cli-letter.txt`
 (in the main repo's `public/.well-known/`). The binary fetches it on demand,
 caches for 5 min, and falls back to a hard-coded copy if the site is down.
+Keep the standalone `from here:` line: Gemini takes the shared greeting before
+it and supplies native links instead of the SSH command menu. Update
+`FallbackLetter` in `content.go` alongside the canonical file; a test checks
+that they agree.
+Gemini also adapts the portfolio's TUI-internal SSH action links into web
+connection instructions; the shared Gemtext and SSH tools remain unchanged.
+
+Reading needs no identity. An SSH public key or Gemini client certificate
+lets replies find the visitor again; the same credential must be presented
+on return. These are separate identities across protocols. A Gemini board
+post can be retracted with its original certificate through a native link;
+the deletion page asks for explicit confirmation before it acts.
+
+The TUI keeps writing results in a scrollable document, including reply and
+retry instructions. Escape returns to the visit; q leaves. A cancelled or
+empty direct SSH message is not submitted.
 
 ## Local dev
 
@@ -101,10 +120,11 @@ gmni gemini://gemini.cbassuarez.com/
 
 ## Notes
 
-- **Anonymous auth.** The SSH server accepts any password / pubkey. There's no
-  shell, only the one-shot output, so there's nothing for an attacker to do
-  with a "valid" connection beyond reading what curl already shows. Rate
-  limiting is implicit via Fly's per-IP limits.
+- **Public access, optional reply identity.** The SSH server accepts any
+  password / public key and exposes application commands, not a shell. A
+  key identifies a visitor for replies and message ownership; it does not
+  grant administrative access. Writes use the signed worker relay and its
+  message rules. The inbox requires the owner's configured key.
 - **Self-signed Gemini cert** is normal for the protocol (TOFU model). The
   cert lasts 10 years (`-days 3650`) so you don't have to rotate often.
 - **Persistent host key** matters: regenerating it on every deploy makes

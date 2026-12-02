@@ -14,9 +14,9 @@ import (
 	gossh "golang.org/x/crypto/ssh"
 )
 
-// startSSHServer runs the one-shot SSH front-end. Each connection prints
-// either the canonical letter (when no command is given) or the rendered
-// page named by the command (`feed`, `room`, ...). All auth is anonymous.
+// startSSHServer runs the public SSH front-end. The default visit prints the
+// letter; portfolio and String can use an interactive terminal. A key is
+// optional for reading, and gives messages a return identity.
 func startSSHServer(ctx context.Context, cfg Config, content *Content) error {
 	srv := &ssh.Server{
 		Addr: cfg.SSHAddr,
@@ -35,12 +35,8 @@ func startSSHServer(ctx context.Context, cfg Config, content *Content) error {
 		KeyboardInteractiveHandler: func(_ ssh.Context, _ gossh.KeyboardInteractiveChallenge) bool {
 			return true
 		},
-		// Refuse PTY allocation. This is a one-shot text server; without a PTY
-		// the client runs in non-interactive (pipe) mode and closes cleanly
-		// the instant the handler returns. With a PTY accepted, the channel
-		// can hang waiting on a phantom stdin until the user Ctrl-C's.
-		// Terminal sessions are allowed (String needs raw keys); output is
-		// translated to CRLF whenever one is active.
+		// Portfolio, String and terminal message input need raw keys. Plain
+		// requests also work without a PTY; terminal output uses CRLF.
 		PtyCallback: func(_ ssh.Context, _ ssh.Pty) bool {
 			return true
 		},
@@ -118,7 +114,12 @@ func handleSSHSession(s ssh.Session, content *Content) {
 	case "post":
 		fmt.Fprint(out, content.PostBoard(visitor, readMessage(s, out, ptyKeys(s, isPty), "a line for the board. seb approves it first; then it fades over ten days.")))
 	case "dm":
-		fmt.Fprint(out, content.SendDM(visitor, readMessage(s, out, ptyKeys(s, isPty), "write to seb. only seb reads it.")))
+		text := readMessage(s, out, ptyKeys(s, isPty), dmPrompt(visitor))
+		if strings.TrimSpace(text) == "" {
+			fmt.Fprint(out, "nothing sent.\n")
+			return
+		}
+		fmt.Fprint(out, content.SendDM(visitor, text))
 	case "mail":
 		fmt.Fprint(out, content.RenderMail(visitor))
 	case "delete":
