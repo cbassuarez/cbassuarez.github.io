@@ -172,6 +172,8 @@ func (c *Content) RenderPage(name string) string {
 		return c.renderHelp()
 	case "board":
 		return c.RenderBoard()
+	case "status":
+		return c.RenderStatus()
 	case "portfolio":
 		return gemtextToText(c.Portfolio("portfolio"))
 	default:
@@ -188,6 +190,7 @@ func (c *Content) renderHelp() string {
 		"  room      /404 anteroom state",
 		"  works     list of works",
 		"  board     lines people left, fading over ten days",
+		"  status    seb's latest public line",
 		"  portfolio [nus]   my portfolio as text (interactive: ssh portfolio@ssh.cbassuarez.com)",
 		"  contact   how to reach me",
 		"  version   build label and recent commits",
@@ -206,6 +209,7 @@ func (c *Content) renderHelp() string {
 		"  repl <hash> | mpv -    render a /labs/repl patch to audio",
 		"",
 		"whoami      the hash this server knows your key by",
+		"status set <text> / status clear   replace or remove my status (seb's SSH key only)",
 		"",
 	}, "\n")
 }

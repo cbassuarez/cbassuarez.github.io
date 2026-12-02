@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="seb’s REPL" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <script src="./repl-device.js"></script>
   <title>seb’s repl</title>
   <style>
     html, body { margin: 0; padding: 0; background: #fafafa; font-family: "Times New Roman", Times, serif; }
@@ -10503,6 +10511,208 @@ margin-top: var(--editor-label-rail, 0px);
           grid-column: 4 !important;
         }
       }
+
+    /* Responsive geometry only: preserve the instrument's existing controls
+       while making score editing, transport and dialogs usable by touch. */
+    html.repl-responsive .touch-editor-actions, .touch-hints { display: none; }
+    html.repl-responsive .shell.repl-shell {
+      box-sizing: border-box;
+      width: min(110rem, calc(100% - 2rem));
+    }
+    @media (display-mode: standalone) {
+      html.repl-responsive, html.repl-responsive body { background: #fff; }
+      html.repl-responsive .shell.repl-shell {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+        padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      }
+    }
+    @media (max-width: 74rem), (any-pointer: coarse) {
+      html.repl-responsive .shell.repl-shell {
+        width: calc(100% - 1rem);
+        max-width: none;
+        margin: .5rem auto 1rem;
+        padding: max(.65rem, env(safe-area-inset-top)) max(.65rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(.65rem, env(safe-area-inset-left));
+      }
+      html.repl-responsive .shell.repl-shell::before { overflow-wrap: anywhere; margin: -.65rem -.65rem .65rem; }
+      html.repl-responsive .shell.repl-shell::after { display: none; }
+      html.repl-responsive .repl-main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-areas: "status" "controls" "editor" "telemetry" "input" "samples" "errors";
+        gap: .75rem;
+      }
+      html.repl-responsive .repl-main > * { min-width: 0; }
+      html.repl-responsive .controls.transport-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        grid-template-rows: none !important;
+        grid-auto-rows: auto !important;
+        gap: .55rem !important;
+      }
+      html.repl-responsive .controls.transport-strip .transport-rail,
+      html.repl-responsive .controls.transport-strip .transport-cluster-divider { display: none !important; }
+      html.repl-responsive .controls.transport-strip :is(#play, #safe-play, #stop, #samples-toggle, #input-toggle, #reference-toggle, #docs-toggle, #onboarding-help) {
+        grid-column: auto !important;
+        grid-row: auto !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 3rem !important;
+        height: auto !important;
+        padding: .4rem .25rem !important;
+        box-sizing: border-box !important;
+      }
+      html.repl-responsive .controls.transport-strip #play {
+        grid-column: 1 / 3 !important;
+        grid-row: 1 !important;
+        --eval-guard: 1.15rem !important;
+        --eval-side: 1.15rem !important;
+        padding-inline: 1.5rem !important;
+      }
+      html.repl-responsive .controls.transport-strip #stop { grid-column: 3 !important; grid-row: 1 !important; }
+      html.repl-responsive .controls.transport-strip #safe-play { grid-column: 1 !important; grid-row: 2 !important; }
+      html.repl-responsive .controls.transport-strip #samples-toggle { grid-column: 2 !important; grid-row: 2 !important; }
+      html.repl-responsive .controls.transport-strip #input-toggle { grid-column: 3 !important; grid-row: 2 !important; }
+      html.repl-responsive .controls.transport-strip #reference-toggle { grid-column: 1 !important; grid-row: 3 !important; }
+      html.repl-responsive .controls.transport-strip #docs-toggle { grid-column: 2 !important; grid-row: 3 !important; }
+      html.repl-responsive .controls.transport-strip #onboarding-help { grid-column: 3 !important; grid-row: 3 !important; }
+      html.repl-responsive .controls.transport-strip :is(#play, #safe-play, #stop, #samples-toggle, #input-toggle, #reference-toggle, #docs-toggle, #onboarding-help) .button-main {
+        font-size: .875rem !important;
+        letter-spacing: 0 !important;
+        white-space: normal !important;
+      }
+      html.repl-responsive .controls.transport-strip :is(#play, #safe-play, #stop, #samples-toggle, #input-toggle, #reference-toggle, #docs-toggle, #onboarding-help) .button-shortcut {
+        font-size: .75rem !important;
+        letter-spacing: 0 !important;
+        white-space: normal !important;
+      }
+      html.repl-responsive .controls.transport-strip .transport-console {
+        grid-column: 1 / -1 !important;
+        grid-row: auto !important;
+        grid-template-rows: auto minmax(0, 1fr) !important;
+        min-height: 0 !important;
+        max-height: 9rem;
+      }
+      html.repl-responsive .transport-console:not(.has-entries) { display: none !important; }
+      html.repl-responsive .transport-console .transport-console-head { height: auto !important; min-height: 2.75rem !important; }
+      html.repl-responsive .transport-console .transport-console-action {
+        width: 2.75rem !important; height: 2.75rem !important;
+        min-width: 2.75rem !important; min-height: 2.75rem !important;
+      }
+      html.repl-responsive .controls.transport-strip .transport-video-slot:not([hidden]) { grid-column: 1 / -1 !important; grid-row: auto !important; }
+      html.repl-responsive .editor-wrap {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        height: auto !important;
+        min-height: 0 !important;
+        max-width: 100%;
+        overflow: hidden;
+        --editor-label-rail: 3rem !important;
+      }
+      html.repl-responsive .editor-wrap > .patch-identity-row {
+        position: relative !important;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        inset: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: .3rem !important;
+        flex: none;
+      }
+      html.repl-responsive .editor-wrap > .patch-identity-row .patch-title-chip { grid-column: 1 / -1 !important; min-width: 0 !important; }
+      html.repl-responsive .editor-wrap > .patch-identity-row .patches-trigger-chip { grid-column: 1 !important; }
+      html.repl-responsive .editor-wrap > .patch-identity-row #share { grid-column: 2 !important; }
+      html.repl-responsive .editor-wrap > .patch-identity-row #clear-patch { grid-column: 3 !important; }
+      html.repl-responsive .editor-wrap > .patch-identity-row #tutorial-nav:not([hidden]) {
+        display: grid !important; grid-column: 1 / -1 !important;
+        grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem !important;
+      }
+      html.repl-responsive .editor-wrap > .patch-identity-row .tutorial-nav-label { font-size: .875rem !important; }
+      html.repl-responsive .editor-wrap > .patch-identity-row .button-main { font-size: .875rem !important; }
+      html.repl-responsive .editor-wrap > .patch-identity-row .button-shortcut { font-size: .75rem !important; }
+      html.repl-responsive .editor-wrap > .editor-grid-toggle {
+        position: static !important;
+        grid-column: 1; grid-row: 2;
+        align-self: stretch;
+        min-height: 2.75rem !important;
+        min-width: 0 !important;
+        margin: .3rem;
+        font-size: .875rem !important;
+        flex: none;
+      }
+      html.repl-responsive .editor-wrap > .cybernetic-score-chip { display: none !important; }
+      html.repl-responsive .editor-wrap > .repl-editor {
+        grid-column: 1 / -1; grid-row: 3;
+        height: clamp(20rem, 52svh, 36rem) !important;
+        margin-top: 0 !important;
+        flex: none;
+        min-width: 0;
+      }
+      html.repl-responsive .transport-viz { height: auto !important; max-height: 20rem; overflow: auto; }
+      html.repl-responsive .transport-viz .beat-row, .transport-viz .block-row, .transport-viz .coupling-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) !important;
+        overflow-wrap: anywhere;
+      }
+      html.repl-responsive .example-popover, .repl-onboarding.example-popover, #input-panel.io-popover {
+        top: calc(var(--repl-viewport-top, 0px) + max(.5rem, env(safe-area-inset-top))) !important;
+        left: max(.5rem, env(safe-area-inset-left)) !important;
+        width: calc(100% - max(.5rem, env(safe-area-inset-left)) - max(.5rem, env(safe-area-inset-right))) !important;
+        max-height: calc(var(--repl-viewport-height, 100dvh) - max(.5rem, env(safe-area-inset-top)) - max(.5rem, env(safe-area-inset-bottom))) !important;
+        transform: none !important;
+        box-sizing: border-box !important;
+      }
+      html.repl-responsive #example-popover.example-popover { height: calc(var(--repl-viewport-height, 100dvh) - 2rem) !important; }
+      html.repl-responsive .example-popover .example-popover-body { min-height: 0; }
+      html.repl-responsive .example-popover input, #input-panel.io-popover input, #input-panel.io-popover select,
+      html.repl-responsive .patch-title-editor .patch-title-input { font-size: 1rem !important; max-width: 100%; box-sizing: border-box; }
+      html.repl-responsive #input-panel.io-popover .input-panel-row > * { min-width: 0 !important; max-width: 100%; }
+      html.repl-responsive #input-panel.io-popover .input-panel-head { grid-template-columns: minmax(0, 1fr) auto !important; }
+      html.repl-responsive .example-popover button, #input-panel.io-popover button, .repl-onboarding.example-popover button,
+      html.repl-responsive .repl-tour-tag .repl-tour-actions button { min-height: 2.75rem !important; }
+      html.repl-responsive .example-popover .example-popover-tab-main, .example-popover .example-popover-label,
+      html.repl-responsive .example-popover .example-popover-detail { font-size: .875rem !important; letter-spacing: 0; }
+      html.repl-responsive .field-report-dialog, .field-report-form { max-height: calc(var(--repl-viewport-height, 100dvh) - 2rem); }
+      html.repl-responsive .field-report-dialog { box-sizing: border-box; }
+      html.repl-responsive .help pre { max-width: 100%; overflow-x: auto; }
+    }
+    @media (max-width: 74rem), (any-pointer: coarse) {
+      html.repl-responsive .editor-wrap > .patch-identity-row > * { min-width: 0 !important; max-width: 100% !important; }
+      html.repl-responsive .editor-wrap > .patch-identity-row :is(.patches-trigger-chip, #share, #clear-patch) { width: 100% !important; }
+      html.repl-responsive .editor-wrap > .editor-grid-toggle .button-shortcut { display: none !important; }
+    }
+    @media (any-pointer: coarse) {
+      html.repl-responsive .keyboard-hints { display: none; }
+      html.repl-responsive .touch-hints { display: inline; }
+      html.repl-responsive button, select, input { touch-action: manipulation; }
+      html.repl-responsive .repl-editor .cm-scroller, .repl-editor .cm-content, textarea#editor { font-size: 1rem !important; }
+      html.repl-responsive .touch-editor-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-column: 2 / -1; grid-row: 2; gap: .2rem; padding: .3rem; min-width: 0; }
+      html.repl-responsive .touch-editor-actions button { min-width: 0; min-height: 2.75rem; padding: .35rem .15rem; font: .75rem system-ui, sans-serif; }
+      html.repl-responsive .controls.transport-strip :is(#play, #safe-play, #stop, #input-toggle) .button-shortcut { display: none !important; }
+      html.repl-responsive .repl-editor .cm-tooltip-autocomplete > ul > li { min-height: 2.75rem; }
+      html.repl-responsive input, select, textarea { font-size: 1rem !important; }
+    }
+    html.repl-responsive .example-popover .popover-close { min-width: 2.75rem; min-height: 2.75rem; flex: none; }
+    @media (max-width: 35rem) {
+      html.repl-responsive .example-popover .example-popover-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+      html.repl-responsive .example-popover .example-popover-head .example-popover-kicker { grid-column: 1; grid-row: 1; }
+      html.repl-responsive .example-popover .example-popover-head .example-popover-count { grid-column: 1; grid-row: 2; justify-self: start; }
+      html.repl-responsive .example-popover .example-popover-head .popover-close { grid-column: 2; grid-row: 1 / 3; }
+    }
+    @media (max-width: 35rem) {
+      html.repl-responsive .example-popover .example-popover-body { display: flex; flex-direction: column; }
+      html.repl-responsive .example-popover .example-popover-tabs { flex: none; max-height: 8rem; }
+      html.repl-responsive .example-popover .example-popover-list { flex: 1 1 auto; }
+      html.repl-responsive .example-popover .example-popover-item { grid-template-columns: 2.5rem minmax(0, 1fr); }
+      html.repl-responsive .example-popover .example-popover-copy { min-width: 0; }
+      html.repl-responsive .example-popover .example-popover-label, .example-popover .example-popover-detail { white-space: normal; overflow-wrap: anywhere; }
+    }
+
+    @media (display-mode: standalone) {
+      html.repl-responsive .shell.repl-shell { width: 100%; max-width: none; margin: 0; border: 0; box-shadow: none; }
+    }
 </style>
 </head>
 <body class="repl-loading" data-loading-phase="boot">
@@ -10574,10 +10784,13 @@ margin-top: var(--editor-label-rail, 0px);
     <h1 class="product-title"><i>seb’s repl</i></h1>
     <p class="lede">
       a score-grid language for live input, samples, strings, weather, and video.
+      <span class="keyboard-hints">
       <code>Cmd-Enter</code> evaluates ·
       <code>Cmd-Shift-Enter</code> replays ·
       <code>Esc</code> stops ·
       <code>Tab</code> indents / completes.
+      </span>
+      <span class="touch-hints">Tap the score to edit. Evaluate plays it; stop ends it.</span>
     </p>
 
     <div id="repl-workspace" class="repl-workspace">
@@ -10689,6 +10902,11 @@ margin-top: var(--editor-label-rail, 0px);
             <span class="button-main">grid</span>
             <span class="button-shortcut">visual</span>
           </button>
+          <div class="touch-editor-actions" role="group" aria-label="Score editing keys">
+            <button type="button" data-editor-action="tab" aria-controls="editor" aria-label="Tab: accept completion or insert two spaces">tab</button>
+            <button type="button" data-editor-action="outdent" aria-controls="editor">outdent</button>
+            <button type="button" data-editor-action="complete" aria-controls="editor">complete</button>
+          </div>
           <div id="editor" class="repl-editor" aria-label="REPL score editor"></div>
         </div>
 
@@ -10842,6 +11060,7 @@ margin-top: var(--editor-label-rail, 0px);
           <div class="example-popover-head">
             <div class="example-popover-kicker">patch browser / examples + saved hashes</div>
             <div id="example-popover-count" class="example-popover-count">0 PATCHES</div>
+            <button id="example-close" class="popover-close" type="button" aria-label="Close patch browser">close</button>
           </div>
 
           <div id="patch-browser-top-tabs" class="patch-browser-top-tabs" role="tablist" aria-label="Patch browser sections"></div>
@@ -10869,6 +11088,7 @@ margin-top: var(--editor-label-rail, 0px);
           <div class="example-popover-head command-popover-head">
             <div class="example-popover-kicker">command palette / surface index</div>
             <div id="command-popover-count" class="example-popover-count">0 COMMANDS</div>
+            <button id="command-close" class="popover-close" type="button" aria-label="Close command palette">close</button>
           </div>
 
           <label class="example-popover-search-shell command-popover-search-shell">
@@ -11186,7 +11406,7 @@ margin-top: var(--editor-label-rail, 0px);
       </p>
       <p><strong>sample bank</strong></p>
       <p>
-        300 one-shots, mirrored from <a href="/labs/chunk-surfer">/labs/chunk-surfer</a>:<br>
+        300 bundled one-shots:<br>
         <code>main_b3</code>: <code>b3-01</code> … <code>b3-64</code> (64).<br>
         <code>THE TUB</code>: 20 named (<code>tub-xither-forge</code>, <code>tub-wetair-veil</code>, …) + ultrachunk <code>tub-s0001</code> … (44).<br>
         <code>amplifications</code>: <code>amp-001</code> … <code>amp-064</code>.<br>
@@ -11414,7 +11634,7 @@ pan   *~</code></pre>
     })();
   </script>
 
-  <script src="./audio-base.js?v=20260511r1"></script>
+  <script src="./audio-base.js?v=20261202-bank1"></script>
   <script src="./voices/crush.js?v=20260505r5"></script>
   <script src="./voices/string.js?v=20260507r6"></script>
   <script src="./voices/sine.js?v=20260507r3"></script>

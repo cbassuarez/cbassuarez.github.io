@@ -20,6 +20,8 @@ npm run dry-run:seb-feed
 ## Public surfaces
 
 - `GET /api/feed`
+- `GET /api/status` — `{ "status": null }` or `{ "status": { "text": "…", "at": "ISO timestamp" } }`
+- `POST /api/status` — owner SSH relay only; `{ "text": "…" }` replaces the line, `{ "clear": true }` removes it
 - `GET /api/hit`
 - `GET|POST /api/guestbook`
 - `POST /api/contact`
@@ -29,3 +31,18 @@ npm run dry-run:seb-feed
 - `GET|POST /api/this-person/*`
 - `GET /api/presence`
 - `GET /api/health`
+
+## Owner status line
+
+The status uses one `HITS_KV` key (`site:status`) with no expiry or history.
+Public reads are uncached HTTP responses; Cloudflare KV propagation can still
+take about a minute. Writes require the existing verified `RELAY_SECRET`
+signature, the `ssh` surface, and a credential allowlisted by
+`MESSAGES_ADMIN_CREDENTIALS`. A Gemini certificate, a browser token, an unsigned
+header or another SSH key cannot write. The existing `RATE_LIMIT_MESSAGES_POST`
+binding limits owner updates. `MESSAGES_SECRET` is not needed for this public
+line because no visitor identity is stored.
+
+Post through `ssh ssh.cbassuarez.com status set "your line"` after deploying both
+this Worker and `cli-server/`. Reuse the inbox's allowlisted owner key. No new
+storage binding or secret is required when those services are already set up.
