@@ -542,20 +542,25 @@ func membersPlaces(members []coroomMember) string {
 	return strings.Join(out, ", ")
 }
 
+// portfolioTTL: how long the TUI keeps a portfolio file. The fetch also asks
+// past GitHub Pages' CDN (max-age=600) with a once-a-minute query, so a merged
+// change reaches ssh within about two minutes.
+const portfolioTTL = 2 * time.Minute
+
 // Portfolio returns a portfolio page as gemtext ("portfolio" or
-// "portfolio-nus"), from the same .well-known files curl and Gemini use,
-// refreshed at most once per letterTTL.
+// "portfolio-nus"), from the same .well-known files curl and Gemini use.
 func (c *Content) Portfolio(name string) string {
 	if name != "portfolio" && name != "portfolio-nus" {
 		name = "portfolio"
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if cached, ok := c.portfolios[name]; ok && time.Since(c.portfoliosAt[name]) < letterTTL {
+	if cached, ok := c.portfolios[name]; ok && time.Since(c.portfoliosAt[name]) < portfolioTTL {
 		return cached
 	}
 	if c.PortfolioURL != "" {
-		if req, err := http.NewRequest("GET", strings.TrimRight(c.PortfolioURL, "/")+"/"+name+".gmi", nil); err == nil {
+		url := fmt.Sprintf("%s/%s.gmi?v=%d", strings.TrimRight(c.PortfolioURL, "/"), name, time.Now().Unix()/60)
+		if req, err := http.NewRequest("GET", url, nil); err == nil {
 			req.Header.Set("User-Agent", userAgent)
 			if resp, err := c.client.Do(req); err == nil {
 				defer resp.Body.Close()
