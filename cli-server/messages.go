@@ -117,6 +117,10 @@ type boardResponse struct {
 }
 
 func (c *Content) RenderBoard() string {
+	return c.renderBoard("\nleave a line:  ssh ssh.cbassuarez.com post   (seb approves it first)\n")
+}
+
+func (c *Content) renderBoard(action string) string {
 	resp, err := c.httpGet(c.WorkerURL + "/api/board")
 	if err != nil {
 		return "the board is unreachable right now.\n"
@@ -134,7 +138,7 @@ func (c *Content) RenderBoard() string {
 	for _, p := range board.Posts {
 		fmt.Fprintf(&b, "  %s  %s\n\n", day(p.At), strings.ReplaceAll(strings.TrimSpace(p.Text), "\n", "\n              "))
 	}
-	b.WriteString("\nleave a line:  ssh ssh.cbassuarez.com post   (seb approves it first)\n")
+	b.WriteString(action)
 	return b.String()
 }
 
@@ -151,7 +155,11 @@ func (c *Content) PostBoard(v Visitor, text string) string {
 	}
 	out := "held for seb to approve. once it's up, it fades over ten days.\n"
 	if r.Deletable {
-		out += fmt.Sprintf("take it back any time:  ssh ssh.cbassuarez.com delete board %s\n", r.ID)
+		if v.Surface == "gemini" {
+			out += fmt.Sprintf("=> /delete/board/%s take it back with this certificate\n", r.ID)
+		} else {
+			out += fmt.Sprintf("take it back any time:  ssh ssh.cbassuarez.com delete board %s\n", r.ID)
+		}
 	}
 	return out
 }
@@ -169,7 +177,7 @@ func (c *Content) SendDM(v Visitor, text string) string {
 			out += "check for a reply with the same key:  ssh ssh.cbassuarez.com mail\n"
 		}
 	} else {
-		out += "you came without a key, so a reply can't find you. put an address in the message if you want an answer.\n"
+		out += "you came without a " + replyIdentity(v) + ", so a reply can't find you. put an address in the message if you want an answer.\n"
 	}
 	return out
 }
@@ -187,15 +195,16 @@ type mailResponse struct {
 }
 
 func (c *Content) RenderMail(v Visitor) string {
+	identity := replyIdentity(v)
 	if !v.CanReceiveReplies() {
-		return "replies are tied to the key you wrote with. connect with that key to see them.\n"
+		return "replies are tied to the " + identity + " you wrote with. connect with that " + identity + " to see them.\n"
 	}
 	var r mailResponse
 	if ok, msg := c.call("POST", "/api/mail", map[string]string{}, v, &r); !ok {
 		return msg + "\n"
 	}
 	if len(r.Messages) == 0 {
-		return "nothing here for this key.\n"
+		return "nothing here for this " + identity + ".\n"
 	}
 	var b strings.Builder
 	for _, m := range r.Messages {
@@ -209,6 +218,24 @@ func (c *Content) RenderMail(v Visitor) string {
 	}
 	b.WriteString("replies fade over ten days from when you first see them.\n")
 	return b.String()
+}
+
+func replyIdentity(v Visitor) string {
+	if v.Surface == "gemini" {
+		return "client certificate"
+	}
+	return "key"
+}
+
+// Tell a visitor how a reply can find them before they write, while they can
+// still choose another way to reach seb or include a return address.
+func dmPrompt(v Visitor) string {
+	prompt := "write to seb. only seb reads it.\n"
+	identity := replyIdentity(v)
+	if v.CanReceiveReplies() {
+		return prompt + "if seb replies, come back to mail with this same " + identity + "."
+	}
+	return prompt + "no " + identity + ", so a reply can't find you here. include an email address if you want an answer."
 }
 
 func (c *Content) DeleteMessage(v Visitor, kind, id string) string {
@@ -340,5 +367,5 @@ func (c *Content) InboxAction(v Visitor, action, id, text string) string {
 	case "reject":
 		return "rejected and deleted.\n"
 	}
-	return "replied. they'll see it next time they connect with their key.\n"
+	return "replied. they'll see it next time they check their replies.\n"
 }

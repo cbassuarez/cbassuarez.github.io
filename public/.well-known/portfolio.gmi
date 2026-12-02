@@ -27,19 +27,19 @@ curl https://cbassuarez.com/cli/portfolio/nus    the case study, as text
 
 ## Tenney · 2025–2026
 A just-intonation tuner, lattice and scale builder for performers. Pitch ratios up to the 31-limit sit on a lattice you can touch and hear. iOS and macOS today; the Android app is being built against the same test fixtures, so both have to give the same answers.
-=> ssh://portfolio@ssh.cbassuarez.com/tenney/scales the scale library, on its lattice — Tenney's own scale packs: pick a scale, walk its ratios, see where each sits on the 3·5 lattice.
+=> ssh://portfolio@ssh.cbassuarez.com/tenney/scales the scale library, in the SSH portfolio — Tenney's own scale packs: pick a scale, walk its ratios, see where each sits on the 3·5 lattice.
 => https://tenney.app tenney.app — The app, for iOS and macOS.
 => https://github.com/stagedevices/Tenney browse the source — The Swift app, read here: README, recent commits, every file.
 
 ## dmosh · 2025–2026
 A datamosher that runs in the browser. ffmpeg compiled to WebAssembly transcodes the clip, dmosh edits the raw frame stream, and it re-encodes to MP4 on static hosting with no server. Version 0.2.0 adds a desktop app built with Tauri and Rust.
-=> ssh://portfolio@ssh.cbassuarez.com/dmosh mosh a clip, here — dmosh's own Rust engine runs on this server: pick a clip and an effect, then watch the result play in your terminal.
+=> ssh://portfolio@ssh.cbassuarez.com/dmosh mosh a clip, in the SSH portfolio — dmosh's own Rust engine runs on the SSH server: pick a clip and an effect, then watch the result play in your terminal.
 => https://dmosh.com dmosh.com — The browser version: bring your own clip.
 => https://github.com/cbassuarez/dmosh browse the source — The engine and the app, read here: README, recent commits, every file.
 
 ## Viable Prompt Protocol · 2025–2026
 A tagged, closed-loop protocol for auditable conversations with language models. A deterministic runtime carries the tags, counters and cycles across every turn instead of asking the model to keep them, and it installs as one portable Agent Skill with an MCP server. Version 1.5.
-=> ssh://portfolio@ssh.cbassuarez.com/vpp run the protocol — Type a tagged message and watch VPP's own runtime parse it, advance its state and set the reply's contract.
+=> ssh://portfolio@ssh.cbassuarez.com/vpp run the protocol, in the SSH portfolio — Type a tagged message and watch VPP's own runtime parse it, advance its state and set the reply's contract.
 => https://github.com/cbassuarez/viable-prompt-protocol/blob/main/spec/latest/spec.md read the v1.5 spec — The whole specification, read here.
 => https://github.com/cbassuarez/viable-prompt-protocol browse the source — The runtime, the corpus and the experiments, read here.
 
@@ -50,26 +50,28 @@ A tagged, closed-loop protocol for auditable conversations with language models.
 
 ## Dex Digital Sample Library · 2022–2026
 A free library of people, not sounds: open-access recordings and video from commissioned artists, published under CC BY 4.0. I co-founded it in 2022 and ran it through February 2026: about 5 TB from 25 artists.
-=> ssh://portfolio@ssh.cbassuarez.com/dex browse the library — The catalog as it stands on dexdsl.org: every artist, instrument and season.
+=> ssh://portfolio@ssh.cbassuarez.com/dex browse the library, in the SSH portfolio — The catalog as it stands on dexdsl.org: every artist, instrument and season.
 => https://dexdsl.org dexdsl.org — The library itself, with the recordings and video.
 => https://github.com/dexdsl/dexdsl.github.io browse the source — The site and its catalog data, read here.
 
 ## live surfaces
-This site answers in more than one register, and some of its pieces exist only while people are present. You're in one of them.
-=> /string play String — A shared instrument: you're one string, and people in the browser hear you.
+Some of the work happens between people on the site. You can read about it here; playing String needs the SSH portfolio or a browser.
+=> /string String — A shared instrument. This link plays it in the SSH portfolio; over Gemini, it explains how to join.
 => /board the board — Lines people left, fading a word at a time over ten days. Leave one from there.
 => /room the 404 anteroom — It opens only while two or more people are on the site's 404 page.
 => /feed today's feed — What I did online today, as it happened.
 => /sign sign the guestbook — One line, kept.
+=> https://cbassuarez.com/labs/string play String in a browser — You're one string; the other people there can hear you after they enable sound.
 ```
 ssh -t ssh.cbassuarez.com string   play the shared string
 ssh ssh.cbassuarez.com help        everything else, over ssh
-gemini://gemini.cbassuarez.com/    all of this, over gemini
+gemini://gemini.cbassuarez.com/    linked reading and messages, over Gemini
 ```
 
 ## reach me
-=> /dm write to me — Only I read it, and I can reply to your ssh key.
-=> /mail read my reply — Replies to your key, if there are any.
+Replies come back to the same SSH key or Gemini client certificate you wrote with. They are separate return addresses. Without one, leave an address in your message if you want an answer.
+=> /dm write to me — Only I read it.
+=> /mail read my reply — Return with the same key or certificate.
 ```
 ssh ssh.cbassuarez.com dm          write to me; I can reply to your key
 contact@cbassuarez.com

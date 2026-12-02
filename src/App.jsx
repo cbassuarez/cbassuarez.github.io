@@ -1566,6 +1566,16 @@ function SiteVersion() {
   );
 }
 
+function TerminalAccessLinks() {
+  return (
+    <p>
+      <code>ssh ssh.cbassuarez.com</code>{' '}[ <a href="/access">access</a> ]
+      <br />
+      <a href="gemini://gemini.cbassuarez.com/"><code>gemini://gemini.cbassuarez.com/</code></a>
+    </p>
+  );
+}
+
 function HomePage({ shellMode = false }) {
   const isMobile = useIsMobile();
   const hits = useTruthfulHitCounter();
@@ -1715,6 +1725,7 @@ function HomePage({ shellMode = false }) {
 
         <p>
         visit <a href="/works">works</a> to explore pieces; the <a href="/portfolio">portfolio</a> for design and engineering work; <a href="/contact">contact</a> for commissions, performances, and collaborations; </p>
+        <TerminalAccessLinks />
         
         <p>
                 or let the site choose a random{' '}
@@ -1838,6 +1849,7 @@ function HomePage({ shellMode = false }) {
           <p>
             currently building live cybernetic works. visit <a href="/works">works</a> to explore pieces, the <a href="/portfolio">portfolio</a> for design and engineering work, or <a href="/contact">contact</a> for commissions, performances, and collaborations.
           </p>
+          <TerminalAccessLinks />
           <p>
             I also create tools: <a href="/portfolio/nus">nus</a>, <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://github.com/stagedevices/Tenney" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://github.com/cbassuarez/SyncTimer" target="_blank" rel="noreferrer">SyncTimer</a>.
           </p>
@@ -1944,6 +1956,7 @@ function HomePage({ shellMode = false }) {
                 <p>
                   currently building live cybernetic works. visit <a href="/works">works</a> to explore pieces, the <a href="/portfolio">portfolio</a> for design and engineering work, or <a href="/contact">contact</a> for commissions, performances, and collaborations.
                 </p>
+                <TerminalAccessLinks />
                 <p>
                   press page: [ <a href="/press">open</a> ] | cv: [ <a href="/press/suarez-solis_sebastian_cv_may2026.pdf" target="_blank" rel="noreferrer" download>download PDF</a> ]
                 </p>
@@ -2683,19 +2696,18 @@ function ContactPage() {
       <h3>other ways to reach me</h3>
       <p>
         a <a href="/board">board</a> for leaving a line, and a box for writing to me with replies, in the browser or
-        from a terminal. messages fade over ten days.
+        from your own terminal. over ssh, replies come back to the same key you wrote with. without a key, leave an
+        address in your message if you want an answer. once read, messages fade over ten days.
       </p>
       <pre>
-        {`ssh ssh.cbassuarez.com dm      write to me (type, then ctrl-d)
-ssh ssh.cbassuarez.com mail    my reply, if you wrote with a key
-ssh ssh.cbassuarez.com post    leave a line on the board
-ssh ssh.cbassuarez.com board   read the board
-ssh ssh.cbassuarez.com help    everything else over ssh
-gemini://gemini.cbassuarez.com/dm   write to me over gemini
-ssh portfolio@ssh.cbassuarez.com            my portfolio, interactive
-curl https://cbassuarez.com/cli/portfolio   my portfolio, in plain text
-curl https://cbassuarez.com/cli             the letter`}
+        {`ssh ssh.cbassuarez.com dm
+ssh ssh.cbassuarez.com mail`}
       </pre>
+      <p>
+        the first command opens a message: type, then press ctrl-d on a new line to send. the second checks
+        for my reply. over <a href="gemini://gemini.cbassuarez.com/dm">Gemini</a>, use the same client
+        certificate to write and return. <a href="/access">all the ways in</a>.
+      </p>
 
       <hr />
 
@@ -3056,42 +3068,48 @@ function AccessPage() {
       <hr />
 
       <p>
-        this site is reachable in five registers. each one returns the same
-        essential thing — that this is seb's site, that it has some live
-        surfaces, and how to reach the operator. the registers differ in
-        the texture of the reply.
+        some of the work is here to read. some of it happens between people on the site.
+        you can enter from your own terminal or a Gemini browser: read the work, play String,
+        or write to me.
       </p>
+      <p>start with the letter. reading needs no account or key. each command below starts a new visit.</p>
 
       <div style={{ marginTop: '1em' }}>
         <p style={rowStyle}>
-          <code style={labelStyle}>https://cbassuarez.com</code>
-          <span>the React site you are looking at.</span>
+          <code style={labelStyle}>ssh ssh.cbassuarez.com</code>
+          <span>a short letter, then choices for reading, playing or writing. it prints and closes.</span>
+        </p>
+        <p style={rowStyle}>
+          <code style={labelStyle}>ssh portfolio@ssh.cbassuarez.com</code>
+          <span>the portfolio, interactive. arrows choose, enter opens, esc goes back, q leaves.</span>
+        </p>
+        <p style={rowStyle}>
+          <code style={labelStyle}>ssh -t ssh.cbassuarez.com string</code>
+          <span>play with people on the site. space plucks, q leaves; sound is in the browser.</span>
+        </p>
+        <p style={rowStyle}>
+          <code style={labelStyle}><a href="gemini://gemini.cbassuarez.com/">gemini://gemini.cbassuarez.com/</a></code>
+          <span>the letter, linked reading, the board and messages. open in a Gemini browser.</span>
         </p>
         <p style={rowStyle}>
           <code style={labelStyle}>curl https://cbassuarez.com/cli</code>
           <span>the hand-typed letter, in plain text.</span>
         </p>
         <p style={rowStyle}>
-          <code style={labelStyle}>ssh portfolio@ssh.cbassuarez.com</code>
-          <span>the portfolio, interactive.</span>
-        </p>
-        <p style={rowStyle}>
           <code style={labelStyle}>curl https://cbassuarez.com/cli/portfolio</code>
           <span>the portfolio, in plain text.</span>
-        </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}>ssh ssh.cbassuarez.com</code>
-          <span>the letter, the board, messages to me, and String to play (<code>ssh ssh.cbassuarez.com help</code>).</span>
-        </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}>gemini://gemini.cbassuarez.com</code>
-          <span>the Gemini protocol mirror.</span>
         </p>
         <p style={rowStyle}>
           <code style={labelStyle}><a href="/humans.txt">/humans.txt</a></code>
           <span>the operator's signed colophon.</span>
         </p>
       </div>
+
+      <p>
+        <a href="/contact">write to me</a> from here or from a terminal. ssh replies need the same ssh key;
+        Gemini replies need the same client certificate. those are separate return addresses. without one,
+        leave an address in your message. for the full command list: <code>ssh ssh.cbassuarez.com help</code>.
+      </p>
 
       <p style={{ marginTop: '1.5em' }}>live pieces in the browser:</p>
 

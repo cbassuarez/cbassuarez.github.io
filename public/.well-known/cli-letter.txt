@@ -3,37 +3,36 @@ hello.
 this is cbassuarez.com from the command line.
 i'm seb. i make cybernetic music systems.
 
-the live surfaces:
-  /labs/string    a shared string instrument
-  /labs/repl      a live-coding repl in score-grid notation
-  /labs/feed      everything i did online today
-  /labs/guestbook a place to leave a small mark
-  /board          lines people left, fading over ten days
-
-the offline ones:
-  let go / letting go · THE TUB · String · Praetorius
-
-if you want to talk:  contact@cbassuarez.com
-if you want to read:  this came from /humans.txt
+some of the work is here to read. some of it happens between
+people on the site.
 
 from here:
-  ssh ssh.cbassuarez.com dm           write to me (type, then ctrl-d)
-  ssh ssh.cbassuarez.com mail         my reply, if you wrote with a key
-  ssh ssh.cbassuarez.com post         leave a line on the board
-  ssh -t ssh.cbassuarez.com string    play the string; the browsers hear you
-  ssh ssh.cbassuarez.com repl < patch.txt | mpv -    play a /labs/repl patch
-  ssh portfolio@ssh.cbassuarez.com   my portfolio, interactive
-  ssh ssh.cbassuarez.com help         everything else
 
-  curl https://cbassuarez.com/cli/portfolio   my portfolio
-  curl https://cbassuarez.com/cli/feed        what's happening today
-  curl https://cbassuarez.com/cli/string      /labs/string state
-  curl https://cbassuarez.com/cli/room        /404 anteroom state
-  curl https://cbassuarez.com/cli/works       list of works
-  curl https://cbassuarez.com/cli/version     build label
-  curl https://cbassuarez.com/cli/contact     how to reach me
-  curl https://cbassuarez.com/cli/repl        what /labs/repl is
+to read:
+  ssh portfolio@ssh.cbassuarez.com
+  my portfolio, interactive. arrows choose, enter opens, q leaves.
 
-  gemini://gemini.cbassuarez.com/     all of this, over gemini
+to play:
+  ssh -t ssh.cbassuarez.com string
+  one string in a shared instrument. people with String open and
+  sound enabled in their browser can hear you. space plucks, q leaves.
+
+to write:
+  ssh ssh.cbassuarez.com dm
+  type, then ctrl-d on a new line. only i read it.
+  if you connect with an ssh key, i can reply to that key:
+  ssh ssh.cbassuarez.com mail
+  come back with the same key. without one, leave an address
+  in your message, or write to contact@cbassuarez.com.
+
+for the board, feed, repl and other commands:
+  ssh ssh.cbassuarez.com help
+
+other ways in:
+  https://cbassuarez.com/access
+  gemini://gemini.cbassuarez.com/
+  the letter, portfolio and messages in a Gemini browser.
+
+this letter ends here. each command above starts a new visit.
 
 — seb

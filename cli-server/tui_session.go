@@ -162,7 +162,7 @@ func (m *tuiModel) perform(in *tuiIntent, s ssh.Session, c *Content, v Visitor, 
 		playString(s, c, v, keys)
 		fmt.Fprint(s, "\x1b[2J")
 	case "dm":
-		m.runInput(s, keys, mu, tuiText.WriteDM, func(t string) string { return c.SendDM(v, t) })
+		m.runInput(s, keys, mu, dmPrompt(v), func(t string) string { return c.SendDM(v, t) })
 	case "post":
 		m.runInput(s, keys, mu, tuiText.WritePost, func(t string) string { return c.PostBoard(v, t) })
 	case "sign":
@@ -170,7 +170,8 @@ func (m *tuiModel) perform(in *tuiIntent, s ssh.Session, c *Content, v Visitor, 
 	}
 }
 
-// runInput takes the screen for writing, then reports the result in the footer.
+// runInput takes the screen for writing, then opens the full result for reading.
+// A footer cannot hold reply/retry instructions, especially in a narrow window.
 func (m *tuiModel) runInput(s ssh.Session, keys <-chan string, mu *sync.Mutex, prompt string, send func(string) string) {
 	fmt.Fprint(s, "\x1b[2J\x1b[H\x1b[?25h")
 	text := readMessage(s, crlfWriter{s}, keys, prompt)
@@ -180,6 +181,17 @@ func (m *tuiModel) runInput(s ssh.Session, keys <-chan string, mu *sync.Mutex, p
 	}
 	fmt.Fprint(s, "\x1b[?25l\x1b[2J")
 	mu.Lock()
-	m.status = strings.ReplaceAll(result, "\n", " ")
+	m.showWriteResult(result)
 	mu.Unlock()
+}
+
+func (m *tuiModel) showWriteResult(result string) {
+	if result == tuiText.NothingSent {
+		m.status = result
+		return
+	}
+	m.status = ""
+	resultScreen := m.sub("doc", tuiText.WriteResult)
+	resultScreen.blocks = plainBlocks(result)
+	m.push(resultScreen)
 }
