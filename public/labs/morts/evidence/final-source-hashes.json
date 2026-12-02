@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "source_files_sha256": {
+    "public/labs/morts/index.html": "c65653f602b78bd40a9d7e66d5930b08b8ed2b9adb08902f8256c98c566a5d32",
+    "public/labs/morts/script.js": "176ab2616bd736bd07312a2e374aace2b00784d3ace7b64ce646b294c158f565",
+    "public/labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+    "public/labs/morts/accounting.js": "7380437dc87691a3cfe02907df3f251d21c175c6b2b04c527d438de16f0c0e7e",
+    "scripts/microwear/capture_reference.py": "a915a49dabc9673f6e1bdbf3048dcfde4d3de80208c83f7038aa37cba8567a51",
+    "scripts/microwear/analyze_reference.py": "7e1a24529b4c30b74c0559c9898c43555fd8d452dd7913145c524eaf0c429950",
+    "public/labs/morts/evidence/index.html": "2c85b78db4ca990bf79e3e0c4f366353a587e2360e0a3e6c3e5fedcb56e23bc8",
+    "public/labs/morts/evidence/reference-account.json": "4b280a044d8d0dd25e3bf086df4871fc3d4e9b1469b4a0b107cc3c74b3e382da"
+  },
+  "ui_reference": {
+    "repositoryRevision": "98b144620b908002eb116bb566f766f009d6b7fe",
+    "path": "public/labs/string/index.html",
+    "sha256": "4643a29ed0cc3fa9453946d1880b36303d4aa082cd3c946224ff704e9d64b13b"
+  },
+  "note": "After capture: interface aligned to String98b1446; definition/arithmetic copy and explicit reference battery-mort account restored; reference JSON loaded for reference-only accounting; page-exit/BFCache and zero-work handling corrected; accounting.js gained a pure unit-conversion helper. Workload engine and computation loop unchanged. Revised interface/exit paths were not physically remeasured. Exact measured HTML/controller/accounting snapshots preserved."
+}

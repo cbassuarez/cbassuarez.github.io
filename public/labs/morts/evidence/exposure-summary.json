@@ -1,0 +1,355 @@
+{
+  "verification": "passed",
+  "protocol": "microwear-exposure/1",
+  "verifierSha256": "1d26644b5e60f4b39946e5756d9303bcd7312cfb4c6fef6a1df06f8142bd0b5d",
+  "methods": {
+    "energy": "Sum interval-average CPU power times raw interval/phase intersection duration; no tail extrapolation.",
+    "background": "Analytic integral of the line joining time-weighted idle power at baseline/recovery phase midpoints, over observed load intervals.",
+    "temperature": "Duration-weighted average, minimum and maximum of available CPU sensor readings in each phase.",
+    "workload": "SHA-256 of previousDigest || seed independently checked at every nonzero checkpoint and final snapshot; aggregate count/timing arithmetic checked.",
+    "comparisonTolerance": {
+      "relative": 1e-10,
+      "absolute": 1e-07
+    }
+  },
+  "limits": [
+    "This verifies receipt arithmetic and recorded final-step witnesses, not instrument accuracy or authenticity of a remote receipt.",
+    "The intervening SHA chains are not replayed; reported step counts are not independently proven by full replay.",
+    "macmon is a whole-CPU power estimate, not an externally calibrated or per-tab energy measurement.",
+    "Clipped sample intervals assume uniform average power and temperature within each instrument interval.",
+    "Idle-estimator alternatives are sensitivity bounds for this calculation, not statistical uncertainty bounds.",
+    "No endurance, fatigue, irreversible deterioration or device failure endpoint is measured or validated.",
+    "No energy-to-wear conversion is applied; microwear remains unavailable."
+  ],
+  "records": [
+    {
+      "file": "exposure-full-1.json",
+      "sha256": "fd97e8c6e0a81b5600bda04602912c8e314c11dca19199756f64dda3602c5e5d",
+      "runId": "RwEoA-QI0gGI85N62f_z2H0G",
+      "verification": "passed",
+      "reason": "completed",
+      "hardware": {
+        "model": "Mac16,8"
+      },
+      "powerSource": {
+        "plugged": true,
+        "charging": true
+      },
+      "loadSeconds": 30.02285986328125,
+      "coveredLoadSeconds": 30.02285986328125,
+      "grossCpuEnergyJ": 255.6492092842937,
+      "backgroundCpuEnergyJ": 46.16235427772369,
+      "incrementalCpuEnergyJ": 209.48685500657,
+      "alternativeIdleEstimates": {
+        "baselineOnlyIncrementalJ": 215.78020754529993,
+        "recoveryOnlyIncrementalJ": 203.19372988324153,
+        "incrementalRangeJ": [
+          203.19372988324153,
+          215.78020754529993
+        ],
+        "meaning": "Sensitivity to idle estimator; not a confidence interval or calibrated error bound."
+      },
+      "phaseStatistics": {
+        "baseline": {
+          "durationSeconds": 8.007767333984376,
+          "coveredSeconds": 8.007767333984376,
+          "coverage": 1.0,
+          "sampleCount": 17,
+          "cpuEnergyJ": 10.633953301515625,
+          "meanCpuPowerW": 1.327954829105225,
+          "temperature": {
+            "meanC": 50.4621901373662,
+            "minC": 47.29705,
+            "maxC": 51.303101,
+            "coveredSeconds": 8.007767333984376
+          }
+        },
+        "load": {
+          "durationSeconds": 30.02285986328125,
+          "coveredSeconds": 30.02285986328125,
+          "coverage": 1.0,
+          "sampleCount": 61,
+          "cpuEnergyJ": 255.6492092842937,
+          "meanCpuPowerW": 8.515151802608898,
+          "temperature": {
+            "meanC": 57.615911802434354,
+            "minC": 50.933769,
+            "maxC": 60.716259,
+            "coveredSeconds": 30.02285986328125
+          }
+        },
+        "recovery": {
+          "durationSeconds": 8.00639306640625,
+          "coveredSeconds": 8.00639306640625,
+          "coverage": 1.0,
+          "sampleCount": 17,
+          "cpuEnergyJ": 13.988646933840087,
+          "meanCpuPowerW": 1.747184633306922,
+          "temperature": {
+            "meanC": 55.09621219927849,
+            "minC": 51.195225,
+            "maxC": 59.380421,
+            "coveredSeconds": 8.00639306640625
+          }
+        }
+      },
+      "workload": {
+        "reportedSteps": 122441006,
+        "occupiedMs": 96161.89999999944,
+        "checkpointCount": 736,
+        "nonzeroCheckpointFinalOperationsVerified": 732,
+        "workers": [
+          {
+            "id": 0,
+            "reportedSteps": 30559779,
+            "occupiedMs": 24040.299999999814,
+            "checkpointCount": 184,
+            "nonzeroCheckpointFinalOperationsVerified": 183,
+            "finalOperationVerified": true,
+            "reportedDone": true,
+            "reportedVerified": true
+          },
+          {
+            "id": 1,
+            "reportedSteps": 30538351,
+            "occupiedMs": 24040.700000000186,
+            "checkpointCount": 183,
+            "nonzeroCheckpointFinalOperationsVerified": 182,
+            "finalOperationVerified": true,
+            "reportedDone": true,
+            "reportedVerified": true
+          },
+          {
+            "id": 2,
+            "reportedSteps": 30619271,
+            "occupiedMs": 24040.89999999944,
+            "checkpointCount": 185,
+            "nonzeroCheckpointFinalOperationsVerified": 184,
+            "finalOperationVerified": true,
+            "reportedDone": true,
+            "reportedVerified": true
+          },
+          {
+            "id": 3,
+            "reportedSteps": 30723605,
+            "occupiedMs": 24040,
+            "checkpointCount": 184,
+            "nonzeroCheckpointFinalOperationsVerified": 183,
+            "finalOperationVerified": true,
+            "reportedDone": true,
+            "reportedVerified": true
+          }
+        ],
+        "scope": "Checks final SHA operation at each checkpoint, not the intervening chain or reported step count by replay."
+      },
+      "boundary": "Whole-CPU load interval minus interpolated bracketing idle power; processes other than this page remain in scope.",
+      "credentialsAbsent": true,
+      "energyToWearConversionAbsent": true,
+      "wearStatus": "uncalibrated",
+      "microwear": null
+    },
+    {
+      "file": "exposure-zero-load.json",
+      "sha256": "163e15fc2a9c795bdeb19abcd527b062b0ab5f2970eae0bf5906ba14296204b6",
+      "runId": "6Y25eJmo38bfc8VIY_HccUl1",
+      "verification": "passed",
+      "reason": "stopped by you",
+      "hardware": {
+        "model": "Mac16,8"
+      },
+      "powerSource": {
+        "plugged": true,
+        "charging": true
+      },
+      "loadSeconds": 0,
+      "coveredLoadSeconds": 0,
+      "grossCpuEnergyJ": 0,
+      "backgroundCpuEnergyJ": 0,
+      "incrementalCpuEnergyJ": 0,
+      "alternativeIdleEstimates": null,
+      "phaseStatistics": {
+        "baseline": {
+          "durationSeconds": 4.086511962890625,
+          "coveredSeconds": 4.086511962890625,
+          "coverage": 1.0,
+          "sampleCount": 10,
+          "cpuEnergyJ": 5.697326437977539,
+          "meanCpuPowerW": 1.394178333433164,
+          "temperature": {
+            "meanC": 53.066079180313984,
+            "minC": 49.696316,
+            "maxC": 54.339169,
+            "coveredSeconds": 4.086511962890625
+          }
+        },
+        "load": {
+          "durationSeconds": 0,
+          "coveredSeconds": 0,
+          "coverage": 0,
+          "sampleCount": 0,
+          "cpuEnergyJ": 0,
+          "meanCpuPowerW": null,
+          "temperature": {
+            "meanC": null,
+            "minC": null,
+            "maxC": null,
+            "coveredSeconds": 0
+          }
+        },
+        "recovery": {
+          "durationSeconds": 0,
+          "coveredSeconds": 0,
+          "coverage": 0,
+          "sampleCount": 0,
+          "cpuEnergyJ": 0,
+          "meanCpuPowerW": null,
+          "temperature": {
+            "meanC": null,
+            "minC": null,
+            "maxC": null,
+            "coveredSeconds": 0
+          }
+        }
+      },
+      "workload": {
+        "reportedSteps": 0,
+        "occupiedMs": 0.0,
+        "checkpointCount": 0,
+        "nonzeroCheckpointFinalOperationsVerified": 0,
+        "workers": [],
+        "scope": "Checks final SHA operation at each checkpoint, not the intervening chain or reported step count by replay."
+      },
+      "boundary": "No load phase: assigned benchmark exposure is zero; baseline/page CPU expenditure is not zero.",
+      "credentialsAbsent": true,
+      "energyToWearConversionAbsent": true,
+      "wearStatus": "uncalibrated",
+      "microwear": null
+    },
+    {
+      "file": "exposure-early-stop.json",
+      "sha256": "a2188fa133bd10ddd49dce6d0dd417b03a7d5550437c8e90c1c5b3ea1ebfc1b1",
+      "runId": "ucOdzQUdgoUf4AQbadP05BIc",
+      "verification": "passed",
+      "reason": "stopped by you",
+      "hardware": {
+        "model": "Mac16,8"
+      },
+      "powerSource": {
+        "plugged": true,
+        "charging": true
+      },
+      "loadSeconds": 23.45540673828125,
+      "coveredLoadSeconds": 23.45540673828125,
+      "grossCpuEnergyJ": 187.8329311766377,
+      "backgroundCpuEnergyJ": 39.19552855460707,
+      "incrementalCpuEnergyJ": 148.6374026220306,
+      "alternativeIdleEstimates": {
+        "baselineOnlyIncrementalJ": 152.1372213723627,
+        "recoveryOnlyIncrementalJ": 145.13853960189292,
+        "incrementalRangeJ": [
+          145.13853960189292,
+          152.1372213723627
+        ],
+        "meaning": "Sensitivity to idle estimator; not a confidence interval or calibrated error bound."
+      },
+      "phaseStatistics": {
+        "baseline": {
+          "durationSeconds": 8.01253125,
+          "coveredSeconds": 8.01253125,
+          "coverage": 1.0,
+          "sampleCount": 17,
+          "cpuEnergyJ": 12.193904522273193,
+          "meanCpuPowerW": 1.5218542233171561,
+          "temperature": {
+            "meanC": 51.33704957540666,
+            "minC": 48.739887,
+            "maxC": 54.087482,
+            "coveredSeconds": 8.01253125
+          }
+        },
+        "load": {
+          "durationSeconds": 23.45540673828125,
+          "coveredSeconds": 23.45540673828125,
+          "coverage": 1.0,
+          "sampleCount": 47,
+          "cpuEnergyJ": 187.8329311766377,
+          "meanCpuPowerW": 8.008086718448507,
+          "temperature": {
+            "meanC": 58.46485911757418,
+            "minC": 49.181499,
+            "maxC": 61.060673,
+            "coveredSeconds": 23.45540673828125
+          }
+        },
+        "recovery": {
+          "durationSeconds": 8.00393798828125,
+          "coveredSeconds": 8.00393798828125,
+          "coverage": 1.0,
+          "sampleCount": 18,
+          "cpuEnergyJ": 14.569061471610839,
+          "meanCpuPowerW": 1.8202366751143924,
+          "temperature": {
+            "meanC": 56.58946832824022,
+            "minC": 54.493263,
+            "maxC": 59.918514,
+            "coveredSeconds": 8.00393798828125
+          }
+        }
+      },
+      "workload": {
+        "reportedSteps": 85941376,
+        "occupiedMs": 75199.40000000317,
+        "checkpointCount": 575,
+        "nonzeroCheckpointFinalOperationsVerified": 571,
+        "workers": [
+          {
+            "id": 0,
+            "reportedSteps": 21544411,
+            "occupiedMs": 18802.200000000186,
+            "checkpointCount": 143,
+            "nonzeroCheckpointFinalOperationsVerified": 142,
+            "finalOperationVerified": true,
+            "reportedDone": true,
+            "reportedVerified": true
+          },
+          {
+            "id": 1,
+            "reportedSteps": 21476335,
+            "occupiedMs": 18801.900000002235,
+            "checkpointCount": 143,
+            "nonzeroCheckpointFinalOperationsVerified": 142,
+            "finalOperationVerified": true,
+            "reportedDone": true,
+            "reportedVerified": true
+          },
+          {
+            "id": 2,
+            "reportedSteps": 21402558,
+            "occupiedMs": 18792.800000000745,
+            "checkpointCount": 146,
+            "nonzeroCheckpointFinalOperationsVerified": 145,
+            "finalOperationVerified": true,
+            "reportedDone": true,
+            "reportedVerified": true
+          },
+          {
+            "id": 3,
+            "reportedSteps": 21518072,
+            "occupiedMs": 18802.5,
+            "checkpointCount": 143,
+            "nonzeroCheckpointFinalOperationsVerified": 142,
+            "finalOperationVerified": true,
+            "reportedDone": true,
+            "reportedVerified": true
+          }
+        ],
+        "scope": "Checks final SHA operation at each checkpoint, not the intervening chain or reported step count by replay."
+      },
+      "boundary": "Whole-CPU load interval minus interpolated bracketing idle power; processes other than this page remain in scope.",
+      "credentialsAbsent": true,
+      "energyToWearConversionAbsent": true,
+      "wearStatus": "uncalibrated",
+      "microwear": null
+    }
+  ]
+}

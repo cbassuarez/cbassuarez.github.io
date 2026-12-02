@@ -1,0 +1,33 @@
+{
+  "kind": "actual-battery-use-published-wear-model",
+  "model": "schmalstieg-2014-sanyo-cycle/1",
+  "sourceSha256": {
+    "public/labs/morts/index.html": "fb6a279113da942b085e039d20adc5b700f739ae6f0b6d57b848ffb4818f24e7",
+    "public/labs/morts/script.js": "5287c6c5d9d5020b8ae79a5974e35e34c1c8a27405f1b7217e585dfc7ece6de8",
+    "public/labs/morts/meter.js": "44a71a8095e389d534d590fbe99fa6dd3678dc604243c33a0be92ea581ded411",
+    "public/labs/morts/wear-model.js": "7b0ca30895a2740d779c4127d6a78865f68159ab5c44c5de44101dd454dfbc32",
+    "public/labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+    "public/labs/morts/accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+    "scripts/microwear/battery_meter.c": "55cb3c39b52adcb175f86c8b204c4ee3a5d416d7521a7cc72838f11ef559f856",
+    "scripts/microwear/serve_metered.py": "a6b3cb80b140fc39202f35c3552777423df9620f4af4e2f1edafe9c5d28bd041",
+    "scripts/microwear/verify_battery_wear.py": "483b02a2894b0996b185ab30e4813bc37e828b1ec631ecd2079b7774bd224ae0"
+  },
+  "artifactSha256": {
+    "battery-wear-full-1.json": "287e61fa417672e242e5afc6d417095da447f856c722c5153e07f24ae0d010ea",
+    "battery-wear-full-2.json": "de2382a13e64b3c6ae7318d7ac776915e54fdac8644768125f58a99697231ac3",
+    "battery-wear-early-stop.json": "d1e0eef82aa1f331a7a991dd5f2cadec76449222618d52eb3cdcbc28f687577e",
+    "battery-wear-zero-load.json": "be22737e575e7428d7881bfdd3959a0158390663a55bababc993ae74a199c196",
+    "battery-wear-model.json": "21e206467311b3ba0db2aeebf44f378e9682897127c4c7201be798ad6efff6b0",
+    "battery-wear-summary.json": "61cf177f5222eadd26b55ca5066e90f65b56eddd8f5b964c26fae36c3ab43823"
+  },
+  "capturedController": {
+    "file": "battery-captured-controller.js",
+    "sha256": "68a80a61267543f954a34dc7022fa7b3a00f304490289be33a57ae5b4aeeda0a",
+    "note": "All four receipts captured this controller. Later changes expose state sensitivity and make the dialog explain wear; model, meter, workload and native calculation are unchanged."
+  },
+  "limits": [
+    "Conditional transferred-cell wear model, not measured capacity fade.",
+    "Firmware current integration has not been calibrated against an external meter; remaining-charge gauge comparison disagrees and is retained.",
+    "Aging-state scenarios are not confidence intervals."
+  ]
+}

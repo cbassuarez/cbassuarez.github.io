@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Microwear — battery dose and modeled wear</title></head>
+<body>
+<header><a href="../">return to Microwear</a></header>
+<main>
+<h1>Microwear: battery dose and modeled wear</h1>
+<p>Microwear estimates the irreversible cycling-related battery capacity loss attributable to this benchmark, in millionths of a 20% capacity-loss service budget.</p>
+<p><strong>Measured dose; inferred wear.</strong> The visitor’s battery current and state supply the input to a published cycling-capacity model. Its transfer from the tested Sanyo cell to this laptop is unvalidated. No sensor resolves the visit’s permanent capacity change.</p>
+<h2>Unit</h2>
+<p>One microwear is <code>0.20 / 1,000,000 = 0.0000002</code> of original capacity. The endpoint is 80% retained capacity, a service criterion. This is a modeled capacity-budget fraction, not a probability of device death. Recharging restores stored charge without reversing capacity loss.</p>
+<h2>From this run to its account</h2>
+<p>The local helper reads selected battery-controller current, voltage, temperature, state of charge and reported capacity at a requested 1 Hz. One run identifier connects idle, CPU workload and recovery. A line joining the before/after mean idle currents supplies a comparison over the same load window. Both model profiles begin at the same assumed prior cycling loss.</p>
+<p>The <a href="published-model.md">complete derivation</a>, <a href="battery-wear-model.json">model record</a> and <a href="../wear-model.js">calculation source</a> specify the published coefficients, voltage lookup, throughput units, stable state update and capacity budget. The primary estimate allocates all reported capacity deficit to cycling. Half and quarter allocations expose sensitivity to that assumption; they are not confidence bounds. Hash checkpoints witness computation separately from battery dose.</p>
+<h2>Experimental basis and transfer</h2>
+<p>Schmalstieg and colleagues tested Sanyo UR18650E NMC/graphite cells. Cycle tests varied state of charge and cycle depth at 35°C and 1C. Their <a href="https://www.citelec.org/EVS27/download.php?f=papers%2FEVS27-2870281.pdf">2013 experimental paper</a> describes capacity and resistance checkups. Microwear uses the subsequent <a href="https://doi.org/10.1016/j.jpowsour.2014.02.012">2014 cycling fit</a> and <a href="https://raw.githubusercontent.com/NatLabRockies/BLAST-Lite/main/blast/models/nmc111_gr_Sanyo2Ah_2014.py">NREL’s reproduction</a>.</p>
+<p><strong>The cycling fit has no temperature or C-rate correction.</strong> Laptop chemistry, current, pack behavior, prior damage and the very small discharge excursion remain transfer assumptions. Recorded temperature documents that gap; it does not repair it. This is a conditional model estimate, not a direct measurement of wear.</p>
+<h2>Verification</h2>
+<p>The <a href="battery-wear-summary.json">independent calculation</a> reproduces the four receipts using a separate standard-library implementation of the published equations. It checks recorded-current arithmetic and model output, rather than physical aging.</p>
+<table border="1" cellpadding="6">
+<caption>Actual battery-run receipts; rounded values</caption>
+<thead><tr><th scope="col">Run</th><th scope="col">Load (s)</th><th scope="col">Measured discharge (mAh)</th><th scope="col">Estimated idle (mAh)</th><th scope="col">Modeled microwear</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="battery-wear-full-1.json">Full 1</a></th><td>30.022</td><td>26.497</td><td>13.043</td><td>0.165214</td></tr>
+<tr><th scope="row"><a href="battery-wear-full-2.json">Full 2</a></th><td>30.016</td><td>28.654</td><td>13.353</td><td>0.167270</td></tr>
+<tr><th scope="row"><a href="battery-wear-early-stop.json">Early stop</a></th><td>6.395</td><td>5.445</td><td>2.738</td><td>0.027005</td></tr>
+<tr><th scope="row"><a href="battery-wear-zero-load.json">Zero load</a></th><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</tbody></table>
+<p>All four receipts report 100% load coverage and no software errors. Full 2 completed its load and was stopped during recovery after 5.937 seconds. Zero load started no workers; its zero assigns no benchmark expenditure. The other runs used four workers.</p>
+<p><strong>Sensor cross-check:</strong> the controller’s remaining-charge changes disagree with the current integrals in these short runs. The cause is unknown. The summary retains that discrepancy; no correction was applied. Absolute discharge accuracy still requires an independent meter.</p>
+<p>These are native SMC battery readings and model outputs. Capacity fade was not directly observed. Independent sensor calibration and validation of aging on this laptop remain unestablished. The account must reproduce from the raw samples and declared state. The <a href="../README.md">implementation notes</a> describe the helper. Matched-cell capacity checks and held-out profiles can test the model transfer. Unbriefed visitor understanding remains a separate check.</p>
+<p>AC, charging, non-discharge, missing or insufficient readings yield no wear amount. A nonpositive comparison retains its signed value without a positive bill. Missing data must not become a reference bill. Mixed run identifiers, workers continuing after stop or arithmetic that cannot be reproduced falsify the corresponding software claim. A failed transfer check defeats the laptop wear interpretation even if the arithmetic is correct.</p>
+<h2>Preserved evidence</h2>
+<ul>
+<li><a href="README.md">Evidence notes</a> and the <a href="lab-protocol.md">earlier lab protocol</a>. The protocol’s former model-selection status is historical; its validation requirements remain applicable.</li>
+<li><a href="exposure-summary.json">Previous CPU-exposure arithmetic</a>, <a href="exposure-manifest.json">source manifest</a> and <a href="exposure-full-1.json">full-run record</a>. These do not validate battery wear.</li>
+<li><a href="reference-v6-report.html">Historical reference experiment</a> and <a href="reference-telemetry.jsonl">raw telemetry</a>. Their reference values and energy/cycle units do not supply this visitor’s dose.</li>
+<li><a href="battery-telemetry-cadence.json">Earlier registry-cadence observation</a>; the current sampler uses selected SMC keys.</li>
+<li><a href="methodology.md">Original implementation audit</a>: tuned coefficients, two ledgers sharing a work counter and GPU work omitted from their calculation.</li>
+</ul>
+<h2>Artistic method</h2>
+<p>Paglen and Crawford’s <a href="https://paglen.studio/2020/04/29/imagenet-roulette/">ImageNet Roulette</a> produced classifications with the mechanism it examined. <a href="https://excavating.ai/">Excavating AI</a> traced such outputs to their taxonomy and labeled examples. Microwear requires a corresponding chain from the visitor’s operation through physical readings to the model and its experimental basis.</p>
+</main><footer><a href="../">return to Microwear</a></footer>
+</body></html>

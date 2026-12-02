@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Microwear — reference account and evidence</title>
+<style>
+  * { box-sizing: border-box; }
+  html { background: #fff; color: #1c1c1c; }
+  body { max-width: 72ch; margin: 0 auto; padding: 28px 20px 48px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+  h1, h2 { font-weight: 400; line-height: 1.2; }
+  h1 { font-size: 2rem; }
+  h2 { margin-top: 2rem; font-size: 1.4rem; }
+  a { color: #00e; text-decoration: underline; text-underline-offset: 2px; }
+  a:visited { color: #551a8b; }
+  a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: .8rem 0; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; margin-bottom: .5rem; }
+  th, td { padding: .45rem .8rem .45rem 0; text-align: right; border-bottom: 1px solid #ddd; }
+  th { font-weight: 400; }
+  th:first-child, td:first-child { text-align: left; }
+  code { overflow-wrap: anywhere; font-size: .9em; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+  li { margin: .35rem 0; }
+  footer { margin-top: 2rem; }
+</style>
+</head>
+<body>
+<header><a href="../">return to Microwear</a></header>
+<main>
+<h1>Microwear: reference account</h1>
+<p><strong>The claim:</strong> this webpage causes additional resource expenditure on the visitor’s device and makes that expenditure inspectable.</p>
+<p>Three complete visits showed higher estimated CPU power during the workload than during either bracketing idle period on this reference Mac. Independent replays matched every reported hash chain. This supports a bounded computation account and an observed physical response on one configuration. It does not establish energy or device-life loss for your visit.</p>
+
+<h2>Unit of account</h2>
+<p>One <strong>reference battery-mort</strong> denotes one-millionth of a constructed nominal rated-cycle energy budget for the reference battery. It is an energy-accounting convention. It does not denote one-millionth of actual device life lost.</p>
+<p>Apple identifies Mac16,8 as a <a href="https://support.apple.com/en-us/108052">14-inch 2024 model</a>, specifies a <a href="https://support.apple.com/en-us/121553">72.4 Wh battery for the M4 Pro model</a>, and lists a <a href="https://support.apple.com/en-us/102888">maximum cycle count of 1,000</a>. The arithmetic is:</p>
+<pre><code>nominal battery energy = 72.4 Wh × 3,600 J/Wh
+                       = 260,640 J
+nominal cycle budget   = 260,640 J × 1,000
+                       = 260,640,000 J
+one reference battery-mort
+                       = 260,640,000 J / 1,000,000
+                       = 260.64 J
+reference battery-morts
+                       = estimated reference CPU energy J / 260.64 J</code></pre>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Reference battery-mort account">
+<table>
+<caption>Recorded reference energy expressed in the defined unit</caption>
+<thead><tr><th scope="col">Visit</th><th scope="col">Central CPU energy contrast (J)</th><th scope="col">Reference battery-morts</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>42.278</td><td>0.162208</td></tr>
+<tr><th scope="row">2</th><td>41.501</td><td>0.159228</td></tr>
+<tr><th scope="row">3</th><td>29.014</td><td>0.111317</td></tr>
+</tbody>
+</table>
+</div>
+<p>The central range is <strong>0.111–0.162 reference battery-morts</strong> (mean 0.144). Alternative single-period backgrounds give <strong>0.107–0.204</strong>. These retain the measurement and baseline sensitivities described below. Additional digits show reproducible arithmetic, not measurement accuracy. <a href="reference-account.json">Inspect the inputs and every conversion</a>.</p>
+<p><strong>The denominator is constructed here.</strong> Apple publishes nominal capacity and maximum cycle count separately; it does not rate cumulative lifetime energy. Actual capacity changes with age and use. The cycle limit concerns battery performance and service, not a probability of death or a universal failure point.</p>
+<p>The experiment ran on AC while charging. These figures express a <strong>reference energy equivalence</strong>, not observed battery discharge, cycles consumed, capacity loss or actual lifetime loss. They cover an estimated CPU-energy contrast, not total device or charger energy. No reference value is applied to your device. No thermal-mort number is supplied.</p>
+
+<h2>What was measured</h2>
+<p>Measured on 2 December 2026, 14:35:02–14:38:18 America/Denver (MST): an Apple M4 Pro, Mac16,8, 48 GB, running macOS 27.2 and the Codex in-app browser. The Chromium engine version was not recorded. The Mac was connected to AC and charging.</p>
+<p>Each visit contained 8 seconds before, 30 seconds at work in one Web Worker, and 8 seconds after. A passive macmon 0.12.2 collector requested samples every 500 ms; 392 samples were preserved. The figures below are duration-weighted means of complete sampling intervals inside each phase. Samples crossing a phase boundary are excluded.</p>
+
+<div class="table-wrap" tabindex="0" role="region" aria-label="CPU power observations">
+<table>
+<caption>Estimated CPU power, watts</caption>
+<thead><tr><th scope="col">Visit</th><th scope="col">Before</th><th scope="col">At work</th><th scope="col">After</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>1.840</td><td>2.898</td><td>1.098</td></tr>
+<tr><th scope="row">2</th><td>2.154</td><td>3.517</td><td>2.066</td></tr>
+<tr><th scope="row">3</th><td>1.889</td><td>2.913</td><td>1.970</td></tr>
+</tbody>
+</table>
+</div>
+<p>The work-period contrast is positive against both idle periods in all three visits. These counters cover CPU activity across the machine; they do not isolate every competing process or provide an exact per-tab energy cost.</p>
+
+<h2>Energy and the choice of background</h2>
+<p>Estimated CPU power was integrated over about 29.50 seconds of fully observed workload per visit. The central contrast subtracts a line between the mean before and after powers at their phase midpoints. The alternatives use either idle period as the whole background. Negative results are not clipped.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Reference CPU energy contrasts">
+<table>
+<caption>Reference CPU energy above the selected background, joules</caption>
+<thead><tr><th scope="col">Visit</th><th scope="col">Before background</th><th scope="col">Bracketing background</th><th scope="col">After background</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>31.226</td><td>42.278</td><td>53.124</td></tr>
+<tr><th scope="row">2</th><td>40.224</td><td>41.501</td><td>42.806</td></tr>
+<tr><th scope="row">3</th><td>30.210</td><td>29.014</td><td>27.819</td></tr>
+</tbody>
+</table>
+</div>
+<p>The central contrasts range from <strong>29.014 to 42.278 J</strong>, with a mean of 37.598 J. Across visits, the single-background alternatives span <strong>27.819–53.124 J</strong>. These are observed repeat and baseline sensitivities, not confidence limits or calibrated instrument uncertainty. No reference value is applied to your device.</p>
+
+<h2>What the temperature data do not show</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="CPU temperature observations">
+<table>
+<caption>Mean CPU sensor temperature, degrees Celsius</caption>
+<thead><tr><th scope="col">Visit</th><th scope="col">Before</th><th scope="col">At work</th><th scope="col">After</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>55.994</td><td>59.156</td><td>56.429</td></tr>
+<tr><th scope="row">2</th><td>58.161</td><td>57.906</td><td>57.435</td></tr>
+<tr><th scope="row">3</th><td>54.817</td><td>54.551</td><td>53.896</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Temperature did not rise consistently.</strong> The mean during work was lower than the mean before work in visits 2 and 3. Whole-chip power also fell in visit 2: its work-period mean was 0.995 W below the before-period mean, while background GPU power fell from 2.962 to 1.580 W. This CPU-only workload does not explain that background change. The observations do not support a general heating claim or an unqualified total-device energy contrast.</p>
+
+<h2>Measurement limits and lifetime loss</h2>
+<p>macmon reads private macOS IOReport and firmware counters. Power values are estimates for all machine activity; no calibrated external meter checked their absolute accuracy. Other applications, charging, display state and ambient temperature were not controlled. Bracketing idle periods reduce some drift without isolating every confound. Eight seconds after work does not establish thermal equilibrium.</p>
+<p>Mean CPU temperature is not battery-cell or solder-joint exposure. The browser’s occupied worker time includes scheduling pauses; it is not OS CPU time or joules. Neither the work count nor this reference experiment supplies a validated device-specific degradation model. <strong>Actual lifetime loss remains unestablished.</strong> The reference battery-mort above is the declared nominal energy equivalence, not a degradation estimate. Unknown lifetime loss is not zero lifetime loss.</p>
+
+<h2>Independent replay</h2>
+<p>After physical capture ended, each complete SHA-256 chain was recomputed from its declared seed using Python’s independent <code>hashlib</code> implementation:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Independent work replay results">
+<table>
+<thead><tr><th scope="col">Visit</th><th scope="col">Recorded rounds</th><th scope="col">Full replay</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>30,437,154</td><td>matches</td></tr>
+<tr><th scope="row">2</th><td>30,482,166</td><td>matches</td></tr>
+<tr><th scope="row">3</th><td>30,744,680</td><td>matches</td></tr>
+</tbody>
+</table>
+</div>
+<p>Replay checks consistency between the reported work and its result. It is not hardware attestation.</p>
+
+<h2>Measured source and later changes</h2>
+<p>The raw trace records SHA-256 hashes of the measured source. The exact measured <a href="measured-index.html">HTML</a>, <a href="measured-script.js">page controller</a> and <a href="measured-accounting.js">accounting module</a> match their recorded hashes. Later interface, reference-unit arithmetic and page-exit handling changes are separate from these uninterrupted physical reference visits; the workload engine is unchanged. The reference account converts the preserved energy observations and introduces no new physical measurement. The <a href="reference-manifest.json">source and artifact manifest</a> and <a href="final-source-hashes.json">post-capture source hashes</a> distinguish the revisions. The physical result does not validate every later interface or page-exit path.</p>
+
+<h2>Inspect and reproduce</h2>
+<ul>
+<li><a href="reference-telemetry.jsonl">Selected raw power and temperature samples</a></li>
+<li>Browser run records: <a href="reference-run-1.json">visit 1</a>, <a href="reference-run-2.json">visit 2</a>, <a href="reference-run-3.json">visit 3</a></li>
+<li><a href="reference-summary.json">Complete calculations, coverage and replay digests</a></li>
+<li><a href="reference-account.json">Reference battery-mort definition, inputs, conversions and scope</a></li>
+<li>Current source: <a href="../workload.js">workload</a>, <a href="../accounting.js">accounting</a>, <a href="../script.js">page controller</a></li>
+<li><a href="README.md">Full report and reproduction commands</a></li>
+<li><a href="methodology.md">Historical audit, methodology and missing lifetime evidence</a></li>
+</ul>
+
+<h2>Original sources</h2>
+<ul>
+<li>Apple: <a href="https://support.apple.com/en-us/108052">model identification</a>, <a href="https://support.apple.com/en-us/121553">nominal battery specification</a> and <a href="https://support.apple.com/en-us/102888">cycle-count rating</a>. The constructed nominal energy budget is a convention of this work.</li>
+<li>Preger et al., <a href="https://www.osti.gov/biblio/1650174">Degradation of Commercial Lithium-Ion Cells as a Function of Chemistry and Cycling Conditions</a> (2020): <a href="https://www.osti.gov/pages/servlets/purl/1650174">author manuscript</a> and <a href="https://batteryarchive.org/snl_study.html">raw cycling dataset documentation</a>. The experiment varies chemistry, temperature, discharge rate and depth of discharge. Its cell-specific results are not a universal device-life budget.</li>
+<li>Abueed et al., <a href="https://www.mdpi.com/2073-4352/12/9/1306">The Reliability of SAC305 Individual Solder Joints during Creep–Fatigue Conditions at Room Temperature</a> (2022). Defined joints, stress and dwell profiles establish model requirements absent from this browser encounter.</li>
+<li>Paglen’s <a href="https://paglen.studio/2020/04/29/imagenet-roulette/">ImageNet Roulette</a> and Crawford and Paglen’s <a href="https://excavating.ai/">Excavating AI</a>: the relevant method is to expose the actual mechanism and its underlying assumptions. Microwear’s account must arise from its real operation.</li>
+<li><a href="https://github.com/vladkens/macmon/tree/v0.12.2">macmon v0.12.2 source</a> and <a href="https://github.com/vladkens/macmon/blob/v0.12.2/docs/clpc-discovery.md">macOS 27 counter documentation</a>. The separately downloaded instrument is used for development; visitors do not install it.</li>
+</ul>
+
+<h2>What could falsify the account</h2>
+<ul>
+<li>An independent hash replay that fails to match the reported count and digest.</li>
+<li>A stopped or hidden page that continues its workload.</li>
+<li>Repeated controlled reference observations that cannot distinguish the asserted CPU intervention from background activity.</li>
+<li>A better instrument or applicable degradation model that contradicts the stated measurement boundary or inference.</li>
+</ul>
+<p><strong>Participant evaluation is pending.</strong> Unbriefed viewer understanding has not been measured. Source review, automated browser checks and this physical reference experiment do not substitute for observing people use the work.</p>
+</main>
+<footer><a href="../">return to Microwear</a></footer>
+</body>
+</html>

@@ -1,0 +1,2059 @@
+{
+  "version": 9,
+  "workloadId": "sha256-chain64-v1",
+  "seedText": "microwear/v6",
+  "seedDigest": "20f4b93dbe3c216491ae2846ddea4567a5f318c7f91e5375997a4072ec865687",
+  "browserEpochOriginMs": 1796254035137,
+  "browserElapsedMs": 23410.200000001118,
+  "reason": "stopped by you",
+  "meter": {
+    "protocol": "microwear-battery/1",
+    "runId": "TiNw5lkXsqcsEM29jujHaBpr",
+    "state": "finished",
+    "phase": "finished",
+    "provisional": false,
+    "epochOriginMs": 1796254035139.773,
+    "battery": {
+      "designCapacityAh": 6.249,
+      "fullChargeCapacityAh": 5.765,
+      "cycleCount": 595
+    },
+    "hardware": {
+      "model": "Mac16,8"
+    },
+    "powerValid": true,
+    "gateFault": null,
+    "coverageRequired": 0.999,
+    "minimumPhaseSamples": 2,
+    "phases": [
+      {
+        "name": "baseline",
+        "startMs": 0,
+        "endMs": 8008.552978515625
+      },
+      {
+        "name": "load",
+        "startMs": 8008.552978515625,
+        "endMs": 14403.822998046875
+      },
+      {
+        "name": "recovery",
+        "startMs": 14403.822998046875,
+        "endMs": 22406.064208984375
+      }
+    ],
+    "samples": [
+      {
+        "startMs": 0,
+        "endMs": 260.31005859375,
+        "batteryCurrentA": 1.06,
+        "batteryVoltageV": 12.003,
+        "batteryTempC": 34.45,
+        "soc": 0.654293148,
+        "remainingChargeAh": 3.772,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 260.31005859375,
+        "endMs": 1267.193115234375,
+        "batteryCurrentA": 0.981,
+        "batteryVoltageV": 11.989,
+        "batteryTempC": 34.45,
+        "soc": 0.654293148,
+        "remainingChargeAh": 3.772,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 1267.193115234375,
+        "endMs": 2273.30712890625,
+        "batteryCurrentA": 0.809,
+        "batteryVoltageV": 12.012,
+        "batteryTempC": 34.45,
+        "soc": 0.654293148,
+        "remainingChargeAh": 3.772,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 2273.30712890625,
+        "endMs": 3280.02001953125,
+        "batteryCurrentA": 1.801,
+        "batteryVoltageV": 11.936,
+        "batteryTempC": 34.45,
+        "soc": 0.654119688,
+        "remainingChargeAh": 3.771,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 3280.02001953125,
+        "endMs": 4287.053955078125,
+        "batteryCurrentA": 1.368,
+        "batteryVoltageV": 11.944,
+        "batteryTempC": 34.45,
+        "soc": 0.654119688,
+        "remainingChargeAh": 3.771,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 4287.053955078125,
+        "endMs": 5289.677978515625,
+        "batteryCurrentA": 1.14,
+        "batteryVoltageV": 11.943,
+        "batteryTempC": 34.45,
+        "soc": 0.654119688,
+        "remainingChargeAh": 3.771,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 5289.677978515625,
+        "endMs": 6296.720947265625,
+        "batteryCurrentA": 1.077,
+        "batteryVoltageV": 11.979,
+        "batteryTempC": 34.45,
+        "soc": 0.653946227,
+        "remainingChargeAh": 3.77,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 6296.720947265625,
+        "endMs": 7303.153076171875,
+        "batteryCurrentA": 1.266,
+        "batteryVoltageV": 11.992,
+        "batteryTempC": 34.45,
+        "soc": 0.653946227,
+        "remainingChargeAh": 3.77,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 7303.153076171875,
+        "endMs": 8310.0859375,
+        "batteryCurrentA": 0.841,
+        "batteryVoltageV": 11.995,
+        "batteryTempC": 34.45,
+        "soc": 0.653946227,
+        "remainingChargeAh": 3.77,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 8310.0859375,
+        "endMs": 9317.72802734375,
+        "batteryCurrentA": 2.134,
+        "batteryVoltageV": 11.833,
+        "batteryTempC": 34.55,
+        "soc": 0.653946227,
+        "remainingChargeAh": 3.77,
+        "batteryThermistorC": 34.399994,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 9317.72802734375,
+        "endMs": 10324.673095703125,
+        "batteryCurrentA": 3.523,
+        "batteryVoltageV": 11.836,
+        "batteryTempC": 34.55,
+        "soc": 0.653772767,
+        "remainingChargeAh": 3.769,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 10324.673095703125,
+        "endMs": 11330.43798828125,
+        "batteryCurrentA": 4.413,
+        "batteryVoltageV": 11.746,
+        "batteryTempC": 34.55,
+        "soc": 0.653719438,
+        "remainingChargeAh": 3.77,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 11330.43798828125,
+        "endMs": 12337.5771484375,
+        "batteryCurrentA": 3.093,
+        "batteryVoltageV": 11.842,
+        "batteryTempC": 34.55,
+        "soc": 0.653425846,
+        "remainingChargeAh": 3.767,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 12337.5771484375,
+        "endMs": 13344.593017578125,
+        "batteryCurrentA": 2.967,
+        "batteryVoltageV": 11.833,
+        "batteryTempC": 34.55,
+        "soc": 0.653739612,
+        "remainingChargeAh": 3.776,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 13344.593017578125,
+        "endMs": 14352.27099609375,
+        "batteryCurrentA": 2.93,
+        "batteryVoltageV": 11.837,
+        "batteryTempC": 34.55,
+        "soc": 0.653739612,
+        "remainingChargeAh": 3.776,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 14352.27099609375,
+        "endMs": 15359.381103515625,
+        "batteryCurrentA": 3.054,
+        "batteryVoltageV": 11.837,
+        "batteryTempC": 34.55,
+        "soc": 0.653739612,
+        "remainingChargeAh": 3.776,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 15359.381103515625,
+        "endMs": 16365.2041015625,
+        "batteryCurrentA": 1.578,
+        "batteryVoltageV": 11.937,
+        "batteryTempC": 34.55,
+        "soc": 0.653273294,
+        "remainingChargeAh": 3.772,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 16365.2041015625,
+        "endMs": 17372.675048828125,
+        "batteryCurrentA": 2.52,
+        "batteryVoltageV": 11.805,
+        "batteryTempC": 34.55,
+        "soc": 0.653273294,
+        "remainingChargeAh": 3.772,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 17372.675048828125,
+        "endMs": 18377.883056640625,
+        "batteryCurrentA": 2.227,
+        "batteryVoltageV": 11.89,
+        "batteryTempC": 34.55,
+        "soc": 0.653100104,
+        "remainingChargeAh": 3.771,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 18377.883056640625,
+        "endMs": 19383.26904296875,
+        "batteryCurrentA": 2.322,
+        "batteryVoltageV": 11.873,
+        "batteryTempC": 34.55,
+        "soc": 0.652926914,
+        "remainingChargeAh": 3.77,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 19383.26904296875,
+        "endMs": 20388.566162109375,
+        "batteryCurrentA": 1.458,
+        "batteryVoltageV": 11.954,
+        "batteryTempC": 34.55,
+        "soc": 0.652926914,
+        "remainingChargeAh": 3.77,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 20388.566162109375,
+        "endMs": 21395.60498046875,
+        "batteryCurrentA": 1.008,
+        "batteryVoltageV": 11.966,
+        "batteryTempC": 34.55,
+        "soc": 0.652753724,
+        "remainingChargeAh": 3.769,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 21395.60498046875,
+        "endMs": 22403.175048828125,
+        "batteryCurrentA": 1.201,
+        "batteryVoltageV": 11.946,
+        "batteryTempC": 34.55,
+        "soc": 0.652753724,
+        "remainingChargeAh": 3.769,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      },
+      {
+        "startMs": 22403.175048828125,
+        "endMs": 22406.064208984375,
+        "batteryCurrentA": 2.008,
+        "batteryVoltageV": 11.879,
+        "batteryTempC": 34.55,
+        "soc": 0.652753724,
+        "remainingChargeAh": 3.769,
+        "batteryThermistorC": 34.5,
+        "externalConnected": false,
+        "charging": false
+      }
+    ],
+    "sampleCount": 24,
+    "powerSource": {
+      "plugged": false,
+      "charging": false
+    },
+    "finishReason": "stopped by you",
+    "grossBatteryEnergyJ": 231.66408445494972,
+    "backgroundBatteryEnergyJ": 117.4721437174466,
+    "incrementalBatteryEnergyJ": 114.19194073750312,
+    "grossBatteryDischargeAh": 0.005445177550591363,
+    "backgroundBatteryDischargeAh": 0.0027384660458436906,
+    "incrementalBatteryDischargeAh": 0.0027067115047476726,
+    "loadSeconds": 6.39527001953125,
+    "coveredLoadSeconds": 6.39527001953125,
+    "coverage": 1,
+    "phaseCoverage": {
+      "baseline": 0.9999999999999998,
+      "load": 1,
+      "recovery": 1
+    },
+    "phaseSampleCount": {
+      "baseline": 9,
+      "load": 8,
+      "recovery": 9
+    },
+    "status": "ok",
+    "reason": "Complete battery exposure account."
+  },
+  "meterMetadata": {
+    "protocol": "microwear-battery/1",
+    "ready": true,
+    "canStart": true,
+    "reason": null,
+    "battery": {
+      "designCapacityAh": 6.249,
+      "fullChargeCapacityAh": 5.765,
+      "cycleCount": 595
+    },
+    "hardware": {
+      "model": "Mac16,8"
+    },
+    "latestSample": {
+      "epochMs": 1796254033393.942,
+      "batteryCurrentA": 0.862,
+      "batteryVoltageV": 12.004,
+      "batteryTempC": 34.45,
+      "soc": 0.654466609,
+      "remainingChargeAh": 3.773,
+      "batteryThermistorC": 34.399994,
+      "externalConnected": false,
+      "charging": false
+    },
+    "powerSource": {
+      "plugged": false,
+      "charging": false
+    },
+    "coverageRequired": 0.999,
+    "minimumPhaseSamples": 2,
+    "sourceHashes": {
+      "helper": "a6b3cb80b140fc39202f35c3552777423df9620f4af4e2f1edafe9c5d28bd041",
+      "instrument": "80f74aea6bfad05703e79160c57707acd9f5c09a86838473d3cae95f1c5ec158",
+      "instrumentSource": "55cb3c39b52adcb175f86c8b204c4ee3a5d416d7521a7cc72838f11ef559f856",
+      "labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+      "labs/morts/meter.js": "44a71a8095e389d534d590fbe99fa6dd3678dc604243c33a0be92ea581ded411",
+      "labs/morts/accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+      "labs/morts/script.js": "68a80a61267543f954a34dc7022fa7b3a00f304490289be33a57ae5b4aeeda0a",
+      "labs/morts/wear-model.js": "7b0ca30895a2740d779c4127d6a78865f68159ab5c44c5de44101dd454dfbc32"
+    },
+    "instrument": {
+      "name": "Apple SMC battery readings",
+      "intervalMs": 1000,
+      "boundary": "Whole battery pack, across all processes. Firmware telemetry; not an externally calibrated meter.",
+      "currentSign": "Positive means battery discharge; negative means charging.",
+      "socBasis": "Remaining charge B0RM divided by current full-charge capacity B0FC.",
+      "integration": "Point readings at interval ends are held uniformly over the preceding observed interval. Clipped overlaps use that explicit approximation. No unobserved tail is extrapolated."
+    }
+  },
+  "workers": [
+    {
+      "id": 0,
+      "snapshot": {
+        "rounds": 9961511,
+        "occupiedMs": 5140,
+        "elapsedMs": 6386.800000000745,
+        "digest": "a086eae5ee603d9fa5670d4cbd077686672490708d19b747578123d9e668bfb9",
+        "previousDigest": "2ecbf586084d1c322f5e0061205458eac15a168f727067893b4f38ee6b71a330",
+        "inputBytes": 637536704
+      },
+      "checkpoints": [
+        {
+          "rounds": 0,
+          "occupiedMs": 0,
+          "elapsedMs": 0,
+          "digest": "20f4b93dbe3c216491ae2846ddea4567a5f318c7f91e5375997a4072ec865687",
+          "previousDigest": "20f4b93dbe3c216491ae2846ddea4567a5f318c7f91e5375997a4072ec865687",
+          "inputBytes": 0,
+          "receivedEpochMs": 1796254043154
+        },
+        {
+          "rounds": 299762,
+          "occupiedMs": 160,
+          "elapsedMs": 170,
+          "digest": "9db9cb821f9678b8e05887768bff06285fb650423ba805976c43d29a1e7d6036",
+          "previousDigest": "aaa5b915f7f0bd68522b5f9f5bc1c54142868fb5628266188be217cbad57e309",
+          "inputBytes": 19184768,
+          "receivedEpochMs": 1796254043325
+        },
+        {
+          "rounds": 560925,
+          "occupiedMs": 300,
+          "elapsedMs": 343.90000000037253,
+          "digest": "3858c2a1e78985e38057a8ff328b3e60f66ab8ba9518aa1ee1809bd7a426c59d",
+          "previousDigest": "3b0f2aa0a1e788bc3db2eb0a3cc8132e8263b3b469493e7f217aa02c93d1af26",
+          "inputBytes": 35899200,
+          "receivedEpochMs": 1796254043498
+        },
+        {
+          "rounds": 815894,
+          "occupiedMs": 440,
+          "elapsedMs": 516.2000000011176,
+          "digest": "86d4db43e6f0894fb5c06be1f4a2a6b94e54144825e4e681e720d71923bffbb2",
+          "previousDigest": "33e178b4a776a4334aed40ab3694e670f94cb796a5340a7d9989f3d542c773de",
+          "inputBytes": 52217216,
+          "receivedEpochMs": 1796254043671
+        },
+        {
+          "rounds": 1090026,
+          "occupiedMs": 580,
+          "elapsedMs": 690.3000000007451,
+          "digest": "896d33542f9bf209012a42ce2ca2cc3ae192d18efc4d1afc0f9c7aef812b844e",
+          "previousDigest": "63207a6b00262652768d7dcae3fc0050fea56fe5a517b7843210a677f060c1df",
+          "inputBytes": 69761664,
+          "receivedEpochMs": 1796254043845
+        },
+        {
+          "rounds": 1325680,
+          "occupiedMs": 700,
+          "elapsedMs": 840.4000000003725,
+          "digest": "5c4a09fd31ad562a42d985d986f3ebdd6ea8350f5b74dfd5b65e8acfd31a21cd",
+          "previousDigest": "caeeee3dbc498ddcb693e0c43677a8d3ff74e1238ce25323f5dfffa0aeb19c85",
+          "inputBytes": 84843520,
+          "receivedEpochMs": 1796254043995
+        },
+        {
+          "rounds": 1560005,
+          "occupiedMs": 820,
+          "elapsedMs": 990.5,
+          "digest": "06893a626b6bdd91636d7ee2481704e1a72eccf014153ff36b062e4749e769d4",
+          "previousDigest": "8ed2f5dedee41b7dc30e5f9f4b6c6674c7f61e567abff6f901242dca60de1f46",
+          "inputBytes": 99840320,
+          "receivedEpochMs": 1796254044145
+        },
+        {
+          "rounds": 1793066,
+          "occupiedMs": 940,
+          "elapsedMs": 1140.5,
+          "digest": "9b6401a350c37044cf01426035a153c77068801abbfa445999967a1e36e644aa",
+          "previousDigest": "0f18acaf9f23a546e1a3610fd487cea04f1ef6bb938964c80ab2f0111b8381c3",
+          "inputBytes": 114756224,
+          "receivedEpochMs": 1796254044295
+        },
+        {
+          "rounds": 2060537,
+          "occupiedMs": 1080,
+          "elapsedMs": 1314.9000000003725,
+          "digest": "6c3fb446bad905ad37ba4bded3c3903d1aeb9f42db29d0e0e38c8eac0ddfed90",
+          "previousDigest": "2d1301fe276425c2ddc21c3ab40df7d7f7fe56c5b4c641035374218e95a2e7da",
+          "inputBytes": 131874368,
+          "receivedEpochMs": 1796254044469
+        },
+        {
+          "rounds": 2331409,
+          "occupiedMs": 1220,
+          "elapsedMs": 1489.7000000011176,
+          "digest": "bedc2b4a7532e79c386f634615e710788c0f0aeafdb51ad1cd851faadbcc0388",
+          "previousDigest": "91da1caa0fcf8ab0832e21ea69b677ab5145448f0a157439958d1789f6ccdf12",
+          "inputBytes": 149210176,
+          "receivedEpochMs": 1796254044644
+        },
+        {
+          "rounds": 2565281,
+          "occupiedMs": 1340,
+          "elapsedMs": 1639.800000000745,
+          "digest": "64a02b110af9e54f0f38f40d9afe3b02405c5c341d0fb0428dbd2bcd0df5f4e7",
+          "previousDigest": "8dc5fca624e288f7d1eeeda42ac5e85f015997a7c44070897affa9dd73a6e77f",
+          "inputBytes": 164177984,
+          "receivedEpochMs": 1796254044794
+        },
+        {
+          "rounds": 2791032,
+          "occupiedMs": 1460,
+          "elapsedMs": 1789.800000000745,
+          "digest": "3ccbf315ef51075e38c37718f8241b97a4a72c4a2cec2f8938900d39282baf0b",
+          "previousDigest": "ac3352e82ac4f110e48906ba5fa9508145a807e60b4184c46d5db3092b783b49",
+          "inputBytes": 178626048,
+          "receivedEpochMs": 1796254044944
+        },
+        {
+          "rounds": 3052977,
+          "occupiedMs": 1600,
+          "elapsedMs": 1964.5,
+          "digest": "c9a92a272ac1f58ae659a1709fd92740f2e3a0170eaff174668b0cb243541794",
+          "previousDigest": "91e4f22cb7c430d2b3dbbf5aaf05987e2a133ff0c0a9c7fe54dac67429f2b93d",
+          "inputBytes": 195390528,
+          "receivedEpochMs": 1796254045119
+        },
+        {
+          "rounds": 3322914,
+          "occupiedMs": 1740,
+          "elapsedMs": 2139.300000000745,
+          "digest": "e81d3b26c129c4a12d54a4375035cb8ab7e8cc0ac23b698270c51ce5a4376797",
+          "previousDigest": "116893010accab0d8596e1d36a59b0d1da7b60f9fa1d7d110a2e554065ea1304",
+          "inputBytes": 212666496,
+          "receivedEpochMs": 1796254045294
+        },
+        {
+          "rounds": 3592993,
+          "occupiedMs": 1880,
+          "elapsedMs": 2314.2000000011176,
+          "digest": "c02099332c9702f07fdffc147c78769cd7028601a47d0b97385cf3da64e36aa0",
+          "previousDigest": "ade7ed14ae37493fd12d33eb5433df95df460be8d5d3f22f5f540ebedd08ae26",
+          "inputBytes": 229951552,
+          "receivedEpochMs": 1796254045469
+        },
+        {
+          "rounds": 3863505,
+          "occupiedMs": 2020,
+          "elapsedMs": 2488.2000000011176,
+          "digest": "e2812555f07119c8a71b27f5cebe72012ec29aaf4984948f4d0cee505a4da126",
+          "previousDigest": "6fa5eaf966c712893320f50c56bad89a65deccf382dc3a24349ce13d989cf706",
+          "inputBytes": 247264320,
+          "receivedEpochMs": 1796254045643
+        },
+        {
+          "rounds": 4097832,
+          "occupiedMs": 2140,
+          "elapsedMs": 2638.2000000011176,
+          "digest": "68df5ec72ff9e706d9ba50bf1aa813c5da0c2a10cefbaf18d298cf9482a38a0f",
+          "previousDigest": "2b7e8da3d3f4d1af1e0c610b55c3e0de2717ba1adac43c9e38118caa92e63c6b",
+          "inputBytes": 262261248,
+          "receivedEpochMs": 1796254045793
+        },
+        {
+          "rounds": 4371285,
+          "occupiedMs": 2280,
+          "elapsedMs": 2813.0999999996275,
+          "digest": "faaecbc7e2ed06b6eee93c86dfeaff0f276480fe25180ec69d6560334e508541",
+          "previousDigest": "9704908654ee19904f488b0fcd108aa132dcc9315a049c14165e19707bfdefc9",
+          "inputBytes": 279762240,
+          "receivedEpochMs": 1796254045967
+        },
+        {
+          "rounds": 4647011,
+          "occupiedMs": 2420,
+          "elapsedMs": 2987.5999999996275,
+          "digest": "57e8d05fa985480d70853b7362d824e7b5949c580c507c9b494bbc37d2403f83",
+          "previousDigest": "8e149da6b8785522ee94e077bef35987aa74acea36051f01656e657116b8995d",
+          "inputBytes": 297408704,
+          "receivedEpochMs": 1796254046142
+        },
+        {
+          "rounds": 4920730,
+          "occupiedMs": 2560,
+          "elapsedMs": 3162.5,
+          "digest": "40062b912f8b68ae67515934701816e66b9dc27d239b9017b76c7db6f9dec726",
+          "previousDigest": "cc8d6b915c648569ea25125f3411f90f93fdc93f4d45a92211505a8d505e5cd7",
+          "inputBytes": 314926720,
+          "receivedEpochMs": 1796254046317
+        },
+        {
+          "rounds": 5154482,
+          "occupiedMs": 2680,
+          "elapsedMs": 3312.5999999996275,
+          "digest": "1e7b557f1ede4d6c4a97cc9f37c47583097b0a74c625d99a273be7783cbbeea7",
+          "previousDigest": "0b960f36953eac8d6df806e4c8314cd0fa0dce85cba41c32a2ac5270eac4bdf3",
+          "inputBytes": 329886848,
+          "receivedEpochMs": 1796254046467
+        },
+        {
+          "rounds": 5387846,
+          "occupiedMs": 2800,
+          "elapsedMs": 3462.5999999996275,
+          "digest": "78043f87b55a4eff5a96858fc769fa475f137d31cdcabed9416cadad5478f403",
+          "previousDigest": "2496a00549de5c626494de5cb66a00871e86b9f36eadeb65c531608ed3289b19",
+          "inputBytes": 344822144,
+          "receivedEpochMs": 1796254046617
+        },
+        {
+          "rounds": 5621862,
+          "occupiedMs": 2920,
+          "elapsedMs": 3612.5999999996275,
+          "digest": "5c4c75dc13c54ae222be01200943bf1b324940381b632caa0a685445226367c3",
+          "previousDigest": "b80b85ae2f9f24cb84ca9a967643d8f21508a548af4efe430094ca7afffdfae5",
+          "inputBytes": 359799168,
+          "receivedEpochMs": 1796254046767
+        },
+        {
+          "rounds": 5855266,
+          "occupiedMs": 3040,
+          "elapsedMs": 3762.5999999996275,
+          "digest": "ea070590006f9bde16bbf9afb444a50d592bd6daaeb3b65e067895a214548455",
+          "previousDigest": "c0162cd3d93e30aa1e6a22953a335b12701bed63c076caaff9d4558a5e700da2",
+          "inputBytes": 374737024,
+          "receivedEpochMs": 1796254046917
+        },
+        {
+          "rounds": 6129039,
+          "occupiedMs": 3180,
+          "elapsedMs": 3937.4000000003725,
+          "digest": "4c5ef0d424b74575dd47b2cc45f040b8c9cf8b8d4113de38c183b84307051759",
+          "previousDigest": "ba7f763c5510bb91d5ac068b32baf5e291f4b793a8a3c2be756149da9096ae48",
+          "inputBytes": 392258496,
+          "receivedEpochMs": 1796254047092
+        },
+        {
+          "rounds": 6364283,
+          "occupiedMs": 3300,
+          "elapsedMs": 4087.5999999996275,
+          "digest": "c8d0f6274441beee66167500cb930d26a70a70ebc19e1c308d71109570dd7774",
+          "previousDigest": "c8a14bd93a4b1104301e1edec12d5ac9a6070287ad8a3939ecef14a080eb51a5",
+          "inputBytes": 407314112,
+          "receivedEpochMs": 1796254047242
+        },
+        {
+          "rounds": 6598893,
+          "occupiedMs": 3420,
+          "elapsedMs": 4237.700000001118,
+          "digest": "323c05fc8ce1d0bf0771ad91f53994e7262a1c0556fe734ba763a2ffe5072d88",
+          "previousDigest": "2f593f5c8145fa5af56b7d68d3befbc2c3400322e755c607ca26e7e1ce1fc285",
+          "inputBytes": 422329152,
+          "receivedEpochMs": 1796254047392
+        },
+        {
+          "rounds": 6833250,
+          "occupiedMs": 3540,
+          "elapsedMs": 4387.9000000003725,
+          "digest": "4b2fe13ec31d27a9b3bbf2b32375ff60f54d54cdc140c1f1c2a64acc319a7ec4",
+          "previousDigest": "2651e652da0b205dddda805a4aab0059dc80bfd474f82519158b27659a50072b",
+          "inputBytes": 437328000,
+          "receivedEpochMs": 1796254047542
+        },
+        {
+          "rounds": 7106124,
+          "occupiedMs": 3680,
+          "elapsedMs": 4562.5999999996275,
+          "digest": "5e851c01afbdbca3091cabd46d92b24946f88d3dc28849a20a8266ff14d0bc9f",
+          "previousDigest": "12d3ac9df948241ac7e29abd26242b0af07c9d8fb440907be3dfbe62d59f9ba5",
+          "inputBytes": 454791936,
+          "receivedEpochMs": 1796254047717
+        },
+        {
+          "rounds": 7340887,
+          "occupiedMs": 3800,
+          "elapsedMs": 4712.5999999996275,
+          "digest": "3c85156bc76f972dd7f6f2751a3755d4fff5a9b8e101b33adfacc74578a5d328",
+          "previousDigest": "01559851de84f5481e65718522b2e7d90f2b653a6c01026fed237a7ad7280bb3",
+          "inputBytes": 469816768,
+          "receivedEpochMs": 1796254047867
+        },
+        {
+          "rounds": 7616757,
+          "occupiedMs": 3940,
+          "elapsedMs": 4887.4000000003725,
+          "digest": "9368e4d62cc36f7f583bcb0afcc229fc98dfab6b554f9ff3d33cf6576e41b222",
+          "previousDigest": "8269d72f3db1c76612b96518db354e5d5e9394e3a2441616421c879ab9dc5eca",
+          "inputBytes": 487472448,
+          "receivedEpochMs": 1796254048042
+        },
+        {
+          "rounds": 7891201,
+          "occupiedMs": 4080,
+          "elapsedMs": 5062.200000001118,
+          "digest": "101eceba0bc1ad2d61f8eda2a80aa080b4a2be9f56d745f7ec59974171f13619",
+          "previousDigest": "0e51271fc9a441a5bda0726ae94a0e7aaf0a9bc933747b2a4a4619cfc33b6358",
+          "inputBytes": 505036864,
+          "receivedEpochMs": 1796254048217
+        },
+        {
+          "rounds": 8126648,
+          "occupiedMs": 4200,
+          "elapsedMs": 5212.300000000745,
+          "digest": "fb4b0f593a05638959e8dac899e8e5c2b0827393742a25445a0521afcd81a961",
+          "previousDigest": "749ff054aa1c17ac1ddd400729e0288402e390473bd6be1b979bb7a3178775ae",
+          "inputBytes": 520105472,
+          "receivedEpochMs": 1796254048367
+        },
+        {
+          "rounds": 8360403,
+          "occupiedMs": 4320,
+          "elapsedMs": 5362.300000000745,
+          "digest": "28471e7dbf71814dd17ac4ccad29217fd9a4034729280780029c064e802edca7",
+          "previousDigest": "2a117ef478693e4f390f466de8f4d03f8258154e1643b99af5f908e6e384cd33",
+          "inputBytes": 535065792,
+          "receivedEpochMs": 1796254048517
+        },
+        {
+          "rounds": 8633033,
+          "occupiedMs": 4460,
+          "elapsedMs": 5537.200000001118,
+          "digest": "d685459c6081770b5ed58dca8800c1d442acab8e0d0b99b0495ca5d2aa5c9c03",
+          "previousDigest": "280b4738b17509f4257878b15c648516f773b6ea5c66799a022d78aba7d78e77",
+          "inputBytes": 552514112,
+          "receivedEpochMs": 1796254048692
+        },
+        {
+          "rounds": 8906371,
+          "occupiedMs": 4600,
+          "elapsedMs": 5712.0999999996275,
+          "digest": "6cba2cf0b6a6cdb112d150ff97e22d39e689d50e0392983ef90eac0169e3dc39",
+          "previousDigest": "857d5e01cd362b466316905c2ae370d0df0bac18699f613ef36b9cc2aa2140f7",
+          "inputBytes": 570007744,
+          "receivedEpochMs": 1796254048866
+        },
+        {
+          "rounds": 9180243,
+          "occupiedMs": 4740,
+          "elapsedMs": 5886.9000000003725,
+          "digest": "e1cf01b6df3de44d4598fdaa0cfca88600c933ae11869d507de696525f2c7c7a",
+          "previousDigest": "be7ca5e91ca4a0dd11c148a8b2b40b9242eff4e782feb84c74ea2c3a95342b6d",
+          "inputBytes": 587535552,
+          "receivedEpochMs": 1796254049041
+        },
+        {
+          "rounds": 9417221,
+          "occupiedMs": 4860,
+          "elapsedMs": 6036.9000000003725,
+          "digest": "8852941e5dac27ade4b152df21444dd3e3e9b7596305798aaf3f0c07caeb13c3",
+          "previousDigest": "a9759c970caef6ae9287d6fc86c8e5ea57052c6eae611b9bdc73ff65a75118fd",
+          "inputBytes": 602702144,
+          "receivedEpochMs": 1796254049191
+        },
+        {
+          "rounds": 9689641,
+          "occupiedMs": 5000,
+          "elapsedMs": 6211.800000000745,
+          "digest": "4f5bb1d336300c54af04010ecc556d4452c29e6253efb2cf15d0c2f58eacef2e",
+          "previousDigest": "f1d4efff0358f45c4d804a534b22636d1db94a09528d648a429a38ff98ee8467",
+          "inputBytes": 620137024,
+          "receivedEpochMs": 1796254049366
+        },
+        {
+          "rounds": 9922755,
+          "occupiedMs": 5120,
+          "elapsedMs": 6361.800000000745,
+          "digest": "3b41951b5a0e491e64f025a0fe2828be90447968ff66178f8679b6a8d2588c6e",
+          "previousDigest": "5248afcdee6c0e41b2bb10892db75b0240025997791356c2af3481490664993f",
+          "inputBytes": 635056320,
+          "receivedEpochMs": 1796254049516
+        },
+        {
+          "rounds": 9961511,
+          "occupiedMs": 5140,
+          "elapsedMs": 6386.800000000745,
+          "digest": "a086eae5ee603d9fa5670d4cbd077686672490708d19b747578123d9e668bfb9",
+          "previousDigest": "2ecbf586084d1c322f5e0061205458eac15a168f727067893b4f38ee6b71a330",
+          "inputBytes": 637536704,
+          "receivedEpochMs": 1796254049542
+        }
+      ],
+      "done": true,
+      "verified": true
+    },
+    {
+      "id": 1,
+      "snapshot": {
+        "rounds": 9921675,
+        "occupiedMs": 5140,
+        "elapsedMs": 6385.0999999996275,
+        "digest": "fab2c54da3a9a4285cee2ada1c41e8e8256ae774daabca671a547db69c27bc97",
+        "previousDigest": "2e592652653625715bf827f8024b6444be29099ac505586e8df21975be6cac21",
+        "inputBytes": 634987200
+      },
+      "checkpoints": [
+        {
+          "rounds": 0,
+          "occupiedMs": 0,
+          "elapsedMs": 0,
+          "digest": "20f4b93dbe3c216491ae2846ddea4567a5f318c7f91e5375997a4072ec865687",
+          "previousDigest": "20f4b93dbe3c216491ae2846ddea4567a5f318c7f91e5375997a4072ec865687",
+          "inputBytes": 0,
+          "receivedEpochMs": 1796254043155
+        },
+        {
+          "rounds": 299329,
+          "occupiedMs": 160,
+          "elapsedMs": 170,
+          "digest": "cb914981246c31b717238b6a26aa29475b6b04561e983fb94f5347cb9a524312",
+          "previousDigest": "93c079c832dc720a47d9048806504e7401b6bebd268ac635939c88d6b997dd16",
+          "inputBytes": 19157056,
+          "receivedEpochMs": 1796254043325
+        },
+        {
+          "rounds": 560113,
+          "occupiedMs": 300,
+          "elapsedMs": 342.80000000074506,
+          "digest": "184e985eed0c89c198716b3510df61c5bf8eb3369b3b6afa4b9d5e914f3320f4",
+          "previousDigest": "a218c94a934fc18224d6ac7f3c9a59502221ae375b20f73caba2c987ca3a6af0",
+          "inputBytes": 35847232,
+          "receivedEpochMs": 1796254043497
+        },
+        {
+          "rounds": 815329,
+          "occupiedMs": 440,
+          "elapsedMs": 516.4000000003725,
+          "digest": "d57c73f06bfadfd09d62f0830cd7d05a31acccefb23fa3edd9a37fa248d88e55",
+          "previousDigest": "18ae638f72032d7898cee6816a6bad74a7e0e9e0c9d47cc030742e7dbfda6381",
+          "inputBytes": 52181056,
+          "receivedEpochMs": 1796254043671
+        },
+        {
+          "rounds": 1088912,
+          "occupiedMs": 580,
+          "elapsedMs": 691.2000000011176,
+          "digest": "61d6cfbfe6a94e2876577c6fc86796dfc75aa8c33f3fef6ca1c89522afe4b95a",
+          "previousDigest": "0662fe59a1a32bc4f1d277d7243d393ab6b6de6ae07879ab9377e3246de2adca",
+          "inputBytes": 69690368,
+          "receivedEpochMs": 1796254043846
+        },
+        {
+          "rounds": 1363393,
+          "occupiedMs": 720,
+          "elapsedMs": 865.5999999996275,
+          "digest": "bf1e0bc51aaa6b10207e91e64729f98e5aa83b4f42dd355b8b4dd889231d6c2a",
+          "previousDigest": "db57e7de81442648d4ea23cb0a7e0bc2d95177ce0325f9592a2aaedaa0a3b10c",
+          "inputBytes": 87257152,
+          "receivedEpochMs": 1796254044020
+        },
+        {
+          "rounds": 1637513,
+          "occupiedMs": 860,
+          "elapsedMs": 1040.5,
+          "digest": "be6997c31dca2a98e6f6b2365511a3832532a84f008d19253b6b759b05ec0599",
+          "previousDigest": "15c8877d551f0870c37f7de5b1a468f91541bfbb9c1874ab26fe41b69d638a85",
+          "inputBytes": 104800832,
+          "receivedEpochMs": 1796254044195
+        },
+        {
+          "rounds": 1910311,
+          "occupiedMs": 1000,
+          "elapsedMs": 1214.800000000745,
+          "digest": "f023c9beed1388d327bba95487c37892d07abf2aa93fbbf87b4d6a16758e140a",
+          "previousDigest": "7f941392c0c62167b42ec5eb3d11975a004ae96e17b06418ab70225860e2292d",
+          "inputBytes": 122259904,
+          "receivedEpochMs": 1796254044369
+        },
+        {
+          "rounds": 2137123,
+          "occupiedMs": 1120,
+          "elapsedMs": 1364.9000000003725,
+          "digest": "85e3462356f2484c29b77a00e61fecc2c6942792ab39a29dd9819632ba29b218",
+          "previousDigest": "6bd724f92e9a911aa8d7278218e0708d1c172465dd1dee782ab785683ac44b48",
+          "inputBytes": 136775872,
+          "receivedEpochMs": 1796254044519
+        },
+        {
+          "rounds": 2369901,
+          "occupiedMs": 1240,
+          "elapsedMs": 1515.0999999996275,
+          "digest": "1f653153077b7bcae31c3a361fcd792e705a1d839e05a1d2954a75a47f08bbba",
+          "previousDigest": "998d34048df0cd4fc798550ad37926cda12c7852e86c8bbc84bfe382cfdee8c4",
+          "inputBytes": 151673664,
+          "receivedEpochMs": 1796254044669
+        },
+        {
+          "rounds": 2603396,
+          "occupiedMs": 1360,
+          "elapsedMs": 1665,
+          "digest": "d49769d7f471d7fcb229ffd8b1c3687edb7a421626342b758f6c5de54783ed16",
+          "previousDigest": "5af771ad26056002bc7a603459cce238995a53598315421c0424b02d3ebff85d",
+          "inputBytes": 166617344,
+          "receivedEpochMs": 1796254044819
+        },
+        {
+          "rounds": 2852452,
+          "occupiedMs": 1500,
+          "elapsedMs": 1839.7000000011176,
+          "digest": "8886886ab8adb7ae985be488e5a9a580270880ef4fa5a259d1cfa8ae5768f934",
+          "previousDigest": "34ea14547fd3c753fa4d1849f65e9c12154ebcb800f82b4c80694f1ab3331d9e",
+          "inputBytes": 182556928,
+          "receivedEpochMs": 1796254044994
+        },
+        {
+          "rounds": 3122131,
+          "occupiedMs": 1640,
+          "elapsedMs": 2014.5,
+          "digest": "2a329ebedc52642efedc7f4939a8221f26fec5cf75780887f95e39762fba65be",
+          "previousDigest": "bbccaf8b756260a66c59b0c9a324fb64112e430fdb8bf03519d4163c0b9556b7",
+          "inputBytes": 199816384,
+          "receivedEpochMs": 1796254045169
+        },
+        {
+          "rounds": 3391948,
+          "occupiedMs": 1780,
+          "elapsedMs": 2189.300000000745,
+          "digest": "836eab2d3783b0845ecc4a724c9f9cb7c717ff0a0c6b78c9ad20471768161892",
+          "previousDigest": "c34c5809519473ceaca933ae1079ff34198d2eda978ff5a839552e2ff933508f",
+          "inputBytes": 217084672,
+          "receivedEpochMs": 1796254045344
+        },
+        {
+          "rounds": 3662331,
+          "occupiedMs": 1920,
+          "elapsedMs": 2364.0999999996275,
+          "digest": "0af180ee9e98ca158cf0b586d9795c5eb8be6680b229726b3ecdcd8c3dab5189",
+          "previousDigest": "9cf76ed9091997920ac414879cab014ec2a25e2cb22a00ac69570a091caa0e3c",
+          "inputBytes": 234389184,
+          "receivedEpochMs": 1796254045518
+        },
+        {
+          "rounds": 3932802,
+          "occupiedMs": 2060,
+          "elapsedMs": 2538.0999999996275,
+          "digest": "738869dbea1cca8fcaf2fb5d93770a201446ff84fb5d07142abfc03117fe82d9",
+          "previousDigest": "b3c2337d35729f647aa8cee7e132dcd0bee8bfcc04769042d57b81dcc684d6e4",
+          "inputBytes": 251699328,
+          "receivedEpochMs": 1796254045692
+        },
+        {
+          "rounds": 4166184,
+          "occupiedMs": 2180,
+          "elapsedMs": 2688.0999999996275,
+          "digest": "5256c810b30919052a312f2b3be23213056eff729e4110056e21d3c2176ae798",
+          "previousDigest": "272496fed2837916a5a74baecc28115a38e8d3bccbf4920e64454e2dddef8431",
+          "inputBytes": 266635776,
+          "receivedEpochMs": 1796254045842
+        },
+        {
+          "rounds": 4438031,
+          "occupiedMs": 2320,
+          "elapsedMs": 2862.5999999996275,
+          "digest": "1226fa806a9f53c73c20682934ceec7e10b0e46c86a39e5456712677d91b3eae",
+          "previousDigest": "9af006036c10ac23a4a33cf727caeb4d7468d04bfb00554f0a655168024978fc",
+          "inputBytes": 284033984,
+          "receivedEpochMs": 1796254046017
+        },
+        {
+          "rounds": 4672243,
+          "occupiedMs": 2440,
+          "elapsedMs": 3012.5999999996275,
+          "digest": "0b4c7632247b77505cfe15be6eed563d3c59163726e78566538a3c5f1b01a324",
+          "previousDigest": "5b4c0c542ab5c4ab507b06bcf3d823163951b2a29894816504b90c0b41660190",
+          "inputBytes": 299023552,
+          "receivedEpochMs": 1796254046167
+        },
+        {
+          "rounds": 4944382,
+          "occupiedMs": 2580,
+          "elapsedMs": 3187.5,
+          "digest": "948b4e8497c4cd9c6bad4312ae0f14760bf1312aa8a4d89a4ca8f83e42ed48b1",
+          "previousDigest": "49892e4d3f1563889e133357e84f2a57058f330ab4d1357f347f5eef6b3e411b",
+          "inputBytes": 316440448,
+          "receivedEpochMs": 1796254046342
+        },
+        {
+          "rounds": 5216035,
+          "occupiedMs": 2720,
+          "elapsedMs": 3362.4000000003725,
+          "digest": "6fc8e7f0a874afa0e95ddd4d3d0655c65df9515eed23e80a79cc15c1bc4831a6",
+          "previousDigest": "29e42615d5291fe562aa794ed51eb26b5ee8a3c71139236b586768d9718075d3",
+          "inputBytes": 333826240,
+          "receivedEpochMs": 1796254046517
+        },
+        {
+          "rounds": 5448806,
+          "occupiedMs": 2840,
+          "elapsedMs": 3512.5999999996275,
+          "digest": "bb7f7b088504c7f74ad53f84379db3cfc708c8a5b9f171ee793ef3ff08e1d538",
+          "previousDigest": "4367364aa9926078a810196f07749b85398a92f165fb38a8c614894cce41d332",
+          "inputBytes": 348723584,
+          "receivedEpochMs": 1796254046667
+        },
+        {
+          "rounds": 5681385,
+          "occupiedMs": 2960,
+          "elapsedMs": 3662.5999999996275,
+          "digest": "bbc4c8190b3f348ad9885a8ce77cd4e783db9b14628a5f2f4d90af7dd27f3ec5",
+          "previousDigest": "3b4c307688cb41f94f142e41b1fa0c4fb03bd3e67ff6e7d6a2df9a7b670752ee",
+          "inputBytes": 363608640,
+          "receivedEpochMs": 1796254046817
+        },
+        {
+          "rounds": 5952294,
+          "occupiedMs": 3100,
+          "elapsedMs": 3837.5,
+          "digest": "fead53d763b2cfab9c5992c8ebaf1d28acce4f758990f4c3bd88cf65019a6ab0",
+          "previousDigest": "9b50bb68c965644f08fe77a538673abe0a92309912ae2c6aadd88d70cdc03dcc",
+          "inputBytes": 380946816,
+          "receivedEpochMs": 1796254046992
+        },
+        {
+          "rounds": 6186873,
+          "occupiedMs": 3220,
+          "elapsedMs": 3987.5,
+          "digest": "82291f5bef160c030b367b326c13f04cb4d6ab4ad82bc41d9ba9d3df301cbe1d",
+          "previousDigest": "02fd061184266c79f65a557d95b7a0bf5859f2de3c56d7a6373f6677a8bddb50",
+          "inputBytes": 395959872,
+          "receivedEpochMs": 1796254047142
+        },
+        {
+          "rounds": 6459003,
+          "occupiedMs": 3360,
+          "elapsedMs": 4161.800000000745,
+          "digest": "d2d41327dba2bd882daac740b8143bce71a072753ec0863cf8b2db3584c12045",
+          "previousDigest": "ee7745597f28232ccede7c058521705e1b4f856006e54327c53f289ccd9a4bf6",
+          "inputBytes": 413376192,
+          "receivedEpochMs": 1796254047316
+        },
+        {
+          "rounds": 6692655,
+          "occupiedMs": 3480,
+          "elapsedMs": 4311.800000000745,
+          "digest": "4997dcb6e801846edc9d82df55d6069049745df037154b2e0ec76c7764de07be",
+          "previousDigest": "8d1f978a33fb9b4efd1f679f349325e79c2add12b40f283de287460d83094590",
+          "inputBytes": 428329920,
+          "receivedEpochMs": 1796254047466
+        },
+        {
+          "rounds": 6925460,
+          "occupiedMs": 3600,
+          "elapsedMs": 4461.9000000003725,
+          "digest": "62a345adef0d33480834ab6ce7c6e3a077902666ebf0d5c2ffbdbf185d5d1a51",
+          "previousDigest": "b36ef6e3b878baf5f0d39c792bb73a1061c9c5e2e0e5fa125f7e1bc3b185675e",
+          "inputBytes": 443229440,
+          "receivedEpochMs": 1796254047616
+        },
+        {
+          "rounds": 7158923,
+          "occupiedMs": 3720,
+          "elapsedMs": 4612,
+          "digest": "4270e1dffc28ea3a5ccff1b2dc472b26c7952325d77053d06318045663e4bbc2",
+          "previousDigest": "f9b227ca542819aa4251c45d3ec81cc3563b21f4b2d8fa56426e9635190b2a6e",
+          "inputBytes": 458171072,
+          "receivedEpochMs": 1796254047766
+        },
+        {
+          "rounds": 7393282,
+          "occupiedMs": 3840,
+          "elapsedMs": 4762.0999999996275,
+          "digest": "e3af9801dd148d3c90544bb309930e2ece8805c9e7f07e3527b17acb96baa4ad",
+          "previousDigest": "e67372822eb8900aa6b99d8810133c8e3b05086c6d260820561984d7bd47b242",
+          "inputBytes": 473170048,
+          "receivedEpochMs": 1796254047917
+        },
+        {
+          "rounds": 7627299,
+          "occupiedMs": 3960,
+          "elapsedMs": 4912.200000001118,
+          "digest": "6f5d3cb3d423dd262e118cb63d92b7cf803b81e04ce1e7d3241c2942df20a7f6",
+          "previousDigest": "65a2f7dcd4fb5c5cf26418879047571563c1b8ee9354e882ddaf525532b8fe68",
+          "inputBytes": 488147136,
+          "receivedEpochMs": 1796254048067
+        },
+        {
+          "rounds": 7861711,
+          "occupiedMs": 4080,
+          "elapsedMs": 5062.200000001118,
+          "digest": "2b648576c0f2f661b0193edbadf4cf0753185f518ec9a9861557b6995bbfb343",
+          "previousDigest": "04164fb8ee1f900e6f322a21fded211a3aee00c367cfb2e5de5db460554d9032",
+          "inputBytes": 503149504,
+          "receivedEpochMs": 1796254048217
+        },
+        {
+          "rounds": 8134463,
+          "occupiedMs": 4220,
+          "elapsedMs": 5236.9000000003725,
+          "digest": "18e5cc81baf4950cd4dd4426a702338bf8318bcbdf3861d255d34993fc25e688",
+          "previousDigest": "f555016dbd520a4598b056dbad4f69f42b7e21de80dd4e55a0b5db763919d112",
+          "inputBytes": 520605632,
+          "receivedEpochMs": 1796254048391
+        },
+        {
+          "rounds": 8407054,
+          "occupiedMs": 4360,
+          "elapsedMs": 5411.5999999996275,
+          "digest": "f087223fdc295cd90ec201989383b3b9db64da8eed4405bb983eae8dc97499cb",
+          "previousDigest": "6679d824ce64a89967be5be40bf2fcb7d0277ae739356f8c7b7dad6638704f00",
+          "inputBytes": 538051456,
+          "receivedEpochMs": 1796254048566
+        },
+        {
+          "rounds": 8678656,
+          "occupiedMs": 4500,
+          "elapsedMs": 5585.5,
+          "digest": "36eb3826279d666fbbfbc78f7c47370381bbef602a1bdf1f26d90390f71923a9",
+          "previousDigest": "776380710dac411d72d21d199b965e86026b97ad984cc6960b942bd5116e9717",
+          "inputBytes": 555433984,
+          "receivedEpochMs": 1796254048740
+        },
+        {
+          "rounds": 8912303,
+          "occupiedMs": 4620,
+          "elapsedMs": 5735.5999999996275,
+          "digest": "6145c2ba3efc847feab8b1bdadbc36c4d5f222d41914c1edfa3bf8351bbe00c1",
+          "previousDigest": "b2647e419d5a61e929bd70dbbd9073a878446c2ccc0b3a8da65c225e0d695f7b",
+          "inputBytes": 570387392,
+          "receivedEpochMs": 1796254048890
+        },
+        {
+          "rounds": 9146100,
+          "occupiedMs": 4740,
+          "elapsedMs": 5885.5999999996275,
+          "digest": "f4e2c14e2ac4732381a1cddc42eb130f7ec967ea9e8d865c826ac0473c132503",
+          "previousDigest": "d6e531c3c490074fd89d88af257b554d3758ed4e2c420ceecf337bbc64428d1e",
+          "inputBytes": 585350400,
+          "receivedEpochMs": 1796254049040
+        },
+        {
+          "rounds": 9418446,
+          "occupiedMs": 4880,
+          "elapsedMs": 6060.4000000003725,
+          "digest": "ea5f50132aee49655cfe2100c296fda8e0ba9fba1ce5ab29a7e6dbcafccc66ac",
+          "previousDigest": "20a0221234a0a758388f70cafbfeca02a0faf4bd32c4aaa03ee2d2df644c1b68",
+          "inputBytes": 602780544,
+          "receivedEpochMs": 1796254049215
+        },
+        {
+          "rounds": 9690139,
+          "occupiedMs": 5020,
+          "elapsedMs": 6235.200000001118,
+          "digest": "e52259de525562edefff81f87a548906c4fb6138f3d8479cce9e74f519d6d36b",
+          "previousDigest": "910e01215c94244846f7fed29da8d1916a00690deb4a7a33e181377ebc7fc273",
+          "inputBytes": 620168896,
+          "receivedEpochMs": 1796254049390
+        },
+        {
+          "rounds": 9921675,
+          "occupiedMs": 5140,
+          "elapsedMs": 6385.0999999996275,
+          "digest": "fab2c54da3a9a4285cee2ada1c41e8e8256ae774daabca671a547db69c27bc97",
+          "previousDigest": "2e592652653625715bf827f8024b6444be29099ac505586e8df21975be6cac21",
+          "inputBytes": 634987200,
+          "receivedEpochMs": 1796254049540
+        }
+      ],
+      "done": true,
+      "verified": true
+    },
+    {
+      "id": 2,
+      "snapshot": {
+        "rounds": 9978692,
+        "occupiedMs": 5140,
+        "elapsedMs": 6386.0999999996275,
+        "digest": "bb1d13728abd0725b3390abdefbbf4b9ed8d281c74ce3ca7411f7bb080e8ece6",
+        "previousDigest": "0730c1fb317e28b1345471d233753c28c5c6b9ac150129686c435f96a4cf0734",
+        "inputBytes": 638636288
+      },
+      "checkpoints": [
+        {
+          "rounds": 0,
+          "occupiedMs": 0,
+          "elapsedMs": 0,
+          "digest": "20f4b93dbe3c216491ae2846ddea4567a5f318c7f91e5375997a4072ec865687",
+          "previousDigest": "20f4b93dbe3c216491ae2846ddea4567a5f318c7f91e5375997a4072ec865687",
+          "inputBytes": 0,
+          "receivedEpochMs": 1796254043155
+        },
+        {
+          "rounds": 300193,
+          "occupiedMs": 160,
+          "elapsedMs": 170,
+          "digest": "80d3b42497378e0bf297a8d84026a301229cb6834ab74e109581fe97fe23b136",
+          "previousDigest": "e4dd6c5dc7a8f5735e92211e30ad3eff48e8ce62a9eacae9ac9383e21d7603df",
+          "inputBytes": 19212352,
+          "receivedEpochMs": 1796254043325
+        },
+        {
+          "rounds": 562435,
+          "occupiedMs": 300,
+          "elapsedMs": 343.40000000037253,
+          "digest": "40e280d92c5e56042ad68e292416df83d10f0a19e2a883c38bb62db68851fe0f",
+          "previousDigest": "7dc8a463ae910e7a3c4f4d30ad4f1914382b3c5175d919150e4ace79eccddc13",
+          "inputBytes": 35995840,
+          "receivedEpochMs": 1796254043498
+        },
+        {
+          "rounds": 817410,
+          "occupiedMs": 440,
+          "elapsedMs": 515.8000000007451,
+          "digest": "0b353ffddb7c64ab0ebe06c73d82a5fa9a06d828d8cec595a6c5dbbb0e212703",
+          "previousDigest": "9698337f23942088b22231fa106a5af7cf08eca13205d53fa8215095c1232503",
+          "inputBytes": 52314240,
+          "receivedEpochMs": 1796254043670
+        },
+        {
+          "rounds": 1053345,
+          "occupiedMs": 560,
+          "elapsedMs": 665.9000000003725,
+          "digest": "13ecc68699ff7c2a1d735074f327787fab26ced1803b836536c52b5cdc7e5993",
+          "previousDigest": "35f08feb30b7e0552c61b11ebec4e6ae1f3b7c25fe5b7164b14c0631f42df8fb",
+          "inputBytes": 67414080,
+          "receivedEpochMs": 1796254043820
+        },
+        {
+          "rounds": 1289604,
+          "occupiedMs": 680,
+          "elapsedMs": 815.8000000007451,
+          "digest": "7ee52cc635d996112390824851f9512313623a5979e8a658040e8a421d1e031b",
+          "previousDigest": "bcfc12d8f47228308ce596e93eea56ec8c2681269b3c2d31b3e7e3aac24183be",
+          "inputBytes": 82534656,
+          "receivedEpochMs": 1796254043970
+        },
+        {
+          "rounds": 1524680,
+          "occupiedMs": 800,
+          "elapsedMs": 965.8000000007451,
+          "digest": "4d79a3490e45fd3c6cf0358b673270a803a75784501675a9500e2f0384df8f8b",
+          "previousDigest": "a63104808153e030aad332df0c7fc414d1058b94e2970bc4f9f44874f2f4377e",
+          "inputBytes": 97579520,
+          "receivedEpochMs": 1796254044120
+        },
+        {
+          "rounds": 1797145,
+          "occupiedMs": 940,
+          "elapsedMs": 1140.2000000011176,
+          "digest": "a7b868f0a1deff231bab3e5583025d50cfaaf73b2103dc54e86fef451e90c87b",
+          "previousDigest": "1ce752df87d051644812315dc8b1c03f0a148e3a675a6c28f3993a3741c1fe14",
+          "inputBytes": 115017280,
+          "receivedEpochMs": 1796254044295
+        },
+        {
+          "rounds": 2028807,
+          "occupiedMs": 1060,
+          "elapsedMs": 1290.4000000003725,
+          "digest": "bd210ef0434fcd44befdf73a6da4163040f1e0ed460802693e7c9fd6c08151fa",
+          "previousDigest": "86a0cb09b79cfb19c39c4f9f3e8ea4f76b5fbfead7e53cf7e3aa2090d8b51d0b",
+          "inputBytes": 129843648,
+          "receivedEpochMs": 1796254044445
+        },
+        {
+          "rounds": 2298340,
+          "occupiedMs": 1200,
+          "elapsedMs": 1465,
+          "digest": "c7d2bd5625715ce157d400c96048eb9f0fc4e0ab90302ed66053eb4d2aaaabe5",
+          "previousDigest": "cffc6f696582237de631cfa76baf9a83340b752c900d0b3092b21fdac66ed386",
+          "inputBytes": 147093760,
+          "receivedEpochMs": 1796254044619
+        },
+        {
+          "rounds": 2571640,
+          "occupiedMs": 1340,
+          "elapsedMs": 1639.9000000003725,
+          "digest": "b7b46037e81cfc8c42d0838ac2d006a295fcfc4e39a0759d2bacf51858c1420e",
+          "previousDigest": "c2c4eed225367abae0ef9c99eb44bf1242e2a56c8fbd2f30af66a524d9158b4d",
+          "inputBytes": 164584960,
+          "receivedEpochMs": 1796254044795
+        },
+        {
+          "rounds": 2832266,
+          "occupiedMs": 1480,
+          "elapsedMs": 1814.800000000745,
+          "digest": "a548dae446149dcb6f6c024fb29cc73386dae9ce4f3c5938dc8692f08020bb12",
+          "previousDigest": "666677cf514583c62b64bab28cf61cb0737c91786776738da657a43298fa3ec5",
+          "inputBytes": 181265024,
+          "receivedEpochMs": 1796254044969
+        },
+        {
+          "rounds": 3056516,
+          "occupiedMs": 1600,
+          "elapsedMs": 1964.9000000003725,
+          "digest": "656e9b774a952304dd5c34478e90fd99230909a5280cc4fbef655aa769e6cf72",
+          "previousDigest": "133b57c73864e8a5ebd706f8ada8664720d6acbf7c0705a7c78a4345980c6f32",
+          "inputBytes": 195617024,
+          "receivedEpochMs": 1796254045120
+        },
+        {
+          "rounds": 3288315,
+          "occupiedMs": 1720,
+          "elapsedMs": 2114.9000000003725,
+          "digest": "f687abb7c4c651c28413e258bd4db23f0d1d7741c4402e62adcff5b2d5e03709",
+          "previousDigest": "ea712f69e71fc2259384549c0627508f5b7b0ac6672589baba41c612a16dad73",
+          "inputBytes": 210452160,
+          "receivedEpochMs": 1796254045269
+        },
+        {
+          "rounds": 3559502,
+          "occupiedMs": 1860,
+          "elapsedMs": 2289.800000000745,
+          "digest": "c9c5b4ddd7ac0d87ed65a6676559c3fdfb27493f49998463143e3d31ee3d10d4",
+          "previousDigest": "f021b424ff91068b514bba838be43431c5a57f51d5827ceed2ef63518cb3d852",
+          "inputBytes": 227808128,
+          "receivedEpochMs": 1796254045444
+        },
+        {
+          "rounds": 3829496,
+          "occupiedMs": 2000,
+          "elapsedMs": 2464,
+          "digest": "470232fd14293dd87e54ace9687f33dafce601827a5b17ae7b5f1ea98f76aaa5",
+          "previousDigest": "acff864aaf701e000b9b40ae6e67413254cd5862249c43439f365f7dd54326cf",
+          "inputBytes": 245087744,
+          "receivedEpochMs": 1796254045618
+        },
+        {
+          "rounds": 4064171,
+          "occupiedMs": 2120,
+          "elapsedMs": 2614,
+          "digest": "73e06cad83cb65f47e361839afca3c06afd1777955775d8717b6f53428f748f0",
+          "previousDigest": "ce4ae87550682c899b9ff0c0a967b330afd1b61668496a5a6d1ab69e2b0aa653",
+          "inputBytes": 260106944,
+          "receivedEpochMs": 1796254045768
+        },
+        {
+          "rounds": 4338497,
+          "occupiedMs": 2260,
+          "elapsedMs": 2787.9000000003725,
+          "digest": "c670c0a4eca8a0586e31884c935001fca1e8bbb5dd4cb8298fde5c52e62e023b",
+          "previousDigest": "2db705a78fcb4e199859d8665289541f62f915716959911585a33f76cd91c33a",
+          "inputBytes": 277663808,
+          "receivedEpochMs": 1796254045942
+        },
+        {
+          "rounds": 4614546,
+          "occupiedMs": 2400,
+          "elapsedMs": 2962.5999999996275,
+          "digest": "32ef38f268d7ba429975e292673c53125fdc66d96ca9a6418a28d7a5043b1252",
+          "previousDigest": "f75759ebe29ac56e158e49ceee264034be62ed8edb97e7866370cea3b1f4c53c",
+          "inputBytes": 295330944,
+          "receivedEpochMs": 1796254046117
+        },
+        {
+          "rounds": 4888892,
+          "occupiedMs": 2540,
+          "elapsedMs": 3137.5,
+          "digest": "57befc4a755608fdc5e0564efd44300a7e8732e1763b9f0d4b5cec477172a70e",
+          "previousDigest": "e12d1e5ad06f6cb106be683f86f2838872cbf99b6ea7d193aee1b5271ba18254",
+          "inputBytes": 312889088,
+          "receivedEpochMs": 1796254046292
+        },
+        {
+          "rounds": 5124476,
+          "occupiedMs": 2660,
+          "elapsedMs": 3287.5,
+          "digest": "685197e16e0953e5f5aee5bde855aa7dff48d343629a177e0cafb3885fff534c",
+          "previousDigest": "0e546d0c9cc840775e8af74d274730e4b3d733b0e1defd2e75785ef4e90bd275",
+          "inputBytes": 327966464,
+          "receivedEpochMs": 1796254046442
+        },
+        {
+          "rounds": 5359214,
+          "occupiedMs": 2780,
+          "elapsedMs": 3437.5999999996275,
+          "digest": "b04ed4bb119d1930995206619018970c35464a3d047128916effa2a1c91124cc",
+          "previousDigest": "5e135d6fb5f8c4e1b847a3c9a686dfd7e1211799c49f059dbe8d478f500d7ad1",
+          "inputBytes": 342989696,
+          "receivedEpochMs": 1796254046592
+        },
+        {
+          "rounds": 5594555,
+          "occupiedMs": 2900,
+          "elapsedMs": 3587.5999999996275,
+          "digest": "7d7cbce92160fbc721e6272e61031b38e412f07b78b06e02f37f1f35b5a34f6b",
+          "previousDigest": "3c94fcd02f93fbfa9ba8ab852019eb064c490d655e62b21465ac3bc6bab1a3cc",
+          "inputBytes": 358051520,
+          "receivedEpochMs": 1796254046742
+        },
+        {
+          "rounds": 5828655,
+          "occupiedMs": 3020,
+          "elapsedMs": 3737.5999999996275,
+          "digest": "cd37c803406bac93844049c6bb5b450772cb4c56fee787ab6f90e229bae09317",
+          "previousDigest": "b1b03bc487da0b877082d0ec5eced5d62a4c0dbd44e550afd463dac14206c341",
+          "inputBytes": 373033920,
+          "receivedEpochMs": 1796254046892
+        },
+        {
+          "rounds": 6103812,
+          "occupiedMs": 3160,
+          "elapsedMs": 3912.4000000003725,
+          "digest": "db1853ebaeb7e2b3198535795a8c82185ebd64c388f5549340fbd9ed2edf8fcf",
+          "previousDigest": "4721c2808eb0c87fd47a541b4bf8b91c7dc94e3bccaecdd86a837e928a00a229",
+          "inputBytes": 390643968,
+          "receivedEpochMs": 1796254047067
+        },
+        {
+          "rounds": 6339625,
+          "occupiedMs": 3280,
+          "elapsedMs": 4062.5999999996275,
+          "digest": "0cffa52251356de90ab178c152e819add1b7e6d86b3a7157afe8ef9a78073e60",
+          "previousDigest": "8152c78f6f75bdd7a18ff205d8cba3cda7374e714d574fbc1d1b41b1efaa1e23",
+          "inputBytes": 405736000,
+          "receivedEpochMs": 1796254047217
+        },
+        {
+          "rounds": 6614245,
+          "occupiedMs": 3420,
+          "elapsedMs": 4237.4000000003725,
+          "digest": "61633c9c640766cb46383deefbcbf81828e473ea4ea99589b8702363dc12137e",
+          "previousDigest": "db72cf04ccb770cc8c70dceb4ef26a74285d6dbc8485ef9ac2012799ade5046a",
+          "inputBytes": 423311680,
+          "receivedEpochMs": 1796254047392
+        },
+        {
+          "rounds": 6850025,
+          "occupiedMs": 3540,
+          "elapsedMs": 4387.5999999996275,
+          "digest": "fa969c31115c603a7ca3365dc5e46bcb9fc80e72a18f0ccb5e69ea87674efd00",
+          "previousDigest": "d71cb1b22e69cce1c9149c9ed41b2d1ab00c993fc6fbc0accead8b933e432dd7",
+          "inputBytes": 438401600,
+          "receivedEpochMs": 1796254047542
+        },
+        {
+          "rounds": 7121847,
+          "occupiedMs": 3680,
+          "elapsedMs": 4562.4000000003725,
+          "digest": "98c4bc2ed64fc98ed59bed8417c3010c84854854f1b51d7b2ca0bf66e94502d4",
+          "previousDigest": "6fb779e7e0763eddc4e513965b882a12c0162a9bb0722ef51131e129513bbbdc",
+          "inputBytes": 455798208,
+          "receivedEpochMs": 1796254047717
+        },
+        {
+          "rounds": 7357343,
+          "occupiedMs": 3800,
+          "elapsedMs": 4712.4000000003725,
+          "digest": "b654dea0b07cadb5357f07b9884b5fb1da9c21264c4255062b39c8cbf4e8e23d",
+          "previousDigest": "c569e58abb2dfead54adcceb6684bae246c156e5f11e5ba6e784d8bb18d62f9c",
+          "inputBytes": 470869952,
+          "receivedEpochMs": 1796254047867
+        },
+        {
+          "rounds": 7631732,
+          "occupiedMs": 3940,
+          "elapsedMs": 4887.0999999996275,
+          "digest": "ad32d09bb8e603ff39415622998e71925cc7bd828107157efc52133ae2ebd076",
+          "previousDigest": "8ea44621c95edb18edb095f0f4ec5507867ef19407d23e7c5abb2b18545a13c1",
+          "inputBytes": 488430848,
+          "receivedEpochMs": 1796254048041
+        },
+        {
+          "rounds": 7867652,
+          "occupiedMs": 4060,
+          "elapsedMs": 5037.200000001118,
+          "digest": "7aa6c4283851036790229701864faf503a1c61cc43055391afb0438dd4c8abe4",
+          "previousDigest": "9d54877625cb95de903b994b2cd5ba287a1c36783f71b514f5d55e8fab519606",
+          "inputBytes": 503529728,
+          "receivedEpochMs": 1796254048192
+        },
+        {
+          "rounds": 8102391,
+          "occupiedMs": 4180,
+          "elapsedMs": 5187.300000000745,
+          "digest": "a67315d3890ab9387bec8ce7f3fabe8ac974a244ec80de710d786f2f38c0fbc8",
+          "previousDigest": "ef1194c13090de6538718443c366f302546c8a02bb223f8766d9c09bb13fd378",
+          "inputBytes": 518553024,
+          "receivedEpochMs": 1796254048342
+        },
+        {
+          "rounds": 8338075,
+          "occupiedMs": 4300,
+          "elapsedMs": 5337.300000000745,
+          "digest": "6367e328f17523e8e47ea21681c89a19b4a3531e32a24b34ba82834967ccbfce",
+          "previousDigest": "e222b1f4c3acc3f2a64ca520827eab62258439d9f21ef58d23ba62b6a342e09e",
+          "inputBytes": 533636800,
+          "receivedEpochMs": 1796254048492
+        },
+        {
+          "rounds": 8611828,
+          "occupiedMs": 4440,
+          "elapsedMs": 5512.200000001118,
+          "digest": "b2bfaf2113141743b69248caf3ca6a4f3e0a9d262eb5acb1297887c6d6a62846",
+          "previousDigest": "2f5393eb8bc75f876750a03613b02431f396b25212df369b6696581eab4c65bf",
+          "inputBytes": 551156992,
+          "receivedEpochMs": 1796254048667
+        },
+        {
+          "rounds": 8885892,
+          "occupiedMs": 4580,
+          "elapsedMs": 5687.0999999996275,
+          "digest": "3fc281c0f90cdb2aae2ad28cd89406895279f4bf181183cc8d96e989c5253aa1",
+          "previousDigest": "f869768aa608542fa3a7f7cef2aeb2898b735271a4a4d6f1a4c30f97a0533903",
+          "inputBytes": 568697088,
+          "receivedEpochMs": 1796254048842
+        },
+        {
+          "rounds": 9160168,
+          "occupiedMs": 4720,
+          "elapsedMs": 5862,
+          "digest": "bc3dd1020eca7b4f1be687a7e33bf5c9f4211df9c45f83c62de5d66b121720f5",
+          "previousDigest": "09b1399b0e8e7c9c95a81bb17a8bc6f24509447767aa31a4ce14aec8d06d6e93",
+          "inputBytes": 586250752,
+          "receivedEpochMs": 1796254049016
+        },
+        {
+          "rounds": 9435520,
+          "occupiedMs": 4860,
+          "elapsedMs": 6036.9000000003725,
+          "digest": "82e21546531bd004c53902a5906b802243a7960cdb928743181c05e6a1381e72",
+          "previousDigest": "65da9d1d06dd1333eb316446faa2da9373e7ea31f70936759fd455e7daaa28a2",
+          "inputBytes": 603873280,
+          "receivedEpochMs": 1796254049192
+        },
+        {
+          "rounds": 9707638,
+          "occupiedMs": 5000,
+          "elapsedMs": 6211.800000000745,
+          "digest": "d1652d23a4590f48476a85677cee2e9d2d44c850ef8705b3e6cbe4c9a3e4e55e",
+          "previousDigest": "d6dba02b4afe3eab915d7de9e9a236f115ec00ba91dbe394e2e483299fcccea0",
+          "inputBytes": 621288832,
+          "receivedEpochMs": 1796254049367
+        },
+        {
+          "rounds": 9978692,
+          "occupiedMs": 5140,
+          "elapsedMs": 6386.0999999996275,
+          "digest": "bb1d13728abd0725b3390abdefbbf4b9ed8d281c74ce3ca7411f7bb080e8ece6",
+          "previousDigest": "0730c1fb317e28b1345471d233753c28c5c6b9ac150129686c435f96a4cf0734",
+          "inputBytes": 638636288,
+          "receivedEpochMs": 1796254049540
+        },
+        {
+          "rounds": 9978692,
+          "occupiedMs": 5140,
+          "elapsedMs": 6386.0999999996275,
+          "digest": "bb1d13728abd0725b3390abdefbbf4b9ed8d281c74ce3ca7411f7bb080e8ece6",
+          "previousDigest": "0730c1fb317e28b1345471d233753c28c5c6b9ac150129686c435f96a4cf0734",
+          "inputBytes": 638636288,
+          "receivedEpochMs": 1796254049541
+        }
+      ],
+      "done": true,
+      "verified": true
+    },
+    {
+      "id": 3,
+      "snapshot": {
+        "rounds": 9921948,
+        "occupiedMs": 5140,
+        "elapsedMs": 6385.200000001118,
+        "digest": "51108dc6f0d6563ad83696f64f4a624e3f6477d99adacc8f09eb15b46b302bd7",
+        "previousDigest": "f0a18979d5cf20b81d077dd16a8c57a8c8f8371463909b36784e6333e5f5b920",
+        "inputBytes": 635004672
+      },
+      "checkpoints": [
+        {
+          "rounds": 0,
+          "occupiedMs": 0,
+          "elapsedMs": 0.09999999962747097,
+          "digest": "20f4b93dbe3c216491ae2846ddea4567a5f318c7f91e5375997a4072ec865687",
+          "previousDigest": "20f4b93dbe3c216491ae2846ddea4567a5f318c7f91e5375997a4072ec865687",
+          "inputBytes": 0,
+          "receivedEpochMs": 1796254043156
+        },
+        {
+          "rounds": 300100,
+          "occupiedMs": 160,
+          "elapsedMs": 170,
+          "digest": "a4b6ac450291636eddc37866df49bf00d0826d81f8b5807000558c73c7de69de",
+          "previousDigest": "e22bc97df47d04279ecae7e4f5b282e59c10e7346b741ad9e5a4f01287020089",
+          "inputBytes": 19206400,
+          "receivedEpochMs": 1796254043324
+        },
+        {
+          "rounds": 561016,
+          "occupiedMs": 300,
+          "elapsedMs": 343.80000000074506,
+          "digest": "34f160589d26c603ea0ba9125f5d53c194ebb79ae8ca7fcf23ff1954f506296f",
+          "previousDigest": "50b4123d541a3a4eb17a7f55de222c2949a4f55d9b0678102ae501e229d9634b",
+          "inputBytes": 35905024,
+          "receivedEpochMs": 1796254043498
+        },
+        {
+          "rounds": 816204,
+          "occupiedMs": 440,
+          "elapsedMs": 517.2000000011176,
+          "digest": "b78a3f547196f371d4961a5d822008788197c5a1170b034eb2812c08f4079b2f",
+          "previousDigest": "ea0c8f400f73a164d94e13e9edb965bf78a7fe059faace70575d68e521ab9d66",
+          "inputBytes": 52237056,
+          "receivedEpochMs": 1796254043672
+        },
+        {
+          "rounds": 1091021,
+          "occupiedMs": 580,
+          "elapsedMs": 691.2000000011176,
+          "digest": "1ece527109c4d427440ee659e1b820fda80b5ce063aa9e651189d353a61dac99",
+          "previousDigest": "f4e3fb316029e2a120a39cb05badf4bd27caf1e1c5686b1cb6cbdf5c6d7562ac",
+          "inputBytes": 69825344,
+          "receivedEpochMs": 1796254043846
+        },
+        {
+          "rounds": 1365621,
+          "occupiedMs": 720,
+          "elapsedMs": 866.0999999996275,
+          "digest": "b5be4bff087961406ae415d3be1d711e547c09deec83b19c0f2c0432101ce974",
+          "previousDigest": "7fb157073967062297d55909b274ec99835fefa64921d7a6c27de098c95b468d",
+          "inputBytes": 87399744,
+          "receivedEpochMs": 1796254044021
+        },
+        {
+          "rounds": 1635652,
+          "occupiedMs": 860,
+          "elapsedMs": 1041,
+          "digest": "73decf2c215d422cabd16ad2c094924792658463e9abe7d7d210ecb4efa91ed5",
+          "previousDigest": "f92dd5a9bbd701a68bdbf446c4dfa5743ccc8e5edeb50c7b181095772416fefb",
+          "inputBytes": 104681728,
+          "receivedEpochMs": 1796254044196
+        },
+        {
+          "rounds": 1908718,
+          "occupiedMs": 1000,
+          "elapsedMs": 1215.300000000745,
+          "digest": "1a31da48cc1b92a00e4262e0f886130be8ac6b58f949b9debe1ed4a8d4ff4287",
+          "previousDigest": "acd2725bb1cbf57978807aad0224efeb9a7a75ed6a30635a9d70003755f9c5ca",
+          "inputBytes": 122157952,
+          "receivedEpochMs": 1796254044370
+        },
+        {
+          "rounds": 2176402,
+          "occupiedMs": 1140,
+          "elapsedMs": 1389.800000000745,
+          "digest": "7eaadb23c913b9a6769d87eedce12e9477d748b725d1350bc11b28f51dd61760",
+          "previousDigest": "9de291e0adf5fc2cfa8f4488409e462b79e7cdc8451d6922b9af157949be8114",
+          "inputBytes": 139289728,
+          "receivedEpochMs": 1796254044544
+        },
+        {
+          "rounds": 2448237,
+          "occupiedMs": 1280,
+          "elapsedMs": 1564.7000000011176,
+          "digest": "5bc239e4430503231bbec6f092f07a12004471418e7708ae2b975ccafa662df5",
+          "previousDigest": "a5bd80f0c17bd55c76a197d2022900cf369e2850b712e587f36185a4beaf742e",
+          "inputBytes": 156687168,
+          "receivedEpochMs": 1796254044719
+        },
+        {
+          "rounds": 2681965,
+          "occupiedMs": 1400,
+          "elapsedMs": 1714.800000000745,
+          "digest": "3d01549718ca514c20b2e0c14c66f08a583aece30b0d0bd65f01e7a582a33f35",
+          "previousDigest": "ba4f182be76357ce6d889af5c2e53e2ab392ddc0fd79efb512668dcc0da9e121",
+          "inputBytes": 171645760,
+          "receivedEpochMs": 1796254044869
+        },
+        {
+          "rounds": 2913158,
+          "occupiedMs": 1540,
+          "elapsedMs": 1889.7000000011176,
+          "digest": "830c70a8db0f4acb340ba48d8f935e21375150c6d5798e9d701d5b3d504280d8",
+          "previousDigest": "ae4414d293c9b6ade7b64017114d9566fe87a02d24b63ad5bb9c36546ce3e40a",
+          "inputBytes": 186442112,
+          "receivedEpochMs": 1796254045044
+        },
+        {
+          "rounds": 3183398,
+          "occupiedMs": 1680,
+          "elapsedMs": 2064.4000000003725,
+          "digest": "4be6d7ed34266f038e913b69d72936e01007d14e485780601d4ecb4bf396af35",
+          "previousDigest": "10292a61a17b6440e9738e924b8f1b06d43ec09ecccad46be02ce52707a5279b",
+          "inputBytes": 203737472,
+          "receivedEpochMs": 1796254045219
+        },
+        {
+          "rounds": 3415773,
+          "occupiedMs": 1800,
+          "elapsedMs": 2214.5999999996275,
+          "digest": "2bc446716027cf84366bd357e32315cf0b58084aebee7176cec257f2c1ac8394",
+          "previousDigest": "db2744b3e4239746b4f6220f90b0b166e3e24465c9ce55d9c2fffc56c7cde9d3",
+          "inputBytes": 218609472,
+          "receivedEpochMs": 1796254045369
+        },
+        {
+          "rounds": 3686119,
+          "occupiedMs": 1940,
+          "elapsedMs": 2389,
+          "digest": "7a0bbe33ac6f857020ed3b444ea9e911fbbc666e91c558161952a7155a22fc4b",
+          "previousDigest": "0e052942fa6e404a8a2c0e803fb4507515855a8fd35da93a3739cb495a53d001",
+          "inputBytes": 235911616,
+          "receivedEpochMs": 1796254045543
+        },
+        {
+          "rounds": 3956873,
+          "occupiedMs": 2080,
+          "elapsedMs": 2563.800000000745,
+          "digest": "3457c4ace7c0f22549b31a22ddc47d64bcc4a458b39343c2b2214c013b86ac1c",
+          "previousDigest": "2d726a88f696ffc7d3af46111c57cc6bf2062cfff6d6e90140b1dfe13da8e288",
+          "inputBytes": 253239872,
+          "receivedEpochMs": 1796254045718
+        },
+        {
+          "rounds": 4228621,
+          "occupiedMs": 2220,
+          "elapsedMs": 2738,
+          "digest": "1a9f23baa985b54bb964c419891a77d5c2a1e92bc008516f782c0ff481f25682",
+          "previousDigest": "a26d7a85164a0c8e699318dd2422f5a8f01d3ed332a8980ea8b82e45828b2cb0",
+          "inputBytes": 270631744,
+          "receivedEpochMs": 1796254045892
+        },
+        {
+          "rounds": 4502321,
+          "occupiedMs": 2360,
+          "elapsedMs": 2912.5,
+          "digest": "676db2102689dc7778896907a8612118bb1385573c24e7480b7fda6b03e32fd2",
+          "previousDigest": "a1fd51ad6766afdf20c448537420710879b6fe61401b81ceb3ce039bfc661575",
+          "inputBytes": 288148544,
+          "receivedEpochMs": 1796254046067
+        },
+        {
+          "rounds": 4736622,
+          "occupiedMs": 2480,
+          "elapsedMs": 3062.5,
+          "digest": "dddd48fc357961314b75bea86e2bd9d9ad8abd1af970aec09cfaa301bf37cf3e",
+          "previousDigest": "eac9675cc79b0e0ab8fc8a2af264b04c7a6426820c1c8c34124616ca38c98e95",
+          "inputBytes": 303143808,
+          "receivedEpochMs": 1796254046217
+        },
+        {
+          "rounds": 4971141,
+          "occupiedMs": 2600,
+          "elapsedMs": 3212.5,
+          "digest": "2e1bb7ae5855862d7baa2a1f5d52ebb7091555fd97e27be6d084d268094d2c8b",
+          "previousDigest": "1ff6094542a031c60bcdb5778f77ad99e60f081319d98984e764fbd1c448f9c4",
+          "inputBytes": 318153024,
+          "receivedEpochMs": 1796254046367
+        },
+        {
+          "rounds": 5242318,
+          "occupiedMs": 2740,
+          "elapsedMs": 3387.5,
+          "digest": "83e5d4a0cad7f4f0c7abb3f1672d529690d5ae41012facea9f00066d52b95343",
+          "previousDigest": "e8b09ef81cea039867fbd4c962ac1ba414b905f4ecc7e44147e96eb9290cff45",
+          "inputBytes": 335508352,
+          "receivedEpochMs": 1796254046542
+        },
+        {
+          "rounds": 5475725,
+          "occupiedMs": 2860,
+          "elapsedMs": 3537.5,
+          "digest": "be300c0c8adc9768dab281199feef2b6a535ee9df0dae01d41ca7034f8124b7b",
+          "previousDigest": "ccd1326a79037fcf0f1b0752ab0ed6b0b83d9b3986b6df7c2590fdec906b585e",
+          "inputBytes": 350446400,
+          "receivedEpochMs": 1796254046692
+        },
+        {
+          "rounds": 5710423,
+          "occupiedMs": 2980,
+          "elapsedMs": 3687.5999999996275,
+          "digest": "2773daf39e275e6c0d1e2d5ee44c9789f0d9ef5a8cb8063a5864915232168ffd",
+          "previousDigest": "499f0cb10c408373ac2c2dc7475d6bd2a926a5dd139153f8436ae492637d76c3",
+          "inputBytes": 365467072,
+          "receivedEpochMs": 1796254046842
+        },
+        {
+          "rounds": 5945340,
+          "occupiedMs": 3100,
+          "elapsedMs": 3837.5999999996275,
+          "digest": "888ace9c3369a3e677f70984fc477e8f5572a64c28c87c29fb6a2c14278526fc",
+          "previousDigest": "f1fd3ded1bb3933486ea26c2ec665a441950c31230df5369336a086a5022e4fe",
+          "inputBytes": 380501760,
+          "receivedEpochMs": 1796254046992
+        },
+        {
+          "rounds": 6181317,
+          "occupiedMs": 3220,
+          "elapsedMs": 3987.5999999996275,
+          "digest": "31cdd0aabbf445c17ae640e61c63a2d2863fa7ed84820b840a4a2da272f469da",
+          "previousDigest": "cdf55b5a77840a1cc83c5a23bf735a9ceaddf1b439ea3c45196f7bf25aa94fe0",
+          "inputBytes": 395604288,
+          "receivedEpochMs": 1796254047142
+        },
+        {
+          "rounds": 6415650,
+          "occupiedMs": 3340,
+          "elapsedMs": 4137.5999999996275,
+          "digest": "3b45b3e544d2726c21cec7e9c7c98fe3c9cd1d023c0ca53e2f918ec6d91b5910",
+          "previousDigest": "7b29d34ad13a6d40304b5a0de4f9548e80ab7b2504245049051880c3c41f6ab1",
+          "inputBytes": 410601600,
+          "receivedEpochMs": 1796254047292
+        },
+        {
+          "rounds": 6689079,
+          "occupiedMs": 3480,
+          "elapsedMs": 4312.4000000003725,
+          "digest": "58a302adcfea73ad4951993ae30817e16d2039005b5ca587e4110669cf1cb5dd",
+          "previousDigest": "b282c6eb7bae79b47b07b2d1ef61887884dac2d27ae3279c9447920fea95e1bf",
+          "inputBytes": 428101056,
+          "receivedEpochMs": 1796254047467
+        },
+        {
+          "rounds": 6961673,
+          "occupiedMs": 3620,
+          "elapsedMs": 4487.300000000745,
+          "digest": "427671b32d4b6a9057256b28f587f5475d879975d0b20c5d56a11d5fd12767da",
+          "previousDigest": "9d992a10cf5beb7cffb84bec6e3660c031cf69b15ececc0a7e3ecb2be6853f8f",
+          "inputBytes": 445547072,
+          "receivedEpochMs": 1796254047642
+        },
+        {
+          "rounds": 7234788,
+          "occupiedMs": 3760,
+          "elapsedMs": 4662.0999999996275,
+          "digest": "c4387f20cf0cd3764ab06d039d7268a16f83f64c25dd536a5fe395183fccb087",
+          "previousDigest": "82ecc41e310b616ee8af7ef0193c317a7be19ac72445fb6098d3e94fcb27cbce",
+          "inputBytes": 463026432,
+          "receivedEpochMs": 1796254047816
+        },
+        {
+          "rounds": 7468117,
+          "occupiedMs": 3880,
+          "elapsedMs": 4812.200000001118,
+          "digest": "233b8898ab254a8457b6ef790db2a961108a885476909011b3085fbfba12e2aa",
+          "previousDigest": "154e00174dec71c5baaf21353b53419abd7f356e40d1a4b65950a2bba8edc16e",
+          "inputBytes": 477959488,
+          "receivedEpochMs": 1796254047967
+        },
+        {
+          "rounds": 7703326,
+          "occupiedMs": 4000,
+          "elapsedMs": 4962.300000000745,
+          "digest": "71505bbbdda2324a1d2aa6f60ebd2c20b7ea9e6bb674e7e92728f166fddbde64",
+          "previousDigest": "95f4ce2973ae72f3bbc597c78e5b9e40475efa6f67a96742b465c76c97b98ac2",
+          "inputBytes": 493012864,
+          "receivedEpochMs": 1796254048117
+        },
+        {
+          "rounds": 7937615,
+          "occupiedMs": 4120,
+          "elapsedMs": 5112.300000000745,
+          "digest": "cf160860c57ec3c3782d1e3a219547c556834cfd73ea8904a7b46ca496a452cd",
+          "previousDigest": "bbe456dbff6fce489fa828ebc240749db45f38ae80c500d33df582c00d75137c",
+          "inputBytes": 508007360,
+          "receivedEpochMs": 1796254048267
+        },
+        {
+          "rounds": 8171902,
+          "occupiedMs": 4240,
+          "elapsedMs": 5262.300000000745,
+          "digest": "ef295e954adaab9137cb4b58c803cca33b8ead6cdfad7f50259149db0849645a",
+          "previousDigest": "5f43e44e021395351fea4e11b5e147c5f2460e6c33d2c1ac028f7b0c239c12d9",
+          "inputBytes": 523001728,
+          "receivedEpochMs": 1796254048417
+        },
+        {
+          "rounds": 8405067,
+          "occupiedMs": 4360,
+          "elapsedMs": 5412.300000000745,
+          "digest": "0082e0ab4c3b48808feaeefa18a94c2349bec5c7ec42a9960c38e88ac8ce2ea1",
+          "previousDigest": "d350e2cbd18326fc530f5f1afbe79280c5190cb71ae7548422e2cc0ecd89c14a",
+          "inputBytes": 537924288,
+          "receivedEpochMs": 1796254048567
+        },
+        {
+          "rounds": 8676603,
+          "occupiedMs": 4500,
+          "elapsedMs": 5587.200000001118,
+          "digest": "5e023efd357cf4fcde39f10645fc5f1da8992149d63164711dbe8be51341c06f",
+          "previousDigest": "fbd0e5c2ac2dd1774a10503db51afb919ad05cf08473e91b2044b99ab36f6b37",
+          "inputBytes": 555302592,
+          "receivedEpochMs": 1796254048741
+        },
+        {
+          "rounds": 8948430,
+          "occupiedMs": 4640,
+          "elapsedMs": 5761.700000001118,
+          "digest": "4ddf8138186583a264f03fddc3d7a8f2e0186d81ce0a6c9c8a169e58548b1c5a",
+          "previousDigest": "7959f9e467ad5c185f992f1186825553ff8f7dfe649711bab26c598c067150f1",
+          "inputBytes": 572699520,
+          "receivedEpochMs": 1796254048916
+        },
+        {
+          "rounds": 9184317,
+          "occupiedMs": 4760,
+          "elapsedMs": 5911.700000001118,
+          "digest": "e541f1feac94ba399740306cb0550c1dd2768b73e6d93bfb199bb483fbd67638",
+          "previousDigest": "96845ec9ff39f53092d7fef7484a97ac9d64299e2ad8df97d7531994a489979e",
+          "inputBytes": 587796288,
+          "receivedEpochMs": 1796254049066
+        },
+        {
+          "rounds": 9457621,
+          "occupiedMs": 4900,
+          "elapsedMs": 6086.5999999996275,
+          "digest": "e19da7368394e8447d10c1a534b8d2355fb0534ad3d3435b48260f3782c090d8",
+          "previousDigest": "5294b6fcfb47c4bc3f0fcff9362da0f1e204cf50f73d8ff4b8c395c49c9fce7b",
+          "inputBytes": 605287744,
+          "receivedEpochMs": 1796254049241
+        },
+        {
+          "rounds": 9729813,
+          "occupiedMs": 5040,
+          "elapsedMs": 6261.4000000003725,
+          "digest": "4e7b0d0d1bdfd568968ce6094cc730407bc9c28ef8e18204ffeba5b837cc0c54",
+          "previousDigest": "92710000c6f2ee2d32078dd8b77d6984c65d7481cabfae52517315bab3052987",
+          "inputBytes": 622708032,
+          "receivedEpochMs": 1796254049416
+        },
+        {
+          "rounds": 9921948,
+          "occupiedMs": 5140,
+          "elapsedMs": 6385.200000001118,
+          "digest": "51108dc6f0d6563ad83696f64f4a624e3f6477d99adacc8f09eb15b46b302bd7",
+          "previousDigest": "f0a18979d5cf20b81d077dd16a8c57a8c8f8371463909b36784e6333e5f5b920",
+          "inputBytes": 635004672,
+          "receivedEpochMs": 1796254049540
+        }
+      ],
+      "done": true,
+      "verified": true
+    }
+  ],
+  "workload": {
+    "rounds": 39783826,
+    "occupiedMs": 20560
+  },
+  "errors": [],
+  "wear": {
+    "modelId": "schmalstieg-2014-sanyo-cycle/1",
+    "source": "https://raw.githubusercontent.com/NatLabRockies/BLAST-Lite/main/blast/models/nmc111_gr_Sanyo2Ah_2014.py",
+    "runId": "TiNw5lkXsqcsEM29jujHaBpr",
+    "provisional": false,
+    "status": "estimated",
+    "microwear": 0.02700463871072342,
+    "serviceCapacityLoss": 0.2,
+    "meaning": "One microwear is one-millionth of a modeled 20% capacity-loss service budget, not a probability of computer failure.",
+    "assumptions": [
+      "Sanyo UR18650E reference-cell cycling model transferred to this measured use profile; the visitor battery is not cell-matched.",
+      "Reported full-charge/design-capacity shortfall is a starting-state proxy; all of it is assigned to cycling for the primary estimate.",
+      "Actual and idle profiles advance the same starting state; calendar aging and future recharging are excluded.",
+      "Pack discharge is normalized by design capacity and projected onto the 2.15 Ah reference cell.",
+      "DOD is the entire observed load excursion; it is not reset at samples or polling boundaries.",
+      "The tiny load excursion and this battery, temperature and C-rate are outside the model calibration; reported sensitivity is not a confidence interval."
+    ],
+    "priorLoss": 0.07745239238278123,
+    "grossCapacityLoss": 1.0824358446119286e-08,
+    "idleCapacityLoss": 5.423430703974602e-09,
+    "incrementalCapacityLoss": 5.400927742144684e-09,
+    "grossMicrowear": 0.054121792230596426,
+    "idleMicrowear": 0.02711715351987301,
+    "signedMicrowear": 0.02700463871072342,
+    "reason": "Published-model estimate driven by this run; transfer to this battery is unvalidated.",
+    "loadSeconds": 6.3952700195312495,
+    "actual": {
+      "dischargeAh": 0.005445177550591363,
+      "nominalDOD": 0.0008713678269469296,
+      "rmsOcvV": 3.8245934604509033,
+      "referenceThroughputAh": 0.0018734408279358985,
+      "beta": 0.0009460487667143618
+    },
+    "idle": {
+      "dischargeAh": 0.00273846604584369,
+      "nominalDOD": 0.0004382246832843159,
+      "rmsOcvV": 3.824593950634338,
+      "referenceThroughputAh": 0.0009421830690612792,
+      "beta": 0.0009442822448084863
+    },
+    "reportedCapacityLoss": 0.07745239238278123,
+    "reportedCycleCount": 595,
+    "priorState": {
+      "source": "reported-capacity-shortfall",
+      "cyclingAllocation": 1,
+      "priorLoss": 0.07745239238278123
+    },
+    "idleMethod": "linear-bracketing-current",
+    "quality": {
+      "baseline": {
+        "coveredSeconds": 8.008552978515624,
+        "durationSeconds": 8.008552978515626,
+        "sampleCount": 9,
+        "coverage": 0.9999999999999998,
+        "meanCurrentA": 1.1691625940198884
+      },
+      "load": {
+        "coveredSeconds": 6.3952700195312495,
+        "durationSeconds": 6.39527001953125,
+        "sampleCount": 8,
+        "coverage": 0.9999999999999999,
+        "meanCurrentA": 3.0651777207627124
+      },
+      "recovery": {
+        "coveredSeconds": 8.0022412109375,
+        "durationSeconds": 8.0022412109375,
+        "sampleCount": 9,
+        "coverage": 1,
+        "meanCurrentA": 1.9137270967484084
+      }
+    },
+    "sensitivity": {
+      "allocation": [
+        {
+          "cyclingAllocation": 1,
+          "priorLoss": 0.07745239238278123,
+          "grossCapacityLoss": 1.0824358446119286e-08,
+          "idleCapacityLoss": 5.423430703974602e-09,
+          "incrementalCapacityLoss": 5.400927742144684e-09,
+          "grossMicrowear": 0.054121792230596426,
+          "idleMicrowear": 0.02711715351987301,
+          "signedMicrowear": 0.02700463871072342
+        },
+        {
+          "cyclingAllocation": 0.5,
+          "priorLoss": 0.038726196191390616,
+          "grossCapacityLoss": 2.1648712353966742e-08,
+          "idleCapacityLoss": 1.0846860268658674e-08,
+          "incrementalCapacityLoss": 1.0801852085308068e-08,
+          "grossMicrowear": 0.10824356176983371,
+          "idleMicrowear": 0.05423430134329337,
+          "signedMicrowear": 0.05400926042654034
+        },
+        {
+          "cyclingAllocation": 0.25,
+          "priorLoss": 0.019363098095695308,
+          "grossCapacityLoss": 4.3297388401834923e-08,
+          "idleCapacityLoss": 2.1693711423002688e-08,
+          "incrementalCapacityLoss": 2.1603676978832235e-08,
+          "grossMicrowear": 0.21648694200917462,
+          "idleMicrowear": 0.10846855711501344,
+          "signedMicrowear": 0.10801838489416117
+        }
+      ],
+      "baselineOnlyMicrowear": 0.03356925520231913,
+      "recoveryOnlyMicrowear": 0.02043635777307514,
+      "interpretation": "Declared state/idle-estimator sensitivity; not a confidence interval."
+    },
+    "applicability": {
+      "cellMatched": false,
+      "calibrationTemperatureC": 35,
+      "calibrationCrate": 1,
+      "meanBatteryTempC": 34.54528506289706,
+      "minBatteryTempC": 34.45,
+      "maxBatteryTempC": 34.55,
+      "meanDischargeCrate": 0.49050691642866273,
+      "measuredNominalDOD": 0.0008713678269469296,
+      "referenceMicrocycleValidated": false,
+      "reportedStateBeyondServiceLimit": false
+    }
+  },
+  "scope": "Actual battery discharge during this run, compared with bracketing idle and evaluated with Schmalstieg\u2019s Sanyo cycling-capacity-fade model. Transferred-cell estimate, not measured capacity loss or whole-device failure probability."
+}

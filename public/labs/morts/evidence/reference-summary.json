@@ -1,0 +1,719 @@
+{
+  "schema": 1,
+  "capture_metadata": [
+    {
+      "type": "metadata",
+      "schema": 1,
+      "tool": "macmon 0.12.2",
+      "started_at": "2026-12-02T21:35:02.274347+00:00",
+      "os": "27.2",
+      "architecture": "arm64",
+      "sample_interval_ms": 500,
+      "tool_binary_sha256": "8cf0e3279505553e764fcb7f50c0aae15bfcd9866c8a63ac974081b99183bdf5",
+      "source_files_sha256": {
+        "public/labs/morts/index.html": "f6e3b8ad0b92d669c11f9f9ee23f6a19e85e04a1aa6920f62469d96a70d53907",
+        "public/labs/morts/script.js": "731cb17b691b08d304b60e1c7d6fc86a0ca2c5862647303d733ed9a7f8aeadda",
+        "public/labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+        "public/labs/morts/accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+        "scripts/microwear/capture_reference.py": "a915a49dabc9673f6e1bdbf3048dcfde4d3de80208c83f7038aa37cba8567a51",
+        "scripts/microwear/analyze_reference.py": "7e1a24529b4c30b74c0559c9898c43555fd8d452dd7913145c524eaf0c429950"
+      },
+      "measurement_boundary": "macmon IOReport/firmware estimates for the whole CPU/chip, all processes; not external metrology",
+      "source": "https://github.com/vladkens/macmon/tree/v0.12.2"
+    },
+    {
+      "type": "hardware",
+      "soc": {
+        "chip_name": "Apple M4 Pro",
+        "cpu_tiers": [
+          {
+            "cores": 4,
+            "freqs": [
+              1020,
+              1404,
+              1788,
+              2112,
+              2352,
+              2532,
+              2592
+            ],
+            "label": "E"
+          },
+          {
+            "cores": 10,
+            "freqs": [
+              1260,
+              1512,
+              1800,
+              2088,
+              2352,
+              2616,
+              2868,
+              3096,
+              3300,
+              3468,
+              3624,
+              3756,
+              3852,
+              3924,
+              3996,
+              4044,
+              4104,
+              4416,
+              4512
+            ],
+            "label": "P"
+          }
+        ],
+        "ecpu_cores": 4,
+        "ecpu_freqs": [
+          1020,
+          1404,
+          1788,
+          2112,
+          2352,
+          2532,
+          2592
+        ],
+        "ecpu_label": "E",
+        "gpu_cores": 20,
+        "gpu_freqs": [
+          0,
+          338,
+          618,
+          796,
+          924,
+          952,
+          1056,
+          1062,
+          1182,
+          1182,
+          1312,
+          1242,
+          1380,
+          1326,
+          1470,
+          1578
+        ],
+        "mac_model": "Mac16,8",
+        "memory_gb": 48,
+        "pcpu_cores": 10,
+        "pcpu_freqs": [
+          1260,
+          1512,
+          1800,
+          2088,
+          2352,
+          2616,
+          2868,
+          3096,
+          3300,
+          3468,
+          3624,
+          3756,
+          3852,
+          3924,
+          3996,
+          4044,
+          4104,
+          4416,
+          4512
+        ],
+        "pcpu_label": "P",
+        "vm": false
+      }
+    }
+  ],
+  "method": "Duration-weighted samples; intervals crossing phase boundaries excluded. CPU net joules subtract a line between mean idle and recovery powers at phase midpoints.",
+  "limits": [
+    "Power counters are OS/firmware estimates for all machine activity; no external meter validation.",
+    "Background processes, display, charging and ambient temperature are not controlled.",
+    "Repeat range and alternative baselines describe observed variability, not a metrological confidence interval.",
+    "No calibration is applied to visitors; browser-reported worker time is not CPU time, joules or wear.",
+    "CPU sensor temperature is not battery-cell or solder-joint exposure. No device-life loss is inferred."
+  ],
+  "runs": [
+    {
+      "record": "reference-run-1.json",
+      "phases": [
+        {
+          "name": "baseline",
+          "start_epoch_ms": 1796247310008,
+          "end_epoch_ms": 1796247318011,
+          "samples": 15,
+          "covered_s": 7.497205078125,
+          "cpu_power": {
+            "mean": 1.8400583145955889,
+            "min": 0.949534,
+            "max": 4.368987,
+            "covered_s": 7.497205078125,
+            "integral_j": 13.795294540232177
+          },
+          "chip_power": {
+            "mean": 9.765097174909908,
+            "min": 8.381454,
+            "max": 12.758904,
+            "covered_s": 7.497205078125,
+            "integral_j": 73.21093612811865
+          },
+          "gpu_power": {
+            "mean": 2.681948493746888,
+            "min": 2.283254,
+            "max": 3.146654,
+            "covered_s": 7.497205078125,
+            "integral_j": 20.107117866588865
+          },
+          "sys_power": {
+            "mean": 17.604973397577197,
+            "min": 16.369576,
+            "max": 19.920589,
+            "covered_s": 7.497205078125,
+            "integral_j": 131.9880959565713
+          },
+          "cpu_temp_c": {
+            "mean": 55.99418521432776,
+            "min": 54.018047,
+            "max": 62.467598,
+            "covered_s": 7.497205078125
+          },
+          "gpu_temp_c": {
+            "mean": 60.03534630655877,
+            "min": 59.779747,
+            "max": 60.249245,
+            "covered_s": 7.497205078125
+          }
+        },
+        {
+          "name": "load",
+          "start_epoch_ms": 1796247318011,
+          "end_epoch_ms": 1796247348017.8,
+          "samples": 59,
+          "covered_s": 29.504953857421874,
+          "cpu_power": {
+            "mean": 2.8983995258030233,
+            "min": 2.436569,
+            "max": 5.127572,
+            "covered_s": 29.504953857421874,
+            "integral_j": 85.51714426919165
+          },
+          "chip_power": {
+            "mean": 11.132471370874226,
+            "min": 10.078728,
+            "max": 13.720445,
+            "covered_s": 29.504953857421874,
+            "integral_j": 328.4630541167141
+          },
+          "gpu_power": {
+            "mean": 2.6584665600777977,
+            "min": 2.289721,
+            "max": 3.219447,
+            "covered_s": 29.504953857421874,
+            "integral_j": 78.43793318659448
+          },
+          "sys_power": {
+            "mean": 19.766521000270323,
+            "min": 18.616463,
+            "max": 21.761841,
+            "covered_s": 29.504953857421874,
+            "integral_j": 583.2102900347363
+          },
+          "cpu_temp_c": {
+            "mean": 59.15649589653349,
+            "min": 54.307545,
+            "max": 63.105602,
+            "covered_s": 29.504953857421874
+          },
+          "gpu_temp_c": {
+            "mean": 59.54897639192097,
+            "min": 58.973,
+            "max": 60.167103,
+            "covered_s": 29.504953857421874
+          }
+        },
+        {
+          "name": "recovery",
+          "start_epoch_ms": 1796247348017.8,
+          "end_epoch_ms": 1796247356019.2,
+          "samples": 15,
+          "covered_s": 7.500707275390625,
+          "cpu_power": {
+            "mean": 1.0979038877967464,
+            "min": 0.896224,
+            "max": 1.76996,
+            "covered_s": 7.500707275390625,
+            "integral_j": 8.235055678876709
+          },
+          "chip_power": {
+            "mean": 8.613657312557567,
+            "min": 7.584892,
+            "max": 10.022882,
+            "covered_s": 7.500707275390625,
+            "integral_j": 64.60852207202221
+          },
+          "gpu_power": {
+            "mean": 2.846076828344703,
+            "min": 2.413646,
+            "max": 3.171175,
+            "covered_s": 7.500707275390625,
+            "integral_j": 21.34758917268579
+          },
+          "sys_power": {
+            "mean": 16.826943033116603,
+            "min": 15.755114,
+            "max": 19.435505,
+            "covered_s": 7.500707275390625,
+            "integral_j": 126.21397403108129
+          },
+          "cpu_temp_c": {
+            "mean": 56.428917689955796,
+            "min": 53.72052,
+            "max": 59.061924,
+            "covered_s": 7.500707275390625
+          },
+          "gpu_temp_c": {
+            "mean": 58.652089735185065,
+            "min": 58.380276,
+            "max": 59.094006,
+            "covered_s": 7.500707275390625
+          }
+        }
+      ],
+      "chain_replay": {
+        "available": true,
+        "rounds": 30437154,
+        "replayed_digest": "3b248e48e580b6968040bd079ac4eaa35c740e2ccd78a5bca29a0d1feaf3543b",
+        "recorded_digest": "3b248e48e580b6968040bd079ac4eaa35c740e2ccd78a5bca29a0d1feaf3543b",
+        "matches": true
+      },
+      "temperature": {
+        "load_peak_minus_baseline_mean_c": 7.11141678567224,
+        "recovery_mean_minus_baseline_mean_c": 0.43473247562803863,
+        "note": "mean CPU sensor values; not battery-cell or solder-joint temperature"
+      },
+      "reference_contrasts": {
+        "cpu_power": {
+          "load_minus_baseline_w": 1.0583412112074344,
+          "load_minus_recovery_w": 1.8004956380062769,
+          "net_j_linear_bracketing_baseline": 42.278006860200975,
+          "net_j_baseline_only": 31.226308602083336,
+          "net_j_recovery_only": 53.12354071986456,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        },
+        "chip_power": {
+          "load_minus_baseline_w": 1.3673741959643184,
+          "load_minus_recovery_w": 2.518814058316659,
+          "net_j_linear_bracketing_baseline": 57.49083282574887,
+          "net_j_baseline_only": 40.34431255775655,
+          "net_j_recovery_only": 74.31749256605855,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        },
+        "gpu_power": {
+          "load_minus_baseline_w": -0.02348193366909035,
+          "load_minus_recovery_w": -0.1876102682669054,
+          "net_j_linear_bracketing_baseline": -3.136929589911145,
+          "net_j_baseline_only": -0.6928333693895468,
+          "net_j_recovery_only": -5.535432308393581,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        },
+        "sys_power": {
+          "load_minus_baseline_w": 2.161547602693126,
+          "load_minus_recovery_w": 2.9395779671537206,
+          "net_j_linear_bracketing_baseline": 75.36230249912175,
+          "net_j_baseline_only": 63.77636227808148,
+          "net_j_recovery_only": 86.73211228116446,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        }
+      }
+    },
+    {
+      "record": "reference-run-2.json",
+      "phases": [
+        {
+          "name": "baseline",
+          "start_epoch_ms": 1796247364391.2,
+          "end_epoch_ms": 1796247372393.4,
+          "samples": 15,
+          "covered_s": 7.502919189453125,
+          "cpu_power": {
+            "mean": 2.15392822245814,
+            "min": 0.935224,
+            "max": 4.132528,
+            "covered_s": 7.502919189453125,
+            "integral_j": 16.16074939298584
+          },
+          "chip_power": {
+            "mean": 10.725615336272533,
+            "min": 7.115547,
+            "max": 14.772301,
+            "covered_s": 7.502919189453125,
+            "integral_j": 80.47342512521192
+          },
+          "gpu_power": {
+            "mean": 2.962389955835387,
+            "min": 1.70377,
+            "max": 3.844974,
+            "covered_s": 7.502919189453125,
+            "integral_j": 22.226572446280517
+          },
+          "sys_power": {
+            "mean": 19.51678707990946,
+            "min": 15.207968,
+            "max": 23.300423,
+            "covered_s": 7.502919189453125,
+            "integral_j": 146.4328762983235
+          },
+          "cpu_temp_c": {
+            "mean": 58.16093430492256,
+            "min": 54.471203,
+            "max": 61.414249,
+            "covered_s": 7.502919189453125
+          },
+          "gpu_temp_c": {
+            "mean": 58.37028050287897,
+            "min": 57.890896,
+            "max": 58.748917,
+            "covered_s": 7.502919189453125
+          }
+        },
+        {
+          "name": "load",
+          "start_epoch_ms": 1796247372393.4,
+          "end_epoch_ms": 1796247402407.6,
+          "samples": 59,
+          "covered_s": 29.5003349609375,
+          "cpu_power": {
+            "mean": 3.517453015067493,
+            "min": 2.436158,
+            "max": 9.20463,
+            "covered_s": 29.5003349609375,
+            "integral_j": 103.76604215385059
+          },
+          "chip_power": {
+            "mean": 9.730453998750741,
+            "min": 7.123888,
+            "max": 16.686592,
+            "covered_s": 29.5003349609375,
+            "integral_j": 287.0516522851406
+          },
+          "gpu_power": {
+            "mean": 1.5798566821549596,
+            "min": 0.79444,
+            "max": 3.067856,
+            "covered_s": 29.5003349609375,
+            "integral_j": 46.60630131384668
+          },
+          "sys_power": {
+            "mean": 18.362270880603653,
+            "min": 15.337509,
+            "max": 22.519871,
+            "covered_s": 29.5003349609375,
+            "integral_j": 541.6931416212766
+          },
+          "cpu_temp_c": {
+            "mean": 57.906060255057724,
+            "min": 53.319172,
+            "max": 62.343258,
+            "covered_s": 29.5003349609375
+          },
+          "gpu_temp_c": {
+            "mean": 57.5222519112518,
+            "min": 56.915565,
+            "max": 58.264217,
+            "covered_s": 29.5003349609375
+          }
+        },
+        {
+          "name": "recovery",
+          "start_epoch_ms": 1796247402407.6,
+          "end_epoch_ms": 1796247410408.1,
+          "samples": 15,
+          "covered_s": 7.501588134765625,
+          "cpu_power": {
+            "mean": 2.0664335619961007,
+            "min": 1.160144,
+            "max": 3.781186,
+            "covered_s": 7.501588134765625,
+            "integral_j": 15.501533489951417
+          },
+          "chip_power": {
+            "mean": 7.453890862762003,
+            "min": 5.619153,
+            "max": 9.837573,
+            "covered_s": 7.501588134765625,
+            "integral_j": 55.91601925393335
+          },
+          "gpu_power": {
+            "mean": 1.46960798214011,
+            "min": 1.353664,
+            "max": 1.665738,
+            "covered_s": 7.501588134765625,
+            "integral_j": 11.024393801579102
+          },
+          "sys_power": {
+            "mean": 16.08070282841765,
+            "min": 13.698771,
+            "max": 18.578075,
+            "covered_s": 7.501588134765625,
+            "integral_j": 120.63080953634986
+          },
+          "cpu_temp_c": {
+            "mean": 57.43482471250095,
+            "min": 53.256153,
+            "max": 59.568489,
+            "covered_s": 7.501588134765625
+          },
+          "gpu_temp_c": {
+            "mean": 56.53729407746273,
+            "min": 56.205627,
+            "max": 57.165798,
+            "covered_s": 7.501588134765625
+          }
+        }
+      ],
+      "chain_replay": {
+        "available": true,
+        "rounds": 30482166,
+        "replayed_digest": "24bcf287f62ba6b367026b3719512fca9ca5196d933ff3b1b0c9ce6cb9b28de3",
+        "recorded_digest": "24bcf287f62ba6b367026b3719512fca9ca5196d933ff3b1b0c9ce6cb9b28de3",
+        "matches": true
+      },
+      "temperature": {
+        "load_peak_minus_baseline_mean_c": 4.182323695077436,
+        "recovery_mean_minus_baseline_mean_c": -0.726109592421615,
+        "note": "mean CPU sensor values; not battery-cell or solder-joint temperature"
+      },
+      "reference_contrasts": {
+        "cpu_power": {
+          "load_minus_baseline_w": 1.3635247926093532,
+          "load_minus_recovery_w": 1.4510194530713925,
+          "net_j_linear_bracketing_baseline": 41.501200587281325,
+          "net_j_baseline_only": 40.22443810951876,
+          "net_j_recovery_only": 42.80555990044241,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        },
+        "chip_power": {
+          "load_minus_baseline_w": -0.9951613375217914,
+          "load_minus_recovery_w": 2.276563135988739,
+          "net_j_linear_bracketing_baseline": 18.384921126603125,
+          "net_j_baseline_only": -29.35759279706741,
+          "net_j_recovery_only": 67.15937507139012,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        },
+        "gpu_power": {
+          "load_minus_baseline_w": -1.3825332736804272,
+          "load_minus_recovery_w": 0.11024870001484954,
+          "net_j_linear_bracketing_baseline": -19.001830958592183,
+          "net_j_baseline_only": -40.78519466821408,
+          "net_j_recovery_only": 3.2523735794459796,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        },
+        "sys_power": {
+          "load_minus_baseline_w": -1.1545161993058066,
+          "load_minus_recovery_w": 2.281568052186003,
+          "net_j_linear_bracketing_baseline": 16.0823130840487,
+          "net_j_baseline_only": -34.05861459734979,
+          "net_j_recovery_only": 67.30702177566087,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        }
+      }
+    },
+    {
+      "record": "reference-run-3.json",
+      "phases": [
+        {
+          "name": "baseline",
+          "start_epoch_ms": 1796247415681.2,
+          "end_epoch_ms": 1796247423684.1,
+          "samples": 15,
+          "covered_s": 7.50304296875,
+          "cpu_power": {
+            "mean": 1.8887909704418104,
+            "min": 0.769685,
+            "max": 4.31942,
+            "covered_s": 7.50304296875,
+            "integral_j": 14.171679810211915
+          },
+          "chip_power": {
+            "mean": 6.350612460837537,
+            "min": 3.563556,
+            "max": 10.925059,
+            "covered_s": 7.50304296875,
+            "integral_j": 47.648918171543215
+          },
+          "gpu_power": {
+            "mean": 1.2322677912059379,
+            "min": 0.769544,
+            "max": 2.231588,
+            "covered_s": 7.50304296875,
+            "integral_j": 9.245758186424805
+          },
+          "sys_power": {
+            "mean": 14.378981978250035,
+            "min": 10.975849,
+            "max": 19.884491,
+            "covered_s": 7.50304296875,
+            "integral_j": 107.88611962969189
+          },
+          "cpu_temp_c": {
+            "mean": 54.81739872557961,
+            "min": 51.395393,
+            "max": 58.924503,
+            "covered_s": 7.50304296875
+          },
+          "gpu_temp_c": {
+            "mean": 55.21391015476983,
+            "min": 54.766575,
+            "max": 55.926048,
+            "covered_s": 7.50304296875
+          }
+        },
+        {
+          "name": "load",
+          "start_epoch_ms": 1796247423684.1,
+          "end_epoch_ms": 1796247453692.3,
+          "samples": 59,
+          "covered_s": 29.5017568359375,
+          "cpu_power": {
+            "mean": 2.9127867679235555,
+            "min": 2.156919,
+            "max": 5.265031,
+            "covered_s": 29.5017568359375,
+            "integral_j": 85.93232694221705
+          },
+          "chip_power": {
+            "mean": 7.949550651205169,
+            "min": 5.866117,
+            "max": 12.463707,
+            "covered_s": 29.5017568359375,
+            "integral_j": 234.5257102668235
+          },
+          "gpu_power": {
+            "mean": 1.1457854494229258,
+            "min": 0.704694,
+            "max": 2.312123,
+            "covered_s": 29.5017568359375,
+            "integral_j": 33.80268371503052
+          },
+          "sys_power": {
+            "mean": 15.771936970552964,
+            "min": 12.518124,
+            "max": 19.973259,
+            "covered_s": 29.5017568359375,
+            "integral_j": 465.2998493369863
+          },
+          "cpu_temp_c": {
+            "mean": 54.55072223557339,
+            "min": 51.151642,
+            "max": 58.610184,
+            "covered_s": 29.5017568359375
+          },
+          "gpu_temp_c": {
+            "mean": 54.59291869658561,
+            "min": 53.980068,
+            "max": 55.115383,
+            "covered_s": 29.5017568359375
+          }
+        },
+        {
+          "name": "recovery",
+          "start_epoch_ms": 1796247453692.3,
+          "end_epoch_ms": 1796247461693,
+          "samples": 15,
+          "covered_s": 7.500906982421875,
+          "cpu_power": {
+            "mean": 1.96982728900727,
+            "min": 0.562252,
+            "max": 8.10171,
+            "covered_s": 7.500906982421875,
+            "integral_j": 14.775491266279785
+          },
+          "chip_power": {
+            "mean": 5.743871512182397,
+            "min": 2.939956,
+            "max": 14.913449,
+            "covered_s": 7.500906982421875,
+            "integral_j": 43.08424593186304
+          },
+          "gpu_power": {
+            "mean": 0.889982746138024,
+            "min": 0.569974,
+            "max": 1.377657,
+            "covered_s": 7.500906982421875,
+            "integral_j": 6.675677794741699
+          },
+          "sys_power": {
+            "mean": 14.559006137395201,
+            "min": 11.313778,
+            "max": 17.803101,
+            "covered_s": 7.500906982421875,
+            "integral_j": 109.2057507931106
+          },
+          "cpu_temp_c": {
+            "mean": 53.895788277318545,
+            "min": 50.081947,
+            "max": 57.662941,
+            "covered_s": 7.500906982421875
+          },
+          "gpu_temp_c": {
+            "mean": 53.84258092029551,
+            "min": 53.204029,
+            "max": 54.335209,
+            "covered_s": 7.500906982421875
+          }
+        }
+      ],
+      "chain_replay": {
+        "available": true,
+        "rounds": 30744680,
+        "replayed_digest": "c7155d98fdbee7f25fdefcfb22d3c71256aceb81d54e31d207859df95058c0cd",
+        "recorded_digest": "c7155d98fdbee7f25fdefcfb22d3c71256aceb81d54e31d207859df95058c0cd",
+        "matches": true
+      },
+      "temperature": {
+        "load_peak_minus_baseline_mean_c": 3.792785274420389,
+        "recovery_mean_minus_baseline_mean_c": -0.9216104482610632,
+        "note": "mean CPU sensor values; not battery-cell or solder-joint temperature"
+      },
+      "reference_contrasts": {
+        "cpu_power": {
+          "load_minus_baseline_w": 1.023995797481745,
+          "load_minus_recovery_w": 0.9429594789162854,
+          "net_j_linear_bracketing_baseline": 29.01374805491789,
+          "net_j_baseline_only": 30.20967501832834,
+          "net_j_recovery_only": 27.81896125313058,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        },
+        "chip_power": {
+          "load_minus_baseline_w": 1.5989381903676323,
+          "load_minus_recovery_w": 2.205679139022772,
+          "net_j_linear_bracketing_baseline": 56.12571600276037,
+          "net_j_baseline_only": 47.17148568791981,
+          "net_j_recovery_only": 65.07140961754979,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        },
+        "gpu_power": {
+          "load_minus_baseline_w": -0.08648234178301206,
+          "load_minus_recovery_w": 0.25580270328490184,
+          "net_j_linear_bracketing_baseline": 2.500032000565805,
+          "net_j_baseline_only": -2.5513810178848644,
+          "net_j_recovery_only": 7.546629150286641,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        },
+        "sys_power": {
+          "load_minus_baseline_w": 1.3929549923029292,
+          "load_minus_recovery_w": 1.2129308331577633,
+          "net_j_linear_bracketing_baseline": 38.43783853404479,
+          "net_j_baseline_only": 41.09461946632621,
+          "net_j_recovery_only": 35.78359049863144,
+          "note": "whole-machine firmware estimate; reference contrast, background activity is not isolated"
+        }
+      }
+    }
+  ],
+  "repeated_cpu_net_j": {
+    "count": 3,
+    "mean": 37.597651834133394,
+    "min": 29.01374805491789,
+    "max": 42.278006860200975
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "kind": "sanitized-battery-registry-cadence-observation",
+  "observedAtUtc": "2026-12-02T22:44:50Z",
+  "hardwareModel": "Mac16,8",
+  "purpose": "Determine whether AppleSmartBattery registry data can resolve short baseline/load/recovery battery discharge exposure. No benchmark load was added.",
+  "instrument": {
+    "command": [
+      "/usr/sbin/ioreg",
+      "-r",
+      "-c",
+      "AppleSmartBattery",
+      "-a"
+    ],
+    "readMethod": "plistlib.loads subprocess stdout; retain only selected numeric and boolean fields. No identifiers printed or retained.",
+    "pollDelaySeconds": 0.25,
+    "polls": 211,
+    "elapsedSeconds": 60.01839518547058,
+    "retention": "Only changed selected-value snapshots retained; this is not a full record of every poll."
+  },
+  "selectedTopLevelFields": [
+    "Amperage",
+    "InstantAmperage",
+    "Voltage",
+    "UpdateTime",
+    "UserVisiblePathUpdated",
+    "FullPathUpdated",
+    "ExternalConnected",
+    "IsCharging",
+    "Temperature"
+  ],
+  "selectedBatteryDataFields": [
+    "BatteryPower",
+    "DesignCapacity",
+    "FullChargeCapacity",
+    "AppleRawCurrentCapacity",
+    "AppleRawMaxCapacity",
+    "NominalChargeCapacity",
+    "CurrentCapacity",
+    "RemainingCapacity",
+    "TrueRemainingCapacity",
+    "Temperature",
+    "CellTemperature",
+    "GaugeTemperature",
+    "CycleCount"
+  ],
+  "changes": [
+    {
+      "observedEpochMs": 1796251490453,
+      "elapsed": 0.024,
+      "Amperage": 1807,
+      "InstantAmperage": 1807,
+      "Voltage": 12022,
+      "UpdateTime": 1796251434,
+      "UserVisiblePathUpdated": 1796251434,
+      "FullPathUpdated": 1796251031,
+      "ExternalConnected": true,
+      "IsCharging": true,
+      "battery": {
+        "BatteryPower": 21723,
+        "DesignCapacity": 6249,
+        "FullChargeCapacity": 5807,
+        "AppleRawCurrentCapacity": 3194,
+        "AppleRawMaxCapacity": 5807,
+        "NominalChargeCapacity": 5959,
+        "CurrentCapacity": 56,
+        "RemainingCapacity": 3194,
+        "TrueRemainingCapacity": 0
+      }
+    },
+    {
+      "observedEpochMs": 1796251494150,
+      "elapsed": 3.721,
+      "Amperage": 1575,
+      "InstantAmperage": 1575,
+      "Voltage": 12009,
+      "UpdateTime": 1796251494,
+      "UserVisiblePathUpdated": 1796251494,
+      "FullPathUpdated": 1796251031,
+      "ExternalConnected": true,
+      "IsCharging": true,
+      "battery": {
+        "BatteryPower": 18914,
+        "DesignCapacity": 6249,
+        "FullChargeCapacity": 5807,
+        "AppleRawCurrentCapacity": 3220,
+        "AppleRawMaxCapacity": 5807,
+        "NominalChargeCapacity": 5959,
+        "CurrentCapacity": 56,
+        "RemainingCapacity": 3220,
+        "TrueRemainingCapacity": 0
+      }
+    }
+  ],
+  "derivation": {
+    "newSensorUpdatesObserved": 1,
+    "updateTimestampDeltaSeconds": 60,
+    "firstReadingAgeSeconds": 56.453,
+    "conclusion": "Registry polling did not produce independent 500 ms battery readings. In this AC charging observation, the published selected data changed once and the driver update timestamp advanced 60 seconds. Short-phase discharge-dose metrology is not established by this route.",
+    "limits": "One minute on one machine while AC charging, without added load. This does not establish the cadence under battery discharge or another native sensor route. No temperature key was returned from the selected parent dictionary or BatteryData fields; no conversion assumed."
+  }
+}
