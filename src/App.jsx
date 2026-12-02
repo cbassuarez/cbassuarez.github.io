@@ -1771,6 +1771,15 @@ function HomePage({ shellMode = false }) {
 <a href="/labs" onClick={openRandomLabsRoute}>labs page</a> (experimental pieces and methods of interacting with my work).
         </p>
         
+        <h2>active works</h2>
+        <p>
+          <small>pieces that are live right now.</small>
+        </p>
+        {activeWorksLines}
+
+        <h2 id="software">software</h2>
+        {softwareLines}
+
         <h2>what is seb doing // live feed</h2>
         <div style={{ minHeight: '21em', fontFamily: MONO_FONT_STACK }}>
           {isBooting ? (
@@ -1825,15 +1834,6 @@ function HomePage({ shellMode = false }) {
             </small>
           </p>
         </div>
-
-        <h2>active works</h2>
-        <p>
-          <small>pieces that are live right now.</small>
-        </p>
-        {activeWorksLines}
-
-        <h2 id="software">software</h2>
-        {softwareLines}
       </>
     );
   }
@@ -1880,6 +1880,15 @@ function HomePage({ shellMode = false }) {
             I also create tools: <a href="/portfolio/nus">nus</a>, <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://github.com/stagedevices/Tenney" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://github.com/cbassuarez/SyncTimer" target="_blank" rel="noreferrer">SyncTimer</a>.
           </p>
 
+          <h3>active works</h3>
+          <p>
+            <small>pieces that are live right now.</small>
+          </p>
+          {activeWorksLines}
+
+          <h3 id="software">software</h3>
+          {softwareLines}
+
           <h3>what is seb doing // live feed</h3>
           <div style={{ fontFamily: MONO_FONT_STACK }}>
             {isBooting ? (
@@ -1906,15 +1915,6 @@ function HomePage({ shellMode = false }) {
           <p>
             [ <a href="/labs/feed">open full seb feed</a> ]
           </p>
-
-          <h3>active works</h3>
-          <p>
-            <small>pieces that are live right now.</small>
-          </p>
-          {activeWorksLines}
-
-          <h3 id="software">software</h3>
-          {softwareLines}
 
           <h3>social</h3>
           <ul>
@@ -1992,6 +1992,15 @@ function HomePage({ shellMode = false }) {
                   I also create tools: <a href="/portfolio/nus">nus</a>, <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">Praetorius</a>, <a href="https://github.com/stagedevices/Tenney" target="_blank" rel="noreferrer">Tenney</a>, and <a href="https://github.com/cbassuarez/SyncTimer" target="_blank" rel="noreferrer">SyncTimer</a>.
                 </p>
 
+                <h2>active works</h2>
+                <p>
+                  <small>pieces that are live right now.</small>
+                </p>
+                {activeWorksLines}
+
+                <h2 id="software">software</h2>
+                {softwareLines}
+
                 <h2>what is seb doing // live feed</h2>
                 <div style={{ minHeight: '21em', fontFamily: MONO_FONT_STACK }}>
                   {isBooting ? (
@@ -2046,15 +2055,6 @@ function HomePage({ shellMode = false }) {
                     </small>
                   </p>
                 </div>
-
-                <h2>active works</h2>
-                <p>
-                  <small>pieces that are live right now.</small>
-                </p>
-                {activeWorksLines}
-
-                <h2 id="software">software</h2>
-                {softwareLines}
               </td>
             </tr>
           </tbody>
