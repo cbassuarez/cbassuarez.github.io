@@ -739,7 +739,7 @@
       "oneliner": "for theorbo",
       "description": "for theorbo",
       "audio": null,
-      "pdf": null,
+      "pdf": "/works-console/media/rasga/score-sketch-draft.pdf",
       "cues": [],
       "year": 2022,
       "type": "composition",
@@ -750,7 +750,9 @@
       "credits": [],
       "coverSource": "https://drive.google.com/file/d/1avnPJOcTFo4M18bsHftbi5g9EhBQQWii/view?usp=sharing",
       "cover": "https://drive.google.com/thumbnail?id=1avnPJOcTFo4M18bsHftbi5g9EhBQQWii&sz=w800",
-      "links": []
+      "links": [],
+      "documentLabel": "Score sketch (draft)",
+      "mediaNote": "The located source is a score sketch. A finished score and recording have not been located."
     },
     {
       "id": 24,

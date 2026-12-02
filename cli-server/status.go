@@ -9,6 +9,26 @@ import (
 
 const statusHelp = "usage: ssh ssh.cbassuarez.com status\n       ssh ssh.cbassuarez.com status set \"your public line\"\n       printf '%s' 'your public line' | ssh ssh.cbassuarez.com status set\n       ssh ssh.cbassuarez.com status clear\nwriting only opens for seb's SSH key.\n"
 
+// OpenSSH has already removed the caller's local shell quoting. Treat the
+// message as literal text so an apostrophe cannot turn a status into an
+// unparseable remote shell command. This service never executes a shell.
+func parseStatusCommand(raw string) (action, text string, isStatus bool) {
+	split := func(s string) (string, string) {
+		s = strings.TrimSpace(s)
+		at := strings.IndexAny(s, " \t\r\n")
+		if at < 0 {
+			return s, ""
+		}
+		return s[:at], strings.TrimSpace(s[at:])
+	}
+	command, rest := split(raw)
+	if !strings.EqualFold(command, "status") {
+		return "", "", false
+	}
+	action, text = split(rest)
+	return strings.ToLower(action), text, true
+}
+
 type statusResponse struct {
 	Status *struct {
 		Text string `json:"text"`

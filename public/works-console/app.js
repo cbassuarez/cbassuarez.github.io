@@ -593,7 +593,7 @@ function attachPageFollow(slug, audio){
     section('Commands');
     smoothLines([
       'help                   Show this help',
-      'list                   List the three works with actions',
+      'list                   List all works with actions',
       'open <n>               Print program note for work n',
       'play <n> [mm:ss|s]     Play work n at time (defaults to first cue)',
       'pause <n>              Pause work n',
@@ -808,7 +808,9 @@ function pdfCmd(nRaw){
   const w = works[n];
   if(!w){ return appendLine(`error: unknown work ${nRaw}`,'err',true); }
   if(!w.pdf){ return appendLine(`error: no PDF available for work ${n}`,'err',true); }
-  showInspectorForWork(w, { preferPdf: true });
+  // Explicit PDF commands must open the score even when the work has audio.
+  showPdfPane(w.pdf, w.title);
+  renderInspectorText(w);
 // If audio was already playing:
   //  • same work → do not restart
   //  • different work → switch to this work’s audio
@@ -1402,7 +1404,11 @@ function normalizePdfUrl(u){
 
   function commandOutputTarget(){
     if (isStylelessMode && stylelessCommandModeActive && stylelessCmdOut) {
-      if (stylelessCmdWrap) stylelessCmdWrap.hidden = false;
+      const pane = stylelessCmdWrap?.parentElement;
+      if (pane?.hidden) {
+        pane.hidden = false;
+        pane.style.display = 'flex';
+      }
       refreshStylelessRightPaneLayout();
       return stylelessCmdOut;
     }

@@ -57,7 +57,7 @@ async function main(): Promise<void> {
   // ── inspection (open) ──
   root.append(
     h("section", { class: "admin__section" },
-      h("h2", { class: "admin__subtitle", text: "repository" }),
+      h("h2", { class: "admin__subtitle", text: "public wall" }),
       h("p", { class: "admin__note", text: "extracted persons: " + persons.length }),
       h("p", { class: "admin__note", text: "source distribution — " + (distribution || "none yet") }),
       h("p", { class: "admin__note", text: "persistence: " + config.persistence }),
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
       }),
       h("h3", { class: "admin__subtitle admin__subtitle--small", text: "last entries" }),
       recent.length ? h("ul", { class: "admin__entries" }, ...recent)
-        : h("p", { class: "admin__note", text: "the repository is empty." })
+        : h("p", { class: "admin__note", text: "the public wall is empty." })
     )
   );
 
@@ -99,7 +99,7 @@ async function main(): Promise<void> {
       try {
         const r = await fetch(apiBase() + "/api/this-person/admin/export", { headers: authHeaders() });
         if (!r.ok) { status.textContent = r.status === 403 ? "rejected: invalid token." : "export failed (" + r.status + ")."; return; }
-        downloadBlob(await r.blob(), "this-person-repository.json");
+        downloadBlob(await r.blob(), "this-person-public-wall.json");
         status.textContent = "JSON export downloaded.";
       } catch { status.textContent = "export failed: the worker is unreachable."; }
     }
@@ -112,18 +112,18 @@ async function main(): Promise<void> {
         if (!r.ok) { status.textContent = r.status === 403 ? "rejected: invalid token." : "export failed (" + r.status + ")."; return; }
         const j: any = await r.json();
         const text = toPlainText(Array.isArray(j.persons) ? j.persons : []);
-        downloadBlob(new Blob([text], { type: "text/plain" }), "this-person-repository.txt");
+        downloadBlob(new Blob([text], { type: "text/plain" }), "this-person-public-wall.txt");
         status.textContent = "TXT export downloaded.";
       } catch { status.textContent = "export failed: the worker is unreachable."; }
     }
 
     async function clearRepository(): Promise<void> {
       if (!token()) { status.textContent = "Enter the admin token first."; return; }
-      if (!window.confirm("Clear the entire repository? This permanently deletes every extracted person.")) return;
+      if (!window.confirm("Clear the entire public wall? This permanently deletes every extracted person.")) return;
       status.textContent = "clearing…";
       try {
         const r = await fetch(apiBase() + "/api/this-person/admin/clear", { method: "POST", headers: authHeaders() });
-        if (r.ok) status.textContent = "repository cleared. numbering restarts at 0001.";
+        if (r.ok) status.textContent = "public wall cleared. numbering restarts at 0001.";
         else status.textContent = r.status === 403 ? "rejected: invalid token." : "clear failed (" + r.status + ").";
       } catch { status.textContent = "clear failed: the worker is unreachable."; }
     }
@@ -139,7 +139,7 @@ async function main(): Promise<void> {
         h("div", { class: "admin__actions" },
           h("button", { class: "action action--primary", type: "button", text: "export JSON", onClick: exportJson }),
           h("button", { class: "action action--primary", type: "button", text: "export TXT", onClick: exportTxt }),
-          h("button", { class: "action action--danger", type: "button", text: "clear repository", onClick: clearRepository })
+          h("button", { class: "action action--danger", type: "button", text: "clear public wall", onClick: clearRepository })
         ),
         status
       )

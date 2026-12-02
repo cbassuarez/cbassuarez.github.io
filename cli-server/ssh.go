@@ -91,6 +91,26 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		out = crlfWriter{s}
 	}
 
+	if action, text, isStatus := parseStatusCommand(s.RawCommand()); isStatus {
+		switch action {
+		case "":
+			fmt.Fprint(out, content.RenderStatus())
+		case "set":
+			if text == "" {
+				text = readMessage(s, out, ptyKeys(s, isPty), "your public status line (up to 500 characters). this replaces the previous line.")
+			}
+			fmt.Fprint(out, content.SetStatus(visitor, text, false))
+		case "clear":
+			if text != "" {
+				io.WriteString(out, statusHelp)
+				return
+			}
+			fmt.Fprint(out, content.SetStatus(visitor, "", true))
+		default:
+			io.WriteString(out, statusHelp)
+		}
+		return
+	}
 	args := strings.Fields(strings.TrimSpace(strings.Join(s.Command(), " ")))
 	if len(args) == 0 {
 		// ssh portfolio@ssh.cbassuarez.com: no command, so OpenSSH asks for a
@@ -107,27 +127,6 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		return
 	}
 	switch strings.ToLower(args[0]) {
-	case "status":
-		if len(args) == 1 {
-			fmt.Fprint(out, content.RenderStatus())
-			return
-		}
-		switch strings.ToLower(args[1]) {
-		case "set":
-			text := strings.Join(args[2:], " ")
-			if text == "" {
-				text = readMessage(s, out, ptyKeys(s, isPty), "your public status line (up to 500 characters). this replaces the previous line.")
-			}
-			fmt.Fprint(out, content.SetStatus(visitor, text, false))
-		case "clear":
-			if len(args) != 2 {
-				io.WriteString(out, statusHelp)
-				return
-			}
-			fmt.Fprint(out, content.SetStatus(visitor, "", true))
-		default:
-			io.WriteString(out, statusHelp)
-		}
 	case "repl":
 		handleSSHRepl(s, content, args[1:]) // binary WAV on stdout: never CRLF-translated
 	case "string":

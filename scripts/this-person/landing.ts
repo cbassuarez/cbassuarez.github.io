@@ -36,7 +36,7 @@ type StepName = "collect" | "review" | "appended";
 const STEPS: { id: StepName; label: string }[] = [
   { id: "collect", label: "expose surface" },
   { id: "review", label: "review payload" },
-  { id: "appended", label: "append to repository" },
+  { id: "appended", label: "publish to public wall" },
 ];
 
 function stepIndicator(active: StepName): HTMLElement {
@@ -439,7 +439,7 @@ function adSlotBlock(config: Config, ad: AdResult | null): HTMLElement {
     h("p", {
       class: "flow-text--small",
       text:
-        "the real creative GAM returns for this slot. its bidder, line item, and brand are what end up in the entry.",
+        "The advertisement returned for this slot. Advertiser information is included when it can be resolved.",
     })
   );
 
@@ -519,7 +519,7 @@ function showFailure(root: HTMLElement, message: string, retry: () => void): voi
     chamberPanel(
       h("h1", { class: "flow-title", text: "extraction failed" }),
       h("p", { class: "flow-text", text: message }),
-      h("p", { class: "flow-text--small", text: "nothing was appended." }),
+      h("p", { class: "flow-text--small", text: "nothing was published." }),
       h(
         "div",
         { class: "flow-actions" },
@@ -529,7 +529,7 @@ function showFailure(root: HTMLElement, message: string, retry: () => void): voi
           text: "start again",
           onClick: retry,
         }),
-        h("a", { class: "action action--quiet", href: "wall/", text: "view the repository" }),
+        h("a", { class: "action action--quiet", href: "wall/", text: "view the public wall" }),
         h("a", { class: "action action--quiet", href: "/", text: "home" })
       )
     )
@@ -630,14 +630,14 @@ function showReview(
   const appendButton = h("button", {
     class: "action action--primary action--large",
     type: "button",
-    text: "append snapshot to the repository",
+    text: "publish to the public wall",
   }) as HTMLButtonElement;
   const message = h("p", { class: "flow-text", text: "" });
 
   appendButton.addEventListener("click", async () => {
     appendButton.disabled = true;
     appendButton.textContent = "capturing snapshot…";
-    message.textContent = "choose this tab or window so the served ad can be remembered with the entry.";
+    message.textContent = "Choose a tab or window to capture. The image may include the shared page if the advertisement cannot be cropped.";
     let snapshot: ExtractedSnapshot;
     try {
       const frame =
@@ -647,14 +647,14 @@ function showReview(
       snapshot = await captureSnapshot(adCaptureTarget(frame));
     } catch (err) {
       appendButton.disabled = false;
-      appendButton.textContent = "append snapshot to the repository";
+      appendButton.textContent = "publish to the public wall";
       const reason = (err as Error)?.name === "NotAllowedError"
         ? "capture was canceled."
         : ((err as Error)?.message || "snapshot failed.");
-      message.textContent = "snapshot not captured: " + reason + " nothing was appended.";
+      message.textContent = "snapshot not captured: " + reason + " nothing was published.";
       return;
     }
-    appendButton.textContent = "appending…";
+    appendButton.textContent = "publishing…";
     message.textContent = "";
     const selection = google.getSelection();
     const body = selection
@@ -667,7 +667,7 @@ function showReview(
       root.append(
         chamberPanel(
           stepIndicator("appended"),
-          h("h1", { class: "flow-title", text: "this person has been appended." }),
+          h("h1", { class: "flow-title", text: "this person has been published." }),
           h("p", { class: "flow-done-id", text: "this person #" + person.id }),
           buildEntry(person.id, person.source, person.claims, {
             snapshot: person.snapshot || null,
@@ -676,7 +676,7 @@ function showReview(
           h(
             "div",
             { class: "flow-actions" },
-            h("a", { class: "action action--primary", href: "wall/", text: "view the repository" }),
+            h("a", { class: "action action--primary", href: "wall/", text: "view the public wall" }),
             h("a", { class: "action action--quiet", href: "/", text: "home" }),
             h("a", { class: "action action--quiet", href: "./", text: "do this again with a different browser" })
           )
@@ -684,16 +684,16 @@ function showReview(
       );
     } catch (err) {
       appendButton.disabled = false;
-      appendButton.textContent = "append snapshot to the repository";
-      message.textContent = "append failed: " + ((err as Error)?.message || "unknown");
+      appendButton.textContent = "publish to the public wall";
+      message.textContent = "publication failed: " + ((err as Error)?.message || "unknown");
     }
   });
 
   const headerNodes = [
-    h("h1", { class: "flow-title", text: "this is what the industry just saw" }),
+    h("h1", { class: "flow-title", text: "review the collected information" }),
     h("p", {
       class: "flow-text",
-      text: "Everything below was read from this browser, sent out from it, or served to it in the last few seconds. Review and append, or close the tab and nothing public happens.",
+      text: "Review the browser signals, advertising response and any selected Google account details. Publishing requests a screen capture and saves the image and generated statements to the public wall.",
     }),
   ];
 
@@ -702,7 +702,7 @@ function showReview(
     h("p", {
       class: "flow-text--small",
       text:
-        "the real creative GAM returns for this slot. its bidder, line item, and brand are what end up in the entry.",
+        "The advertisement returned for this slot. Advertiser information is included when it can be resolved.",
     }),
   ];
 
@@ -715,16 +715,16 @@ function showReview(
       h("h2", { class: "flow-title", text: "preview of the public entry" }),
       previewClaims.length
         ? buildEntry("####", "ad_preferences_surface", previewClaims, {
-            summary: "preview — the worker rewrites these claims on append from the validated fragment list. anything you check in the Google panel is merged in too.",
+            summary: "Preview of the generated statements. Selected Google account rows are included when you publish.",
           })
-        : h("p", { class: "flow-text--small", text: "the ad snapshot is the primary entry object. any checked Google account rows are merged in too." })
+        : h("p", { class: "flow-text--small", text: "The entry includes the captured image and any selected Google account rows." })
     ),
     h("div", { class: "flow-actions" }, appendButton),
     message,
     h(
       "div",
       { class: "flow-actions" },
-      h("a", { class: "action action--quiet", href: "wall/", text: "view the repository" }),
+      h("a", { class: "action action--quiet", href: "wall/", text: "view the public wall" }),
       h("a", { class: "action action--quiet", href: "/", text: "home" }),
       h("a", { class: "action action--quiet", href: "./", text: "start over" })
     ),
@@ -869,46 +869,49 @@ function showConsentModal(
     "aria-modal": "true",
     "aria-labelledby": "consent-title",
   });
+  const networks = [
+    config.adtech.googleAds.enabled ? "Google Ads / GA4" : "",
+    config.adtech.metaPixel.enabled ? "Meta Pixel" : "",
+  ].filter(Boolean);
   const list = h(
-    "ul",
-    { class: "consent-list" },
-    h("li", {}, "reads ", h("strong", { text: "client hints, fingerprint, and Privacy-Sandbox surface" }), "."),
-    h("li", {}, "fires real ", h("strong", { text: "Google Ads / GA4 + Meta Pixel" }), " beacons against this browser."),
+    "ul", { class: "consent-list" },
+    h("li", {}, "Read ", h("strong", { text: "browser and device signals" }),
+      ", including client hints, fingerprint and Privacy Sandbox signals."),
+    networks.length
+      ? h("li", {}, "Send tracking events to ", h("strong", { text: networks.join(" and ") }), ".")
+      : h("li", {}, "No advertising tracking tags are configured; only browser-side reads will run."),
     config.gam.enabled
-      ? h("li", {}, "renders a real ", h("strong", { text: "Google Ad Manager slot" }),
-          " and resolves the winning advertiser to its display name via the GAM API.")
+      ? h("li", {}, "Request an advertisement through ", h("strong", { text: "Google Ad Manager" }),
+          " and resolve the winning advertiser's name when available.")
       : false,
     config.googleDp.enabled
-      ? h("li", {}, "opens a ", h("strong", { text: "Google sign-in in a small window" }),
-          " so it can also read what your account hands over — ", h("strong", { text: "YouTube subscriptions + likes and your profile demographics" }), ".")
+      ? h("li", {}, "Offer ", h("strong", { text: "optional Google sign-in" }),
+          ". You choose which returned YouTube activity and profile details to include.")
       : false,
-    h("li", {}, "publishes a third-person entry on a ", h("strong", { text: "public" }),
-        " wall keyed to a number, not to your identity.")
+    h("li", {}, "Show the collected information for ", h("strong", { text: "review before publication" }), ".")
   );
-
   const expectations = h(
-    "ul",
-    { class: "consent-list consent-list--quiet" },
-    h("li", {}, h("strong", { text: "What this is not: " }),
-      "the silent reads cannot reach your Google profile, your purchase history, or what other sites know about you — pixel and gtag are write-only. The only way account data enters this is the Google sign-in, which you complete yourself and can skip."),
-    h("li", {}, h("strong", { text: "Specificity is best-effort: " }),
-      "expect device rows at minimum. ‘this person likes Patagonia’-style rows only appear when GAM returns a bid with a resolvable advertiser, or when checked Google account rows add specifics."),
-    h("li", {}, h("strong", { text: "Persistence: " }),
-      "appended entries are permanent and public on this site. There is no delete-after-append."),
-    h("li", {}, h("strong", { text: "What is not stored: " }),
-      "your IP, user agent, OAuth tokens, or raw fingerprint values. Only the third-person entry the worker generates from the validated fragments.")
+    "ul", { class: "consent-list consent-list--quiet" },
+    h("li", {}, h("strong", { text: "Screen capture: " }),
+      "publishing asks you to share a tab or window. The page attempts to crop the image to the advertisement. If cropping is unavailable, the image may include the shared page or surface. Anything visible in the captured image is published."),
+    h("li", {}, h("strong", { text: "Permanent public entry: " }),
+      "the captured image and generated statements are stored as a numbered entry on the public wall. There is no delete-after-publish."),
+    h("li", {}, h("strong", { text: "Account access: " }),
+      "browser reads and tracking events do not retrieve an existing Google or Meta advertising profile. Account information is included only through the optional Google sign-in and your selected rows.")
   );
 
   const dialog = h(
     "div",
     { class: "consent-dialog" },
-    h("h2", { class: "consent-title", id: "consent-title", text: "consent" }),
-    h("p", { class: "flow-text", text: "Before any beacon fires, here is what the next ten seconds will do:" }),
-    list,
-    expectations,
+    h("div", { class: "consent-heading" },
+      h("h2", { class: "consent-title", id: "consent-title", text: "consent" })),
+    h("p", { class: "consent-intro", text: "If you continue, this page will:" }),
+    h("div", { class: "consent-columns" },
+      h("section", {}, h("h3", { text: "Collection and review" }), list),
+      h("section", {}, h("h3", { text: "Publication" }), expectations)),
     h(
       "div",
-      { class: "flow-actions" },
+      { class: "flow-actions consent-actions" },
       h("button", {
         class: "action",
         type: "button",
@@ -933,8 +936,10 @@ function showConsentModal(
   overlay.appendChild(dialog);
   document.body.appendChild(overlay);
 
-  const focusable = dialog.querySelectorAll<HTMLElement>("button");
-  focusable[focusable.length - 1]?.focus();
+  // Start at the disclosures, including on phones where the dialog scrolls.
+  dialog.setAttribute("tabindex", "-1");
+  dialog.focus({ preventScroll: true });
+  dialog.scrollTop = 0;
 
   function escapeHandler(event: KeyboardEvent): void {
     if (event.key === "Escape") {
@@ -968,23 +973,14 @@ function showStart(root: HTMLElement, config: Config): void {
   });
 
   root.append(
-    h(
-      "section",
-      { class: "hero" },
+    h("section", { class: "hero" },
       h("h1", { class: "hero__title", text: "this person" }),
-      h(
-        "p",
-        { class: "hero__core" },
-        "digital advertising infrastructure made visible",
-      ),
-      h("p", {
-        class: "hero__secondary",
-        text: "ads and identity, anonymized and consented to",
-      }),
-      h("p", { class: "flow-text--small", text: tagsLine(config) }),
-      h("div", { class: "flow-actions" }, beginButton),
-      h("a", { class: "hero__link", href: "wall/", text: "view the repository" }),
-      h("a", { class: "hero__link", href: "/", text: "home" })
+      h("p", { class: "hero__core", text: "This installation generates a third-person profile from browser signals, the advertisement served to you, and any Google account information you choose to provide. Submitted profiles are displayed together on a public wall." }),
+      h("p", { class: "hero__participation", text: "If you take part, this page reads browser and device signals, sends tracking events to Google and Meta, and requests an advertisement from Google. Connecting a Google account is optional; you choose which returned YouTube activity and profile details to include." }),
+      h("p", { class: "hero__participation", text: "You review the collected information before deciding whether to publish. Publishing requests a screen capture of the tab or window you share. The captured image and generated statements become a numbered, permanent entry on the public wall." }),
+      h("div", { class: "hero__actions" }, beginButton,
+        h("a", { href: "wall/", text: "view the public wall" })),
+      h("p", { class: "hero__tags", text: tagsLine(config) })
     )
   );
 }

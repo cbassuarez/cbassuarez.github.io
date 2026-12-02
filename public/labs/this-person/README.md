@@ -1,38 +1,39 @@
 # this person
 
-An art piece in the shape of an ordinary page load.
+This installation generates a third-person profile from browser and device
+signals, the advertisement served to the participant, and any Google account
+information they choose to include. Published profiles and captured images
+appear together on a public wall.
 
-A visitor presses one button. The page does exactly what almost every
-commercial site does silently against its visitors, all in one flow:
+The visitor opens a consent dialog before collection starts. After consent,
+the page reads supported browser signals, sends configured tracking events
+to Google Ads / GA4 and Meta Pixel, and requests a Google Ad Manager ad.
+Google sign-in is optional. The review screen lets the participant choose
+which returned YouTube activity and profile rows to include.
 
-1. asks Chrome for the topics it has decided this browser is interested in
-   this week (the Topics API);
-2. reads the user-agent client hints, screen / locale / WebGL / canvas
-   surface, and Privacy-Sandbox feature presence;
-3. fires real Google Ads / GA4 and Meta Pixel beacons against this browser,
-   using configured IDs (so the visitor's real Google and Meta ad profiles
-   are touched, for real), and renders a real Google Ad Manager slot;
-4. when configured, opens a Google sign-in in a **popup** (the main page never
-   navigates away) and reads, on consent, what the account hands over —
-   YouTube subscriptions + likes and profile demographics;
-5. assembles the served ad, the browser reads, and the Google account data
-   into one combined review, in third-person, then appends a single merged
-   entry to the public wall.
+Collection and publication are separate actions. The participant reviews the
+collected information, then can choose **publish to the public wall**.
+Publishing requests screen-sharing permission and captures one still image
+from the selected tab or window. The page attempts to crop it to the ad,
+but the fallback can include the shared page or surface. The stream is
+stopped after capture. The image is sent for publication without a separate
+image-review step. Cancelling or denying capture stops publication.
 
-The Google sign-in is optional enrichment: decline it, close the popup, or
-have it blocked, and the flow proceeds with the silent read alone.
+The captured image and generated statements become a numbered, public entry.
+There is no participant delete control after publication, and anonymity is
+not guaranteed. The installation administrator can export or clear the wall.
+See [PRIVACY.md](PRIVACY.md) for the collection, capture and retention details.
 
-Browser history itself is not exposed to JavaScript — the Topics list is
-Chrome's projection of history into the v2 ad-targeting taxonomy. Nothing
-the visitor uploaded, nothing screenshotted. The only "consent" gate is the
-button.
+Browser reads and tracking events do not retrieve an existing Google or Meta
+advertising profile. Raw browser history is not exposed to JavaScript;
+Topics, when supported, returns browser-generated advertising categories.
 
 ## Routes
 
 | URL | Role |
 | --- | --- |
 | `/labs/this-person/` | The consent surface (the work itself). |
-| `/labs/this-person/wall/` | Public repository wall. |
+| `/labs/this-person/wall/` | Public wall. |
 | `/labs/this-person/gallery/` | Installation helper with wall links and QR. |
 | `/labs/this-person/admin/` | Counts, exports, and clear controls. |
 | `/labs/this-person/return/` | Legacy stub pointing back to the consent surface. |
@@ -42,7 +43,7 @@ button.
 | Endpoint | Role |
 | --- | --- |
 | `GET /api/this-person/config` | Reports admin status and which ad-tech IDs are configured. |
-| `POST /api/this-person/web-signals/append` | Accepts the sanitized signal bundle, generates claims server-side, appends to the wall. |
+| `POST /api/this-person/web-signals/append` | Accepts the sanitized signal bundle and captured image, generates statements server-side and publishes to the wall. |
 | `GET /api/this-person/state` / `socket` | Wall state and live updates. |
 | `GET /api/this-person/admin/export`, `POST /api/this-person/admin/clear` | Token-gated admin controls. |
 
@@ -93,17 +94,20 @@ GOOGLE_DP_STATE_SECRET               # random string (HMAC key for state/cookie)
 GOOGLE_DP_TOKEN_ENCRYPTION_KEY       # random string (AES key for the short-lived job blob)
 ```
 
-If no ad-tech IDs are configured, the page still runs the browser-side reads
-(Topics API, client hints, fingerprint) and appends an entry — it just doesn't
-fire outbound beacons. The wall entry honestly reflects which networks were
-actually pinged.
+If no ad-tech IDs are configured, collection still reads supported browser
+signals after consent, but does not send those advertising beacons. The
+participant still makes a separate publication decision and must complete
+screen capture before an entry is sent to the wall.
 
 ## Storage
 
-The Durable Object stores only the public `ExtractedPerson` model: source,
-platform hints, sanitized fragments, generated claims, the consented page/ad
-snapshot, append order, and the optional coarse hour. No IPs, no user agents,
-no referrers, no fingerprint hashes, no tokens.
+The Durable Object stores the public `ExtractedPerson` model: source,
+platform hints, sanitized fragments, generated statements, an extraction
+summary, the captured image, image dimensions, capture target and capture
+time, append order, and an optional visible entry time. Raw fingerprint
+values, IP addresses and OAuth tokens are not added as public-entry metadata.
+This does not remove information visible in the captured image. Hosting and
+advertising providers also process network requests and metadata.
 
 ## Local development
 
