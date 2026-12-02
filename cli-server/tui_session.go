@@ -74,7 +74,7 @@ func runLetterTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
 func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter bool) {
 	pty, winCh, _ := s.Pty()
 	if letter && (pty.Term == "dumb" || pty.Window.Width < 24 || pty.Window.Height < 10) {
-		fmt.Fprint(crlfWriter{s}, c.Letter()+"\nplain reading edition. use a terminal of at least 24 columns and 10 rows to enter.\n")
+		fmt.Fprint(crlfWriter{s}, c.Letter()+"\nplain reading edition. interactive reading needs an ANSI terminal, at least 24 columns and 10 rows.\n")
 		return
 	}
 	var m *tuiModel

@@ -48,7 +48,7 @@ func letterBlocks(letter string) []gemBlock {
 		gemBlock{kind: "link", text: "play String", url: "letter:string"}, gemBlock{kind: "blank"},
 		gemBlock{kind: "text", text: "you can write to me, too. the next page explains how a reply can find you."}, gemBlock{kind: "link", text: "write to seb", url: "letter:write"},
 		gemBlock{kind: "blank"}, gemBlock{kind: "text", text: "— seb"}, gemBlock{kind: "blank"},
-		gemBlock{kind: "link", text: "the other work", url: "letter:portfolio"}, gemBlock{kind: "link", text: "check for a reply", url: "letter:mail"})
+		gemBlock{kind: "link", text: "portfolio", url: "letter:portfolio"}, gemBlock{kind: "link", text: "check for a reply", url: "letter:mail"})
 	return b
 }
 
@@ -83,9 +83,9 @@ func (m *tuiModel) openLetter(target string) {
 	case "letter:mail":
 		m.openHere(docLink{label: "replies", target: "mail", kind: linkHere})
 	case "letter:portfolio":
-		s := m.sub("doc", "the other work")
+		s := m.sub("doc", "portfolio")
 		c := m.c
-		m.async("the other work", func() (*screen, string) {
+		m.async("portfolio", func() (*screen, string) {
 			if c == nil {
 				return nil, tuiText.Unreachable
 			}
