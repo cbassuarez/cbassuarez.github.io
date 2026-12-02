@@ -12,6 +12,13 @@ state, generated media, and physical output.
 [Feed](https://cbassuarez.com/labs/feed) |
 [Guestbook](https://cbassuarez.com/labs/guestbook)
 
+To replace the homepage status, run `ssh -t ssh.cbassuarez.com status set`,
+type the message, then press Enter and Ctrl-D. Only the owner's authorized SSH
+key can publish. A successful post updates live state; it needs no site deploy.
+See [the posting guide](https://cbassuarez.com/access#status) or
+[`cli-server/README.md`](cli-server/README.md#owner-status-line) for readback,
+clearing, key selection, and the service deployment boundary.
+
 | | | | |
 | --- | --- | --- | --- |
 | [![to complete still](public/labs/stills/to-complete.webp)](https://cbassuarez.com/labs/corpus)<br>**[(to)complete](https://cbassuarez.com/labs/corpus)**<br>one shared sentence, changed by visitation | [![String still](public/labs/stills/string.webp)](https://cbassuarez.com/labs/string)<br>**[String](https://cbassuarez.com/labs/string)**<br>a shared live string instrument | [![seb's REPL still](public/labs/stills/repl.webp)](https://cbassuarez.com/labs/repl)<br>**[seb's REPL](https://cbassuarez.com/labs/repl)**<br>score-grid notation and browser audio | [![works still](public/labs/stills/works-list.webp)](https://cbassuarez.com/works)<br>**[works](https://cbassuarez.com/works)**<br>Praetorius-generated listening surface |

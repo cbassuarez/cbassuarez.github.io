@@ -7,7 +7,40 @@ import (
 	"strings"
 )
 
-const statusHelp = "usage: ssh ssh.cbassuarez.com status\n       ssh ssh.cbassuarez.com status set \"your public line\"\n       printf '%s' 'your public line' | ssh ssh.cbassuarez.com status set\n       ssh ssh.cbassuarez.com status clear\nwriting only opens for seb's SSH key.\n"
+const statusHelp = `Site status: one public line on https://cbassuarez.com/
+Each post replaces the previous line below the Oblique Strategies quote.
+
+Read the current line:
+  ssh ssh.cbassuarez.com status
+
+Post a line directly:
+  ssh ssh.cbassuarez.com status set "your public line"
+
+Or write interactively:
+  ssh -t ssh.cbassuarez.com status set
+  Type your message, then press Ctrl-D to publish. Ctrl-C cancels.
+
+Or pipe literal text:
+  printf '%s' 'your public line' | ssh ssh.cbassuarez.com status set
+
+Remove the current line:
+  ssh ssh.cbassuarez.com status clear
+
+Only Seb's allowlisted SSH key can post or clear. Use the same key as
+the owner inbox. If SSH offers a different key, select the owner key:
+  ssh -i /path/to/owner-key -o IdentitiesOnly=yes ssh.cbassuarez.com status set
+
+The limit is 500 characters. Newlines become spaces. Blank or cancelled
+input leaves the current line unchanged. There is no public history.
+
+Posting updates live storage. No build, commit or deployment is needed.
+Allow about a minute for storage propagation. Open pages also check once
+per minute; reload the homepage after waiting if the old line remains.
+Read back with: ssh ssh.cbassuarez.com status
+Web instructions: https://cbassuarez.com/access#status
+`
+
+const statusReceipt = "\nNo deployment is needed. See https://cbassuarez.com/\nAllow about a minute for storage propagation; open pages check once per minute.\nRead back: ssh ssh.cbassuarez.com status\n"
 
 // OpenSSH has already removed the caller's local shell quoting. Treat the
 // message as literal text so an apostrophe cannot turn a status into an
@@ -47,7 +80,7 @@ func (c *Content) RenderStatus() string {
 		return "the status line isn't available right now.\n"
 	}
 	if r.Status == nil {
-		return "no status line right now.\n"
+		return "no status line right now.\nTo post one: ssh ssh.cbassuarez.com status help\n"
 	}
 	return r.Status.Text + "\n"
 }
@@ -69,7 +102,7 @@ func (c *Content) SetStatus(v Visitor, text string, clear bool) string {
 		return msg + "\n"
 	}
 	if r.Status == nil {
-		return "status line cleared.\n"
+		return "status line cleared.\n" + statusReceipt
 	}
-	return "status line replaced:\n" + r.Status.Text + "\n"
+	return "status line replaced:\n" + r.Status.Text + "\n" + statusReceipt
 }

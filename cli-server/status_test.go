@@ -3,11 +3,17 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
+
+	sshserver "github.com/gliderlabs/ssh"
+	gossh "golang.org/x/crypto/ssh"
 )
 
 func TestStatusCommandPreservesPunctuationWithoutAShell(t *testing.T) {
@@ -49,11 +55,17 @@ func TestStatusWritesCarrySignedSSHIdentityAndSupportClear(t *testing.T) {
 	}))
 	defer worker.Close()
 	c := NewContent(worker.URL, "", "", "secret")
-	if got := c.SetStatus(v, "a public line", false); !strings.Contains(got, "replaced:\na public line") {
-		t.Fatalf("unexpected success message: %q", got)
+	posted := c.SetStatus(v, "a public line", false)
+	cleared := c.SetStatus(v, "", true)
+	if !strings.HasPrefix(posted, "status line replaced:\na public line\n") || !strings.HasPrefix(cleared, "status line cleared.\n") {
+		t.Fatalf("unexpected receipts: posted=%q cleared=%q", posted, cleared)
 	}
-	if got := c.SetStatus(v, "", true); got != "status line cleared.\n" {
-		t.Fatalf("unexpected clear message: %q", got)
+	for _, receipt := range []string{posted, cleared} {
+		for _, want := range []string{"No deployment is needed", "https://cbassuarez.com/", "about a minute", "check once per minute", "ssh ssh.cbassuarez.com status"} {
+			if !strings.Contains(receipt, want) {
+				t.Errorf("successful status write needs %q in its receipt: %q", want, receipt)
+			}
+		}
 	}
 	if len(bodies) != 2 || bodies[0]["text"] != "a public line" || bodies[1]["clear"] != true {
 		t.Fatalf("unexpected payloads: %#v", bodies)
@@ -84,5 +96,65 @@ func TestStatusReadIsPublicAndPreservesOwnerText(t *testing.T) {
 	defer worker.Close()
 	if got := NewContent(worker.URL, "", "", "").RenderPage("status"); got != "a quote — just one line\n" {
 		t.Fatalf("unexpected public line: %q", got)
+	}
+}
+
+func TestEmptyStatusReadPointsToPostingHelp(t *testing.T) {
+	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" {
+			t.Errorf("reading an empty status attempted %s", r.Method)
+		}
+		io.WriteString(w, `{"status":null}`)
+	}))
+	defer worker.Close()
+	got := NewContent(worker.URL, "", "", "").RenderStatus()
+	if !strings.Contains(got, "no status line right now") || !strings.Contains(got, "ssh ssh.cbassuarez.com status help") {
+		t.Fatalf("empty status should explain where to find posting instructions: %q", got)
+	}
+}
+
+func TestStatusHelpWorksOverSSHWithoutAKeyOrWorkerRequest(t *testing.T) {
+	var requests atomic.Int32
+	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		http.Error(w, "help must not contact the worker", http.StatusInternalServerError)
+	}))
+	defer worker.Close()
+	c := NewContent(worker.URL, "", "", "secret")
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &sshserver.Server{Handler: func(s sshserver.Session) { handleSSHSession(s, c) }}
+	go server.Serve(listener)
+	defer server.Close()
+	client, err := gossh.Dial("tcp", listener.Addr().String(), &gossh.ClientConfig{
+		User: "reader", HostKeyCallback: gossh.InsecureIgnoreHostKey(), Timeout: 5 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	for _, command := range []string{"status help", "status --help", "status -h"} {
+		session, err := client.NewSession()
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := session.CombinedOutput(command)
+		session.Close()
+		if err != nil {
+			t.Fatalf("%s: %v", command, err)
+		}
+		for _, want := range []string{"status set", "ssh -t", "Ctrl-D", "Ctrl-C", "status clear", "allowlisted SSH key", "No build, commit or deployment", "about a minute", "https://cbassuarez.com/access#status"} {
+			if !strings.Contains(string(body), want) {
+				t.Errorf("%s is missing %q", command, want)
+			}
+		}
+	}
+	if requests.Load() != 0 {
+		t.Fatalf("reading help made %d worker requests", requests.Load())
+	}
+	if !strings.Contains(c.renderHelp(), "status help") {
+		t.Fatal("the general command menu must expose status posting instructions")
 	}
 }
