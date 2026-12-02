@@ -163,6 +163,20 @@ function highlightFromLinkColor(linkColor) {
 }
 
 
+const OBLIQUE_STRATEGIES = [
+  'Use an old idea.',
+  'Honor thy error as a hidden intention.',
+  'Try faking it.',
+  'Emphasize differences.',
+  'Repetition is a form of change.',
+  'What would your closest friend do?',
+  'Work at a different speed.',
+  'Listen to the quiet voice.',
+  'Is there something missing?',
+  'Do the last thing first.'
+];
+const OBLIQUE_ATTRIBUTION = 'Brian Eno + Peter Schmidt, Oblique Strategies';
+
 let turnstileScriptPromise = null;
 function loadTurnstileScript() {
   if (typeof window === 'undefined') {
@@ -1436,6 +1450,16 @@ function SiteLeftPane() {
   );
 }
 
+function ObliqueQuote() {
+  const line = useMemo(() => {
+    const index = Math.floor(Math.random() * OBLIQUE_STRATEGIES.length);
+    return OBLIQUE_STRATEGIES[index] || 'Use an old idea.';
+  }, []);
+  return (
+    <p><small><q>{line}</q><br /><i>{OBLIQUE_ATTRIBUTION}</i></small></p>
+  );
+}
+
 // One owner-written line, shared across the web and SSH. The worker keeps
 // only the latest message; React renders it as text, never as HTML.
 function SiteStatus() {
@@ -1467,7 +1491,10 @@ function SiteStatus() {
   return (
     <div style={{ overflowWrap: 'anywhere' }}>
       <p aria-live="polite" aria-atomic="true" style={{ marginBottom: status ? '0.5em' : 0 }}>{status}</p>
-      <p><code>ssh ssh.cbassuarez.com</code> · <a href="gemini://gemini.cbassuarez.com/"><code>gemini://gemini.cbassuarez.com/</code></a></p>
+      <p>
+        <code>ssh ssh.cbassuarez.com</code> · <code>gemini://gemini.cbassuarez.com/</code>{' '}
+        <small>(Gemini client required; <a href="/access#gemini">how to connect</a>)</small>
+      </p>
     </div>
   );
 }
@@ -1482,13 +1509,14 @@ function SplitPaneLayout({ children, naturalHeight = false }) {
         <p>
           <i>cybernetic artist homepage</i>
         </p>
-        <SiteStatus />
+        <ObliqueQuote />
         <p>
           [ <a href="/">home</a> ] [ <a href="/portfolio">portfolio</a> ] [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/contact">contact</a> ]
         </p>
       </center>
 
       <hr />
+      <SiteStatus />
 
       <table border="1" cellPadding="8" width="100%" style={{ tableLayout: 'fixed' }}>
         <tbody>
@@ -1755,10 +1783,11 @@ function HomePage({ shellMode = false }) {
         <p>
           <i>cybernetic artist homepage</i>
         </p>
-        <SiteStatus />
+        <ObliqueQuote />
       </center>
 
       <hr />
+      <SiteStatus />
 
       {isMobile ? (
         <>
@@ -3030,9 +3059,9 @@ function AccessPage() {
           <code style={labelStyle}>ssh ssh.cbassuarez.com</code>
           <span>the letter, the board, messages to me, and String to play (<code>ssh ssh.cbassuarez.com help</code>).</span>
         </p>
-        <p style={rowStyle}>
-          <code style={labelStyle}>gemini://gemini.cbassuarez.com</code>
-          <span>the Gemini protocol mirror.</span>
+        <p id="gemini" style={rowStyle}>
+          <code style={labelStyle}>gemini://gemini.cbassuarez.com/</code>
+          <span>Open this address in a Gemini client. Standard web browsers do not open Gemini addresses.</span>
         </p>
         <p style={rowStyle}>
           <code style={labelStyle}><a href="/humans.txt">/humans.txt</a></code>
