@@ -129,8 +129,8 @@ const LAB_ENTRIES = [
     key: 'morts',
     label: 'microwear',
     href: '/labs/morts',
-    still: '/labs/stills/microwear.webp',
-    description: 'a unit for accounting computational wear · two ledgers, battery-mort and thermal-mort, reported after a sixty-second multi-core SunSpider run'
+    still: '/labs/stills/microwear.svg',
+    description: 'a metered browser benchmark · modeled battery wear from published endurance data'
   },
   {
     key: 'anteroom',

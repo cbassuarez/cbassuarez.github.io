@@ -1,0 +1,35 @@
+{
+  "kind": "microwear-exposure-development-evidence",
+  "createdAtUtc": "2026-12-02T22:58:57.995841+00:00",
+  "baseCommit": "4bfda71558984e8f2c1844d67fd9cfa629ac11c6",
+  "hardware": {
+    "model": "Mac16,8",
+    "osVersion": "27.2"
+  },
+  "conditions": "Normal desktop session, AC connected and charging. Not a controlled endurance experiment. No calibrated external meter or measured deterioration.",
+  "instrument": {
+    "name": "macmon",
+    "version": "0.12.2",
+    "source": "https://github.com/vladkens/macmon/tree/v0.12.2",
+    "binarySha256": "8cf0e3279505553e764fcb7f50c0aae15bfcd9866c8a63ac974081b99183bdf5",
+    "samplingRequestedMs": 500
+  },
+  "sourceFilesSha256": {
+    "public/labs/morts/index.html": "bd970b60cc68fe806c658c58ea7187f058590046a78cb3ce1d9d5f1f64ebfda5",
+    "public/labs/morts/script.js": "cc17719afe2d0b148491e57fdc553b23faa9f112fb1456d6bc87d93ddf634d97",
+    "public/labs/morts/meter.js": "2c3fdca6625ebd0fe683080ae651590c56d2cfbc6e6c46d797425b76b81320db",
+    "public/labs/morts/accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+    "public/labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+    "scripts/microwear/serve_metered.py": "66b23ad31de66711f68d48c9c532fb6c0f141dad69a464058e59919aa5f83c12",
+    "scripts/microwear/verify_exposure_records.py": "1d26644b5e60f4b39946e5756d9303bcd7312cfb4c6fef6a1df06f8142bd0b5d"
+  },
+  "artifactsSha256": {
+    "exposure-full-1.json": "fd97e8c6e0a81b5600bda04602912c8e314c11dca19199756f64dda3602c5e5d",
+    "exposure-zero-load.json": "163e15fc2a9c795bdeb19abcd527b062b0ab5f2970eae0bf5906ba14296204b6",
+    "exposure-early-stop.json": "a2188fa133bd10ddd49dce6d0dd417b03a7d5550437c8e90c1c5b3ea1ebfc1b1",
+    "battery-telemetry-cadence.json": "3d63dc06de7022bc97acce69c712b3c65342dc8a4ef04019ac14d9bd0795877a",
+    "exposure-summary.json": "79bae7357c98f9d9ad0534a81d12351da14da74884322ea9377134445cfa3342"
+  },
+  "scope": "Actual-run software and native telemetry checks. No irreversible wear calibration. Historical final-source-hashes.json and reference manifests describe earlier revisions.",
+  "htmlCaptureNote": "Definition and help copy were revised after the runs. Controller, client, workload, hash code and helper hashes match all three receipts."
+}

@@ -1,0 +1,481 @@
+{
+  "verification": "passed",
+  "modelId": "schmalstieg-2014-sanyo-cycle/1",
+  "verifierSha256": "483b02a2894b0996b185ab30e4813bc37e828b1ec631ecd2079b7774bd224ae0",
+  "modelEvidenceSha256": "21e206467311b3ba0db2aeebf44f378e9682897127c4c7201be798ad6efff6b0",
+  "publishedSource": {
+    "repository": "NatLabRockies/BLAST-Lite",
+    "commit": "991591726c07c74b5d8131e9090fee190d2e5d57",
+    "gitBlobSha1": "47f3fcb0087bb613401c207cbb594e09ff813013",
+    "sourceSha256": "87aa8a235425f4de2dea38fa45e537715c7c24d878f76a0de50786ac05023887",
+    "verifiedOn": "2026-12-02",
+    "sourceRole": "NREL transcription of Schmalstieg2014; OCV partly from Ecker2014 and digitized SchmalstiegFigure1."
+  },
+  "records": [
+    {
+      "file": "battery-wear-full-1.json",
+      "sha256": "287e61fa417672e242e5afc6d417095da447f856c722c5153e07f24ae0d010ea",
+      "runId": "X-dyTIiZQzC6zB74M8qX3Zwd",
+      "verification": "passed",
+      "hardware": {
+        "model": "Mac16,8"
+      },
+      "battery": {
+        "designCapacityAh": 6.249,
+        "fullChargeCapacityAh": 5.777,
+        "cycleCount": 595
+      },
+      "sourceHashes": {
+        "helper": "a6b3cb80b140fc39202f35c3552777423df9620f4af4e2f1edafe9c5d28bd041",
+        "instrument": "80f74aea6bfad05703e79160c57707acd9f5c09a86838473d3cae95f1c5ec158",
+        "instrumentSource": "55cb3c39b52adcb175f86c8b204c4ee3a5d416d7521a7cc72838f11ef559f856",
+        "labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+        "labs/morts/meter.js": "44a71a8095e389d534d590fbe99fa6dd3678dc604243c33a0be92ea581ded411",
+        "labs/morts/accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+        "labs/morts/script.js": "68a80a61267543f954a34dc7022fa7b3a00f304490289be33a57ae5b4aeeda0a",
+        "labs/morts/wear-model.js": "7b0ca30895a2740d779c4127d6a78865f68159ab5c44c5de44101dd454dfbc32"
+      },
+      "sourceHashChecks": {
+        "helper": "matched captured/local file",
+        "instrument": "recorded; artifact not available for local comparison",
+        "instrumentSource": "matched captured/local file",
+        "labs/morts/workload.js": "matched captured/local file",
+        "labs/morts/meter.js": "matched captured/local file",
+        "labs/morts/accounting.js": "matched captured/local file",
+        "labs/morts/script.js": "matched captured/local file",
+        "labs/morts/wear-model.js": "matched captured/local file"
+      },
+      "phaseStatistics": {
+        "baseline": {
+          "seconds": 8.0077080078125,
+          "chargeAh": 0.0026756151121012373,
+          "energyJ": 116.28224102183472,
+          "meanCurrentA": 1.2028678361107883,
+          "meanPowerW": 14.521288851739742,
+          "meanTempC": 32.95,
+          "minTempC": 32.95,
+          "maxTempC": 32.95
+        },
+        "load": {
+          "seconds": 30.02214501953125,
+          "chargeAh": 0.026497226019422743,
+          "energyJ": 1137.242884869529,
+          "meanCurrentA": 3.1773217272738106,
+          "meanPowerW": 37.8801342851979,
+          "meanTempC": 33.22523002592178,
+          "minTempC": 32.95,
+          "maxTempC": 33.45
+        },
+        "recovery": {
+          "seconds": 8.006093994140624,
+          "chargeAh": 0.004281422723456488,
+          "energyJ": 184.5273410196467,
+          "meanCurrentA": 1.9251737258797705,
+          "meanPowerW": 23.048360555683672,
+          "meanTempC": 33.45000000000001,
+          "minTempC": 33.45,
+          "maxTempC": 33.45
+        }
+      },
+      "loadSeconds": 30.02214501953125,
+      "grossBatteryEnergyJ": 1137.242884869529,
+      "backgroundBatteryEnergyJ": 563.9634476943281,
+      "grossBatteryDischargeAh": 0.026497226019422743,
+      "backgroundBatteryDischargeAh": 0.013043191330268782,
+      "incrementalBatteryEnergyJ": 573.2794371752009,
+      "incrementalBatteryDischargeAh": 0.013454034689153961,
+      "microwear": 0.1652143200376081,
+      "grossMicrowear": 0.32383592492811913,
+      "idleMicrowear": 0.15862160489051105,
+      "sharedPriorLoss": 0.07553208513362131,
+      "allocationSensitivity": [
+        {
+          "cyclingAllocation": 1,
+          "microwear": 0.1652143200376081
+        },
+        {
+          "cyclingAllocation": 0.5,
+          "microwear": 0.33042800689866475
+        },
+        {
+          "cyclingAllocation": 0.25,
+          "microwear": 0.6608509484605609
+        }
+      ],
+      "actualProfile": {
+        "dischargeAh": 0.026497226019422743,
+        "nominalDOD": 0.004240234600643742,
+        "rmsOcvV": 3.854619827367585,
+        "referenceThroughputAh": 0.009116504391384044,
+        "beta": 0.0010359628122235869
+      },
+      "idleProfile": {
+        "dischargeAh": 0.013043191330268784,
+        "nominalDOD": 0.0020872445719745214,
+        "rmsOcvV": 3.856865766256448,
+        "referenceThroughputAh": 0.004487575829745221,
+        "beta": 0.0010334061646715253
+      },
+      "applicability": {
+        "cellMatched": false,
+        "calibrationTemperatureC": 35,
+        "calibrationCrate": 1,
+        "meanBatteryTempC": 33.22523002592178,
+        "minBatteryTempC": 32.95,
+        "maxBatteryTempC": 33.45,
+        "meanDischargeCrate": 0.5084528288164204,
+        "measuredNominalDOD": 0.004240234600643742,
+        "referenceMicrocycleValidated": false,
+        "reportedStateBeyondServiceLimit": false
+      },
+      "reportedHashSteps": 186017265,
+      "nonzeroCheckpointFinalOperationsVerified": 721,
+      "gaugeComparison": {
+        "nearestStoredEndpointMs": [
+          8424.592041015625,
+          37599.191162109375
+        ],
+        "chargeDropAh": 0.058000000000000274,
+        "integratedLoadAh": 0.026497226019422743,
+        "differenceAh": 0.031502773980577534,
+        "limit": "Same battery controller, 1 mAh quantization and off-boundary/assigned interval endpoints; not independent calibration. The recorded gauge changes do not corroborate the current integrals; the cause is not established."
+      }
+    },
+    {
+      "file": "battery-wear-full-2.json",
+      "sha256": "de2382a13e64b3c6ae7318d7ac776915e54fdac8644768125f58a99697231ac3",
+      "runId": "xy3lh9h7z2Pu3hdyChl_erSM",
+      "verification": "passed",
+      "hardware": {
+        "model": "Mac16,8"
+      },
+      "battery": {
+        "designCapacityAh": 6.249,
+        "fullChargeCapacityAh": 5.777,
+        "cycleCount": 595
+      },
+      "sourceHashes": {
+        "helper": "a6b3cb80b140fc39202f35c3552777423df9620f4af4e2f1edafe9c5d28bd041",
+        "instrument": "80f74aea6bfad05703e79160c57707acd9f5c09a86838473d3cae95f1c5ec158",
+        "instrumentSource": "55cb3c39b52adcb175f86c8b204c4ee3a5d416d7521a7cc72838f11ef559f856",
+        "labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+        "labs/morts/meter.js": "44a71a8095e389d534d590fbe99fa6dd3678dc604243c33a0be92ea581ded411",
+        "labs/morts/accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+        "labs/morts/script.js": "68a80a61267543f954a34dc7022fa7b3a00f304490289be33a57ae5b4aeeda0a",
+        "labs/morts/wear-model.js": "7b0ca30895a2740d779c4127d6a78865f68159ab5c44c5de44101dd454dfbc32"
+      },
+      "sourceHashChecks": {
+        "helper": "matched captured/local file",
+        "instrument": "recorded; artifact not available for local comparison",
+        "instrumentSource": "matched captured/local file",
+        "labs/morts/workload.js": "matched captured/local file",
+        "labs/morts/meter.js": "matched captured/local file",
+        "labs/morts/accounting.js": "matched captured/local file",
+        "labs/morts/script.js": "matched captured/local file",
+        "labs/morts/wear-model.js": "matched captured/local file"
+      },
+      "phaseStatistics": {
+        "baseline": {
+          "seconds": 8.0114228515625,
+          "chargeAh": 0.0024727527461073135,
+          "energyJ": 106.64486904726733,
+          "meanCurrentA": 1.1111521699606897,
+          "meanPowerW": 13.311601574802403,
+          "meanTempC": 34.32490732836671,
+          "minTempC": 34.25,
+          "maxTempC": 34.35
+        },
+        "load": {
+          "seconds": 30.016197998046874,
+          "chargeAh": 0.02865385880025228,
+          "energyJ": 1216.6142000614875,
+          "meanCurrentA": 3.436607517301836,
+          "meanPowerW": 40.53192213553,
+          "meanTempC": 34.52402106546525,
+          "minTempC": 34.25,
+          "maxTempC": 34.75
+        },
+        "recovery": {
+          "seconds": 5.937247802734375,
+          "chargeAh": 0.0034058747434488933,
+          "energyJ": 145.856416284135,
+          "meanCurrentA": 2.065123350716336,
+          "meanPowerW": 24.566334626788095,
+          "meanTempC": 34.71389216285379,
+          "minTempC": 34.65,
+          "maxTempC": 34.75
+        }
+      },
+      "loadSeconds": 30.016197998046874,
+      "grossBatteryEnergyJ": 1216.6142000614875,
+      "backgroundBatteryEnergyJ": 573.211532952913,
+      "grossBatteryDischargeAh": 0.02865385880025228,
+      "backgroundBatteryDischargeAh": 0.013353129226876247,
+      "incrementalBatteryEnergyJ": 643.4026671085745,
+      "incrementalBatteryDischargeAh": 0.015300729573376031,
+      "microwear": 0.1672695819473102,
+      "grossMicrowear": 0.3092957493168201,
+      "idleMicrowear": 0.14202616736950988,
+      "sharedPriorLoss": 0.07553208513362131,
+      "allocationSensitivity": [
+        {
+          "cyclingAllocation": 1,
+          "microwear": 0.1672695819473102
+        },
+        {
+          "cyclingAllocation": 0.5,
+          "microwear": 0.3345385642118884
+        },
+        {
+          "cyclingAllocation": 0.25,
+          "microwear": 0.6690723310293706
+        }
+      ],
+      "actualProfile": {
+        "dischargeAh": 0.02865385880025228,
+        "nominalDOD": 0.004585351064210638,
+        "rmsOcvV": 3.8298541525799505,
+        "referenceThroughputAh": 0.009858504788052872,
+        "beta": 0.0009735926160851425
+      },
+      "idleProfile": {
+        "dischargeAh": 0.013353129226876245,
+        "nominalDOD": 0.002136842571111577,
+        "rmsOcvV": 3.8310359996687717,
+        "referenceThroughputAh": 0.004594211527889891,
+        "beta": 0.0009664390364412318
+      },
+      "applicability": {
+        "cellMatched": false,
+        "calibrationTemperatureC": 35,
+        "calibrationCrate": 1,
+        "meanBatteryTempC": 34.52402106546525,
+        "minBatteryTempC": 34.25,
+        "maxBatteryTempC": 34.75,
+        "meanDischargeCrate": 0.5499451939993336,
+        "measuredNominalDOD": 0.004585351064210638,
+        "referenceMicrocycleValidated": false,
+        "reportedStateBeyondServiceLimit": false
+      },
+      "reportedHashSteps": 187819607,
+      "nonzeroCheckpointFinalOperationsVerified": 723,
+      "gaugeComparison": {
+        "nearestStoredEndpointMs": [
+          7613.4599609375,
+          37796.574951171875
+        ],
+        "chargeDropAh": 0.019000000000000128,
+        "integratedLoadAh": 0.02865385880025228,
+        "differenceAh": -0.00965385880025215,
+        "limit": "Same battery controller, 1 mAh quantization and off-boundary/assigned interval endpoints; not independent calibration. The recorded gauge changes do not corroborate the current integrals; the cause is not established."
+      }
+    },
+    {
+      "file": "battery-wear-early-stop.json",
+      "sha256": "d1e0eef82aa1f331a7a991dd5f2cadec76449222618d52eb3cdcbc28f687577e",
+      "runId": "TiNw5lkXsqcsEM29jujHaBpr",
+      "verification": "passed",
+      "hardware": {
+        "model": "Mac16,8"
+      },
+      "battery": {
+        "designCapacityAh": 6.249,
+        "fullChargeCapacityAh": 5.765,
+        "cycleCount": 595
+      },
+      "sourceHashes": {
+        "helper": "a6b3cb80b140fc39202f35c3552777423df9620f4af4e2f1edafe9c5d28bd041",
+        "instrument": "80f74aea6bfad05703e79160c57707acd9f5c09a86838473d3cae95f1c5ec158",
+        "instrumentSource": "55cb3c39b52adcb175f86c8b204c4ee3a5d416d7521a7cc72838f11ef559f856",
+        "labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+        "labs/morts/meter.js": "44a71a8095e389d534d590fbe99fa6dd3678dc604243c33a0be92ea581ded411",
+        "labs/morts/accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+        "labs/morts/script.js": "68a80a61267543f954a34dc7022fa7b3a00f304490289be33a57ae5b4aeeda0a",
+        "labs/morts/wear-model.js": "7b0ca30895a2740d779c4127d6a78865f68159ab5c44c5de44101dd454dfbc32"
+      },
+      "sourceHashChecks": {
+        "helper": "matched captured/local file",
+        "instrument": "recorded; artifact not available for local comparison",
+        "instrumentSource": "matched captured/local file",
+        "labs/morts/workload.js": "matched captured/local file",
+        "labs/morts/meter.js": "matched captured/local file",
+        "labs/morts/accounting.js": "matched captured/local file",
+        "labs/morts/script.js": "matched captured/local file",
+        "labs/morts/wear-model.js": "matched captured/local file"
+      },
+      "phaseStatistics": {
+        "baseline": {
+          "seconds": 8.008552978515624,
+          "chargeAh": 0.0026009168263075085,
+          "energyJ": 112.06506600083374,
+          "meanCurrentA": 1.1691625940198884,
+          "meanPowerW": 13.993172836774423,
+          "meanTempC": 34.45,
+          "minTempC": 34.45,
+          "maxTempC": 34.45
+        },
+        "load": {
+          "seconds": 6.39527001953125,
+          "chargeAh": 0.005445177550591363,
+          "energyJ": 231.66408445494972,
+          "meanCurrentA": 3.065177720762713,
+          "meanPowerW": 36.224285096242085,
+          "meanTempC": 34.54528506289705,
+          "minTempC": 34.45,
+          "maxTempC": 34.55
+        },
+        "recovery": {
+          "seconds": 8.0022412109375,
+          "chargeAh": 0.004253918288913303,
+          "energyJ": 181.98781570904833,
+          "meanCurrentA": 1.9137270967484084,
+          "meanPowerW": 22.742105731617606,
+          "meanTempC": 34.55,
+          "minTempC": 34.55,
+          "maxTempC": 34.55
+        }
+      },
+      "loadSeconds": 6.39527001953125,
+      "grossBatteryEnergyJ": 231.66408445494972,
+      "backgroundBatteryEnergyJ": 117.4721437174466,
+      "grossBatteryDischargeAh": 0.005445177550591363,
+      "backgroundBatteryDischargeAh": 0.0027384660458436906,
+      "incrementalBatteryEnergyJ": 114.19194073750312,
+      "incrementalBatteryDischargeAh": 0.0027067115047476726,
+      "microwear": 0.027004638710723353,
+      "grossMicrowear": 0.0541217922305963,
+      "idleMicrowear": 0.027117153519872948,
+      "sharedPriorLoss": 0.07745239238278123,
+      "allocationSensitivity": [
+        {
+          "cyclingAllocation": 1,
+          "microwear": 0.027004638710723353
+        },
+        {
+          "cyclingAllocation": 0.5,
+          "microwear": 0.05400926042654016
+        },
+        {
+          "cyclingAllocation": 0.25,
+          "microwear": 0.10801838489416082
+        }
+      ],
+      "actualProfile": {
+        "dischargeAh": 0.005445177550591363,
+        "nominalDOD": 0.0008713678269469296,
+        "rmsOcvV": 3.824593460450903,
+        "referenceThroughputAh": 0.0018734408279358985,
+        "beta": 0.0009460487667143607
+      },
+      "idleProfile": {
+        "dischargeAh": 0.00273846604584369,
+        "nominalDOD": 0.0004382246832843159,
+        "rmsOcvV": 3.8245939506343376,
+        "referenceThroughputAh": 0.0009421830690612792,
+        "beta": 0.0009442822448084853
+      },
+      "applicability": {
+        "cellMatched": false,
+        "calibrationTemperatureC": 35,
+        "calibrationCrate": 1,
+        "meanBatteryTempC": 34.54528506289706,
+        "minBatteryTempC": 34.45,
+        "maxBatteryTempC": 34.55,
+        "meanDischargeCrate": 0.49050691642866273,
+        "measuredNominalDOD": 0.0008713678269469296,
+        "referenceMicrocycleValidated": false,
+        "reportedStateBeyondServiceLimit": false
+      },
+      "reportedHashSteps": 39783826,
+      "nonzeroCheckpointFinalOperationsVerified": 158,
+      "gaugeComparison": {
+        "nearestStoredEndpointMs": [
+          8310.0859375,
+          14352.27099609375
+        ],
+        "chargeDropAh": -0.005999999999999783,
+        "integratedLoadAh": 0.005445177550591363,
+        "differenceAh": -0.011445177550591146,
+        "limit": "Same battery controller, 1 mAh quantization and off-boundary/assigned interval endpoints; not independent calibration. The recorded gauge changes do not corroborate the current integrals; the cause is not established."
+      }
+    },
+    {
+      "file": "battery-wear-zero-load.json",
+      "sha256": "be22737e575e7428d7881bfdd3959a0158390663a55bababc993ae74a199c196",
+      "runId": "TMNjnC9W8SY3Offza2O2tVe6",
+      "verification": "passed",
+      "hardware": {
+        "model": "Mac16,8"
+      },
+      "battery": {
+        "designCapacityAh": 6.249,
+        "fullChargeCapacityAh": 5.756,
+        "cycleCount": 595
+      },
+      "sourceHashes": {
+        "helper": "a6b3cb80b140fc39202f35c3552777423df9620f4af4e2f1edafe9c5d28bd041",
+        "instrument": "80f74aea6bfad05703e79160c57707acd9f5c09a86838473d3cae95f1c5ec158",
+        "instrumentSource": "55cb3c39b52adcb175f86c8b204c4ee3a5d416d7521a7cc72838f11ef559f856",
+        "labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+        "labs/morts/meter.js": "44a71a8095e389d534d590fbe99fa6dd3678dc604243c33a0be92ea581ded411",
+        "labs/morts/accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+        "labs/morts/script.js": "68a80a61267543f954a34dc7022fa7b3a00f304490289be33a57ae5b4aeeda0a",
+        "labs/morts/wear-model.js": "7b0ca30895a2740d779c4127d6a78865f68159ab5c44c5de44101dd454dfbc32"
+      },
+      "sourceHashChecks": {
+        "helper": "matched captured/local file",
+        "instrument": "recorded; artifact not available for local comparison",
+        "instrumentSource": "matched captured/local file",
+        "labs/morts/workload.js": "matched captured/local file",
+        "labs/morts/meter.js": "matched captured/local file",
+        "labs/morts/accounting.js": "matched captured/local file",
+        "labs/morts/script.js": "matched captured/local file",
+        "labs/morts/wear-model.js": "matched captured/local file"
+      },
+      "phaseStatistics": {
+        "baseline": {
+          "seconds": 7.39052490234375,
+          "chargeAh": 0.00338801502339681,
+          "energyJ": 146.47066254945213,
+          "meanCurrentA": 1.6503366466379863,
+          "meanPowerW": 19.818709020654545,
+          "meanTempC": 33.45,
+          "minTempC": 33.45,
+          "maxTempC": 33.45
+        },
+        "load": {
+          "seconds": 0,
+          "chargeAh": 0,
+          "energyJ": 0,
+          "meanCurrentA": null,
+          "meanPowerW": null,
+          "meanTempC": null,
+          "minTempC": null,
+          "maxTempC": null
+        },
+        "recovery": {
+          "seconds": 0,
+          "chargeAh": 0,
+          "energyJ": 0,
+          "meanCurrentA": null,
+          "meanPowerW": null,
+          "meanTempC": null,
+          "minTempC": null,
+          "maxTempC": null
+        }
+      },
+      "loadSeconds": 0,
+      "microwear": 0,
+      "boundary": "No load was assigned; baseline/page expenditure is not zero."
+    }
+  ],
+  "limits": [
+    "Independent receipt arithmetic, not independent instrument calibration or hardware attestation.",
+    "Battery current is an endpoint reading held over its preceding interval; no unobserved tail is added.",
+    "The published Sanyo cycling model is transferred to an unmatched laptop battery and tiny excursion; this transfer is not validated.",
+    "Reported capacity shortfall is an assumed initial state; allocation sensitivity is not a confidence interval.",
+    "Remaining-charge gauge changes disagree with the integrated current in these runs; no calibration correction is inferred.",
+    "Final SHA operations are checked, not the intervening full chains or counts by replay.",
+    "No irreversible capacity loss, fatigue endpoint, or machine failure was physically measured."
+  ]
+}

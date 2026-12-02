@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "captured_source_files_sha256": {
+    "public/labs/morts/index.html": "f6e3b8ad0b92d669c11f9f9ee23f6a19e85e04a1aa6920f62469d96a70d53907",
+    "public/labs/morts/script.js": "731cb17b691b08d304b60e1c7d6fc86a0ca2c5862647303d733ed9a7f8aeadda",
+    "public/labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+    "public/labs/morts/accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+    "scripts/microwear/capture_reference.py": "a915a49dabc9673f6e1bdbf3048dcfde4d3de80208c83f7038aa37cba8567a51",
+    "scripts/microwear/analyze_reference.py": "7e1a24529b4c30b74c0559c9898c43555fd8d452dd7913145c524eaf0c429950"
+  },
+  "final_source_files_sha256": {
+    "public/labs/morts/index.html": "c65653f602b78bd40a9d7e66d5930b08b8ed2b9adb08902f8256c98c566a5d32",
+    "public/labs/morts/script.js": "176ab2616bd736bd07312a2e374aace2b00784d3ace7b64ce646b294c158f565",
+    "public/labs/morts/workload.js": "5af8fc0abaeda8e896f5fa0a16d6b46db632e60a275569769183de87ad5300ac",
+    "public/labs/morts/accounting.js": "7380437dc87691a3cfe02907df3f251d21c175c6b2b04c527d438de16f0c0e7e",
+    "scripts/microwear/capture_reference.py": "a915a49dabc9673f6e1bdbf3048dcfde4d3de80208c83f7038aa37cba8567a51",
+    "scripts/microwear/analyze_reference.py": "7e1a24529b4c30b74c0559c9898c43555fd8d452dd7913145c524eaf0c429950",
+    "public/labs/morts/evidence/index.html": "2c85b78db4ca990bf79e3e0c4f366353a587e2360e0a3e6c3e5fedcb56e23bc8",
+    "public/labs/morts/evidence/reference-account.json": "4b280a044d8d0dd25e3bf086df4871fc3d4e9b1469b4a0b107cc3c74b3e382da"
+  },
+  "changed_after_capture": [
+    "public/labs/morts/index.html",
+    "public/labs/morts/script.js",
+    "public/labs/morts/accounting.js"
+  ],
+  "new_source_after_capture": [
+    "public/labs/morts/evidence/index.html",
+    "public/labs/morts/evidence/reference-account.json"
+  ],
+  "ui_reference": {
+    "repositoryRevision": "98b144620b908002eb116bb566f766f009d6b7fe",
+    "path": "public/labs/string/index.html",
+    "sha256": "4643a29ed0cc3fa9453946d1880b36303d4aa082cd3c946224ff704e9d64b13b"
+  },
+  "post_capture_change": "After capture: interface aligned to String98b1446; definition/arithmetic copy and explicit reference battery-mort account restored; reference JSON loaded for reference-only accounting; page-exit/BFCache and zero-work handling corrected; accounting.js gained a pure unit-conversion helper. Workload engine and computation loop unchanged. Revised interface/exit paths were not physically remeasured. Exact measured HTML/controller/accounting snapshots preserved.",
+  "measured_source_snapshots": {
+    "measured-index.html": {
+      "sha256": "f6e3b8ad0b92d669c11f9f9ee23f6a19e85e04a1aa6920f62469d96a70d53907",
+      "matches_capture": true
+    },
+    "measured-script.js": {
+      "sha256": "731cb17b691b08d304b60e1c7d6fc86a0ca2c5862647303d733ed9a7f8aeadda",
+      "matches_capture": true
+    },
+    "measured-accounting.js": {
+      "sha256": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+      "matches_capture": true
+    }
+  },
+  "tool_version": "macmon 0.12.2",
+  "tool_binary_sha256": "8cf0e3279505553e764fcb7f50c0aae15bfcd9866c8a63ac974081b99183bdf5",
+  "official_release_archive_sha256": "e54ba1424a36f1128d7a2c7aa2ca156768bef456b920902b5b4fc7f8e82ab711",
+  "artifacts_sha256": {
+    "README.md": "a863b6a450f17a99191720217833e9f8a13a86e0e31220d3e593a3d7a4b7e1fb",
+    "final-source-hashes.json": "aef11ea2f1e2e909e6409fbf8007cce0a619e03cfa196672df1b7473cb5aba2e",
+    "index.html": "2c85b78db4ca990bf79e3e0c4f366353a587e2360e0a3e6c3e5fedcb56e23bc8",
+    "measured-accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
+    "measured-index.html": "f6e3b8ad0b92d669c11f9f9ee23f6a19e85e04a1aa6920f62469d96a70d53907",
+    "measured-script.js": "731cb17b691b08d304b60e1c7d6fc86a0ca2c5862647303d733ed9a7f8aeadda",
+    "methodology.md": "4324f2b4cef481114fcbcc77dd877ff9c5951f2aed77251bafe1d3e3e14bb14c",
+    "reference-account.json": "4b280a044d8d0dd25e3bf086df4871fc3d4e9b1469b4a0b107cc3c74b3e382da",
+    "reference-run-1.json": "7a9253a6d0dfcf61dcaa46b848c469381eff9cc5ca5a0b1e44c8e48b2190dbb3",
+    "reference-run-2.json": "edcf2b495d0f5c2a082abbdc4ca063022bdebbfd005db1c79dc8de5079e6d22a",
+    "reference-run-3.json": "95701aa0cbdd54d0d92294f904449b15e0e3d8b0ffac9d67f9792042e560c7e5",
+    "reference-summary.json": "036b9392a3886f96f96e1bae11454140825ef5829416233563e2170934eb570c",
+    "reference-telemetry.jsonl": "a3bfb87ae9a38405bcc01e57b3dfda7e4d7b4b6e65321a202ba750b8798f1a96"
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "name": "Microwear reference battery-mort account",
+  "reference": {
+    "modelIdentifier": "Mac16,8",
+    "model": "MacBook Pro (14-inch, M4 Pro, 2024)",
+    "chip": "Apple M4 Pro",
+    "measuredDate": "2026-12-02",
+    "measurementRecord": "reference-summary.json"
+  },
+  "unit": {
+    "name": "reference battery-mort",
+    "definition": "One-millionth of a constructed nominal rated-cycle energy budget for the reference battery. This is an accounting convention, not a fraction of actual life lost.",
+    "batteryEnergyWh": 72.4,
+    "joulesPerWh": 3600,
+    "maximumRatedCycleCount": 1000,
+    "partsPerBudget": 1000000,
+    "nominalBatteryEnergyJ": 260640,
+    "constructedNominalBudgetJ": 260640000,
+    "joulesPerReferenceBatteryMort": 260.64,
+    "formula": "reference battery-morts = estimated reference CPU energy J / (72.4 * 3600 * 1000 / 1000000)",
+    "manufacturerBoundary": "Apple supplies nominal battery energy and maximum cycle count separately. Apple does not rate their product as cumulative lifetime energy."
+  },
+  "runs": [
+    {
+      "record": "reference-run-1.json",
+      "central": {
+        "estimatedReferenceCpuEnergyJ": 42.278006860200975,
+        "referenceBatteryMorts": 0.1622084363881253
+      },
+      "baselineOnly": {
+        "estimatedReferenceCpuEnergyJ": 31.226308602083336,
+        "referenceBatteryMorts": 0.11980627916698641
+      },
+      "recoveryOnly": {
+        "estimatedReferenceCpuEnergyJ": 53.12354071986456,
+        "referenceBatteryMorts": 0.20381960067474125
+      }
+    },
+    {
+      "record": "reference-run-2.json",
+      "central": {
+        "estimatedReferenceCpuEnergyJ": 41.501200587281325,
+        "referenceBatteryMorts": 0.15922805627409964
+      },
+      "baselineOnly": {
+        "estimatedReferenceCpuEnergyJ": 40.22443810951876,
+        "referenceBatteryMorts": 0.15432948937046792
+      },
+      "recoveryOnly": {
+        "estimatedReferenceCpuEnergyJ": 42.80555990044241,
+        "referenceBatteryMorts": 0.16423250422207802
+      }
+    },
+    {
+      "record": "reference-run-3.json",
+      "central": {
+        "estimatedReferenceCpuEnergyJ": 29.01374805491789,
+        "referenceBatteryMorts": 0.11131732679142838
+      },
+      "baselineOnly": {
+        "estimatedReferenceCpuEnergyJ": 30.20967501832834,
+        "referenceBatteryMorts": 0.11590575129806761
+      },
+      "recoveryOnly": {
+        "estimatedReferenceCpuEnergyJ": 27.81896125313058,
+        "referenceBatteryMorts": 0.10673327675387731
+      }
+    }
+  ],
+  "ranges": {
+    "central": {
+      "minReferenceBatteryMorts": 0.11131732679142838,
+      "maxReferenceBatteryMorts": 0.1622084363881253,
+      "meanReferenceBatteryMorts": 0.14425127315121777
+    },
+    "singleBackgroundAlternatives": {
+      "minReferenceBatteryMorts": 0.10673327675387731,
+      "maxReferenceBatteryMorts": 0.20381960067474125
+    },
+    "interpretation": "Observed repeat and background-model sensitivity, not confidence limits or calibrated instrument uncertainty."
+  },
+  "scope": {
+    "numerator": "Recorded central or alternative contrasts of estimated CPU power above a chosen background on the reference Mac; no new physical measurement is introduced by this conversion.",
+    "acPower": "The reference experiment ran connected to AC and charging. The account is an energy equivalence, not observed battery discharge or cycles consumed.",
+    "denominator": "A notional constant nominal-capacity budget; actual battery capacity changes with age and operating conditions.",
+    "notDegradation": "This convention does not establish capacity loss, failure probability, remaining life, actual lifetime fraction consumed or solder damage.",
+    "notVisitorBill": "No reference energy, accounting value or calibration is applied to a visitor device. No personal energy or wear bill is calculated.",
+    "thermal": "No thermal-mort value or coefficient is supplied."
+  },
+  "sources": [
+    {
+      "title": "Apple: Identify your MacBook Pro model",
+      "url": "https://support.apple.com/en-us/108052",
+      "supports": "Mac16,8 identifies the 14-inch 2024 M4 Pro or M4 Max model."
+    },
+    {
+      "title": "Apple: MacBook Pro (14-inch, M4 Pro or M4 Max, 2024) \u2014 Tech Specs",
+      "url": "https://support.apple.com/en-us/121553",
+      "supports": "M4 Pro model has a nominal 72.4-watt-hour battery."
+    },
+    {
+      "title": "Apple: Determine battery cycle count for Mac laptops",
+      "url": "https://support.apple.com/en-us/102888",
+      "supports": "The 14-inch 2024 model has a maximum cycle count of 1000; this is not a death or cumulative-energy rating."
+    }
+  ],
+  "capacityWh": 72.4,
+  "ratedCycles": 1000,
+  "energyJRange": [
+    29.01374805491789,
+    42.278006860200975
+  ],
+  "alternativeEnergyJRange": [
+    27.81896125313058,
+    53.12354071986456
+  ],
+  "joulesPerReferenceBatteryMort": 260.64
+}
