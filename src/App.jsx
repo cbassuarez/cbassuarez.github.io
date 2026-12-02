@@ -3101,12 +3101,16 @@ function AccessPage() {
         you can enter from your own terminal or a Gemini browser: read the work, play String,
         or write to me.
       </p>
-      <p>start with the letter. reading needs no account or key. each command below starts a new visit.</p>
+      <p>reading needs no account or key. in an ordinary terminal, the first command opens an interactive visit. each command below starts a new visit.</p>
 
       <div>
         <p>
           <code>ssh ssh.cbassuarez.com</code>{' — '}
-          <span>a short letter, then choices for reading, playing or writing. it prints and closes.</span>
+          <span>come in to read, explore the portfolio, play or write. tab or arrows choose, enter opens, esc returns, q leaves.</span>
+        </p>
+        <p>
+          <code>ssh -T ssh.cbassuarez.com</code>{' — '}
+          <span>read the greeting as plain text, then close. this also works in a pipe.</span>
         </p>
         <p>
           <code>ssh portfolio@ssh.cbassuarez.com</code>{' — '}
@@ -3118,11 +3122,11 @@ function AccessPage() {
         </p>
         <p id="gemini">
           <code>gemini://gemini.cbassuarez.com/</code>{' — '}
-          <span>the letter, linked reading, the board and messages. open this address in a Gemini client; standard web browsers do not open Gemini addresses.</span>
+          <span>read the work, the board and messages. open this address in a Gemini client; standard web browsers do not open Gemini addresses.</span>
         </p>
         <p>
           <code>curl https://cbassuarez.com/cli</code>{' — '}
-          <span>the hand-typed letter, in plain text.</span>
+          <span>the greeting, in plain text.</span>
         </p>
         <p>
           <code>curl https://cbassuarez.com/cli/portfolio</code>{' — '}
@@ -3210,7 +3214,7 @@ function AccessPage() {
         </p>
         <p>
           <code><a href="/.well-known/cli-letter.txt">/.well-known/cli-letter.txt</a></code>{' — '}
-          <span>canonical text of the curl letter.</span>
+          <span>canonical text of the plain-text greeting.</span>
         </p>
       </div>
 

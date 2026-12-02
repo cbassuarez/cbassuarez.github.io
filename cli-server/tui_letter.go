@@ -1,6 +1,6 @@
 package main
 
-// The Letter is a reading surface with passages into the actual work.
+// An opening in the author's voice, with passages into the actual work.
 // Text remains cells; the optional photograph occupies its own graphics plane.
 import (
 	"bytes"
@@ -25,7 +25,7 @@ func init() {
 
 const letterDraftMax = 2000 // matches the receiving Worker's code-point limit
 
-const letterAccent = 130 // sodium/ochre: selected passages, not body text
+const letterAccent = mtaBlue // wayfinding blue; photograph supplies its own light
 
 type letterComposer struct{ cursor int }
 type readingAnchor struct{ block, offset int }
@@ -33,7 +33,7 @@ type readingAnchor struct{ block, offset int }
 func newLetterModel(letter string, w, h int) *tuiModel {
 	m := newTUIModel("", "", w, h)
 	m.letterMode = true
-	m.stack = []*screen{{kind: "doc", title: "the letter", accent: letterAccent, focus: -1, imgURL: letterPlateURL, blocks: letterBlocks(letter)}}
+	m.stack = []*screen{{kind: "doc", title: "welcome", accent: letterAccent, focus: -1, imgURL: letterPlateURL, blocks: letterBlocks(letter)}}
 	m.autoFocus()
 	return m
 }
@@ -54,12 +54,12 @@ func letterBlocks(letter string) []gemBlock {
 
 func (m *tuiModel) letterSpread() bool {
 	s := m.top()
-	return s.kind == "doc" && s.imgURL != "" && m.width() >= 108 && m.height() >= 24
+	return s.kind == "doc" && s.imgURL != "" && m.width() >= 92 && m.height() >= 24
 }
 func (m *tuiModel) letterTextWidth() int {
 	w := m.width() - 6
 	if m.letterSpread() {
-		w = m.width() - 49
+		w = m.width() - m.letterPlateMaxCols() - 10
 	}
 	return min(64, max(12, w))
 }
@@ -83,15 +83,7 @@ func (m *tuiModel) openLetter(target string) {
 	case "letter:mail":
 		m.openHere(docLink{label: "replies", target: "mail", kind: linkHere})
 	case "letter:portfolio":
-		s := m.sub("doc", "portfolio")
-		c := m.c
-		m.async("portfolio", func() (*screen, string) {
-			if c == nil {
-				return nil, tuiText.Unreachable
-			}
-			s.blocks = flatten(parseGemDoc(c.Portfolio("portfolio")))
-			return s, ""
-		})
+		m.openPortfolio()
 	case "letter:send":
 		review, ok := m.top().tool.(string)
 		if !ok {
@@ -115,6 +107,7 @@ func (m *tuiModel) openLetter(target string) {
 }
 
 func (m *tuiModel) beginLetterDraft() {
+	m.savePortfolioVisit()
 	m.composer = &letterComposer{cursor: len(m.draft)}
 	m.push(&screen{kind: "letter-compose", title: "to seb", accent: letterAccent})
 }
@@ -181,6 +174,9 @@ func (m *tuiModel) handleLetterKey(key string) bool {
 	// Opening a nested piece always leaves the originating screen untouched.
 	if s.kind == "doc" && len(m.stack) == 1 {
 		switch key {
+		case "p":
+			m.openPortfolio()
+			return true
 		case "a":
 			m.openLetter("letter:work")
 			return true
@@ -210,7 +206,15 @@ func (m *tuiModel) insertDraft(r rune) {
 // and the link index. It applies to hidden parent pages as well as the top.
 func (m *tuiModel) resize(w, h int) {
 	anchors := make(map[*screen]readingAnchor)
-	for _, s := range m.stack {
+	var screens []*screen
+	seen := make(map[*screen]bool)
+	for _, s := range append(append([]*screen(nil), m.stack...), m.portfolioVisit...) {
+		if !seen[s] {
+			seen[s] = true
+			screens = append(screens, s)
+		}
+	}
+	for _, s := range screens {
 		if s.kind == "doc" {
 			r := s.doc(m.screenTextWidth(s))
 			a := readingAnchor{}
@@ -225,7 +229,7 @@ func (m *tuiModel) resize(w, h int) {
 		}
 	}
 	m.w, m.h = w, h
-	for _, s := range m.stack {
+	for _, s := range screens {
 		s.cacheW = 0
 		if a, ok := anchors[s]; ok {
 			r := s.doc(m.screenTextWidth(s))
@@ -245,12 +249,15 @@ func (m *tuiModel) resize(w, h int) {
 	}
 }
 func (m *tuiModel) screenTextWidth(s *screen) int {
-	if !m.letterMode {
-		return m.contentW()
+	if !m.welcomeScreen(s) {
+		if w := m.markW(); w > 0 {
+			return m.inner() - w - 4
+		}
+		return m.inner() - 2
 	}
 	w := m.width() - 6
-	if s.imgURL != "" && m.width() >= 108 && m.height() >= 24 {
-		w = m.width() - 49
+	if s.imgURL != "" && m.width() >= 92 && m.height() >= 24 {
+		w = m.width() - m.letterPlateMaxCols() - 10
 	}
 	return min(64, max(12, w))
 }
@@ -263,6 +270,10 @@ func (m *tuiModel) letterFrame() []string {
 	lines := make([]string, h)
 	lines[0] = "   " + sgrBold + "seb suarez" + sgrReset
 	lines[1] = "   " + fg(letterAccent) + clip(s.title, w-6) + sgrReset
+	if m.railWidth() > 0 {
+		lines[0] = "   " + sgrBold + clip(s.title, w-6) + sgrReset
+		lines[1] = ""
+	}
 	var body []string
 	keys := "tab links · enter open · esc back · q leave"
 	if s.kind == "image" {
@@ -271,7 +282,9 @@ func (m *tuiModel) letterFrame() []string {
 			if m.graphicsSupported {
 				body = make([]string, rows)
 			} else {
-				body = drawImage(s.imgURL, img, cols, rows)
+				for _, line := range drawImage(s.imgURL, img, cols, rows) {
+					body = append(body, strings.Repeat(" ", max(0, (w-cols)/2-3))+line)
+				}
 			}
 			body = append(body, "", clip(s.caption, w-6))
 		} else {
@@ -299,7 +312,7 @@ func (m *tuiModel) letterFrame() []string {
 		body = []string{"sending your message…", "", "leaving cannot recall a message already sent."}
 		keys = "q leaves"
 	} else if s.kind == "loading" {
-		body = []string{"loading…", "", "esc returns to the letter; q leaves."}
+		body = []string{"loading…", "", "esc returns; q leaves."}
 	} else if s.kind == "info" {
 		body = renderDoc(plainBlocks(tuiText.WebBody+"\n\n"+s.info.url), w-6, letterAccent).lines
 		keys = "y copy address · esc back · q leave"
@@ -311,13 +324,17 @@ func (m *tuiModel) letterFrame() []string {
 			if s.focus >= 0 && s.focus < len(r.links) {
 				l := r.links[s.focus]
 				if i >= l.first && i < l.first+len(l.plain) {
-					line = fg(letterAccent) + sgrUnder + l.plain[i-l.first] + sgrReset
+					plain := []rune(l.plain[i-l.first])
+					if len(plain) >= 2 {
+						plain = plain[2:]
+					}
+					line = fg(letterAccent) + "▌ " + fg(colWhite) + sgrUnder + string(plain) + sgrReset
 				}
 			}
 			body = append(body, line)
 		}
 		if len(m.stack) == 1 {
-			keys = "tab links · enter open · a work · s String · w write · q leave"
+			keys = "tab links · enter open · p portfolio · ctrl-b menu · q leave"
 		}
 		if m.maxScroll() > 0 {
 			lines[h-3] = "   " + clip(fmt.Sprintf("%d%% · ↑↓ read · space page", s.scroll*100/max(1, m.maxScroll())), w-6)
@@ -333,14 +350,14 @@ func (m *tuiModel) letterFrame() []string {
 		x := m.letterTextWidth() + 7
 		img := cachedImage(s.imgURL)
 		if img != nil {
-			cols, rows := imageSize(img, min(40, w-x-3), min(14, h-10))
+			cols, rows := imageSize(img, min(m.letterPlateMaxCols(), w-x-3), h-10)
 			if !m.graphicsSupported {
 				for i, line := range drawImage(s.imgURL, img, cols, rows) {
 					row := i + 4
 					lines[row] = padTo(lines[row], x) + line
 				}
 			}
-			caption := []string{"CONSTRUCTIONS", "sound, light, sculpture", "photograph from the installation"}
+			caption := []string{"CONSTRUCTIONS", "CalArts · sodium light", "tree, night, balcony"}
 			for i, text := range caption {
 				row := 5 + rows + i
 				if row < h-4 {
@@ -380,7 +397,7 @@ func (m *tuiModel) letterFrame() []string {
 // never pass through wrapping, clipping, or the row-difference renderer.
 func (m *tuiModel) letterPlate() (image.Image, int, int, int, int) {
 	s := m.top()
-	if !m.letterMode || !m.graphicsSupported {
+	if !m.welcomeScreen(s) || !m.graphicsSupported || (m.railFocus && m.railWidth() == 0) {
 		return nil, 0, 0, 0, 0
 	}
 	if s.kind == "image" {
@@ -389,7 +406,7 @@ func (m *tuiModel) letterPlate() (image.Image, int, int, int, int) {
 			return nil, 0, 0, 0, 0
 		}
 		cols, rows := imageSize(img, m.width()-6, m.height()-9)
-		return img, 4, 4, cols, rows
+		return img, (m.width()-cols)/2 + 1, 4, cols, rows
 	}
 	if !m.letterSpread() {
 		return nil, 0, 0, 0, 0
@@ -399,7 +416,7 @@ func (m *tuiModel) letterPlate() (image.Image, int, int, int, int) {
 		return nil, 0, 0, 0, 0
 	}
 	x := m.letterTextWidth() + 7
-	cols, rows := imageSize(img, min(40, m.width()-x-3), min(14, m.height()-10))
+	cols, rows := imageSize(img, min(m.letterPlateMaxCols(), m.width()-x-3), m.height()-10)
 	return img, x + 1, 5, cols, rows
 }
 
@@ -461,3 +478,5 @@ func normalizeLetterDraft(text string) string {
 	}
 	return strings.TrimSpace(text)
 }
+
+func (m *tuiModel) letterPlateMaxCols() int { return min(52, max(32, m.width()*42/100)) }

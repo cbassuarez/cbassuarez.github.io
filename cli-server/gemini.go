@@ -113,7 +113,7 @@ func handleGeminiConn(conn net.Conn, cfg Config, content *Content) {
 	_, _ = io.WriteString(conn, body)
 }
 
-const geminiMessagesFooter = "\n=> /board the board\n=> /board/post leave a line\n=> /dm write to seb\n=> /mail replies (needs a client certificate)\n=> / back to the letter\n"
+const geminiMessagesFooter = "\n=> /board the board\n=> /board/post leave a line\n=> /dm write to seb\n=> /mail replies (needs a client certificate)\n=> / back\n"
 
 // geminiMessageRoute handles the board, DMs, replies, the guestbook and the
 // portfolio. Status 10 asks for input; 60 asks for a client certificate.
@@ -124,7 +124,7 @@ func geminiMessageRoute(path, input string, v Visitor, content *Content) (int, s
 	if strings.HasPrefix(path, "/delete/") {
 		parts := strings.Split(strings.TrimPrefix(path, "/delete/"), "/")
 		if len(parts) != 2 || (parts[0] != "board" && parts[0] != "dm") || parts[1] == "" {
-			return 51, "no such message action. go back to the board or the letter", "", true
+			return 51, "no such message action. return to the board or start again", "", true
 		}
 		if !v.CanReceiveReplies() {
 			return 60, "use the same client certificate you wrote with", "", true
@@ -237,19 +237,19 @@ func renderGeminiPage(page string, content *Content) string {
 		return geminiLetter(content.Letter())
 	}
 	if page == "help" {
-		return "# from here\n\nread and write here. sound and the interactive project tools live in the SSH letter, portfolio or your browser.\n\n" + geminiHomeLinks + geminiMoreLinks + "\n=> / back to the letter\n"
+		return "# from here\n\nread and write here. sound and the interactive project tools live over SSH or in your browser.\n\n" + geminiHomeLinks + geminiMoreLinks + "\n=> / back\n"
 	}
 	if page == "constructions" {
-		return constructionsGemtext + "\n=> / back to the letter\n"
+		return constructionsGemtext + "\n=> / back\n"
 	}
 	if page == "contact" {
-		return "# to reach me\n\nwrite here with a client certificate if you want a reply to find you here. return to /mail with the same certificate. without one, include an email address if you want an answer.\n\nmessages fade over ten days once read.\n\n=> /dm write to seb (private)\n=> /mail check for a reply\n=> mailto:contact@cbassuarez.com email me\n=> https://cbassuarez.com/contact contact on the website\n=> / back to the letter\n"
+		return "# to reach me\n\nwrite here with a client certificate if you want a reply to find you here. return to /mail with the same certificate. without one, include an email address if you want an answer.\n\nmessages fade over ten days once read.\n\n=> /dm write to seb (private)\n=> /mail check for a reply\n=> mailto:contact@cbassuarez.com email me\n=> https://cbassuarez.com/contact contact on the website\n=> / back\n"
 	}
 	if page == "string" {
-		return "# String\n\n" + content.renderString() + "\nthis Gemini page is an introduction. to play, open the browser instrument below or run this in your terminal:\n\n```\nssh -t ssh.cbassuarez.com string\n```\n\n=> https://cbassuarez.com/labs/string play String in your browser\n=> / back to the letter\n"
+		return "# String\n\n" + content.renderString() + "\nthis Gemini page is an introduction. to play, open the browser instrument below or run this in your terminal:\n\n```\nssh -t ssh.cbassuarez.com string\n```\n\n=> https://cbassuarez.com/labs/string play String in your browser\n=> / back\n"
 	}
 	body := content.RenderPage(page)
-	footer := "\n=> / back to the letter\n=> /help from here\n"
+	footer := "\n=> / back\n=> /help from here\n"
 	switch page {
 	case "feed":
 		footer = "\n=> https://cbassuarez.com/labs/feed feed on the website\n" + footer

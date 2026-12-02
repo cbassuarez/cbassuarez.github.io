@@ -33,6 +33,7 @@ type stringEvent struct {
 type stringPluck struct {
 	x     float64
 	at    time.Time // arrival here, not a claim about acoustic latency
+	who   string    // same room identity/color contract as the browser
 	local bool      // a successful socket write, not a remote acknowledgement
 }
 
@@ -72,12 +73,16 @@ func (st *stringState) note(e stringEvent, now time.Time) {
 	case "pluck":
 		st.seen[e.Who] = now
 		st.received++
-		st.addPluck(stringPosition(e.X), now, false)
+		st.addPluck(stringPosition(e.X), now, false, e.Who)
 	}
 }
 
-func (st *stringState) addPluck(x float64, now time.Time, local bool) {
-	st.plucks = append(st.plucks, stringPluck{x: x, at: now, local: local})
+func (st *stringState) addPluck(x float64, now time.Time, local bool, identity ...string) {
+	who := st.me
+	if len(identity) > 0 {
+		who = identity[0]
+	}
+	st.plucks = append(st.plucks, stringPluck{x: x, at: now, local: local, who: who})
 	if len(st.plucks) > stringPluckMax {
 		st.plucks = st.plucks[len(st.plucks)-stringPluckMax:]
 	}
@@ -100,17 +105,22 @@ func (st *stringState) prune(now time.Time) {
 
 // stringWave is a bounded, event-driven trace. Its expansion measures elapsed
 // time since a sent/received event, not a simulated or measured audio waveform.
-func stringWave(plucks []stringPluck, width int, now time.Time) []string {
+func stringWave(plucks []stringPluck, width int, now time.Time, identity ...string) []string {
 	if width < 1 {
 		return nil
 	}
 	const rows = 5
 	cells := make([][]rune, rows)
+	owners := make([][]string, rows)
 	for y := range cells {
 		cells[y] = []rune(strings.Repeat(" ", width))
+		owners[y] = make([]string, width)
 	}
 	for x := 0; x < width; x++ {
 		cells[2][x] = '─'
+		if len(identity) > 0 {
+			owners[2][x] = identity[0]
+		}
 	}
 	for _, p := range plucks {
 		age := now.Sub(p.at)
@@ -126,6 +136,7 @@ func stringWave(plucks []stringPluck, width int, now time.Time) []string {
 			y := 2 - int(math.Round(2*envelope*math.Cos((distance-radius)*0.75)))
 			if y != 2 && y >= 0 && y < rows {
 				cells[y][x] = '·'
+				owners[y][x] = p.who
 			}
 		}
 		mark := 'o'
@@ -136,10 +147,26 @@ func stringWave(plucks []stringPluck, width int, now time.Time) []string {
 			mark = '·'
 		}
 		cells[2][origin] = mark
+		owners[2][origin] = p.who
 	}
 	lines := make([]string, rows)
 	for y := range cells {
-		lines[y] = string(cells[y])
+		var row strings.Builder
+		last := ""
+		for x, r := range cells[y] {
+			if r != ' ' {
+				ink := stringIdentityInk(owners[y][x])
+				if ink != last {
+					row.WriteString(ink)
+					last = ink
+				}
+			}
+			row.WriteRune(r)
+		}
+		if last != "" {
+			row.WriteString(sgrReset)
+		}
+		lines[y] = row.String()
 	}
 	return lines
 }
@@ -176,7 +203,10 @@ func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
 	}
 	put := func(row int, text string) {
 		if row >= 0 && row < h {
-			lines[row] = strings.Repeat(" ", margin) + stringClip(text, width)
+			if visibleWidth(text) > width {
+				text = stringClip(ansiSeq.ReplaceAllString(text, ""), width)
+			}
+			lines[row] = strings.Repeat(" ", margin) + text
 		}
 	}
 	put(0, "String")
@@ -186,7 +216,7 @@ func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
 			put(2, "sound: enabled browsers")
 		}
 		if h > 4 {
-			put(h-1, stringWave(st.plucks, width, now)[2])
+			put(h-1, stringWave(st.plucks, width, now, st.me)[2])
 		}
 		return lines
 	}
@@ -199,7 +229,7 @@ func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
 	}
 	waveCount := min(5, max(1, h-8))
 	waveTop := 3 + max(0, (h-13)/2)
-	wave := stringWave(st.plucks, width, now)
+	wave := stringWave(st.plucks, width, now, st.me)
 	first := (len(wave) - waveCount) / 2
 	for i := 0; i < waveCount; i++ {
 		put(waveTop+i, wave[first+i])
@@ -218,23 +248,21 @@ func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
 	put(h-2, "space pluck · ←/→ position")
 	leave := "q/esc leave String"
 	if embedded {
-		leave = "q/esc return to letter"
+		leave = "q/esc return"
 	}
 	put(h-1, leave)
 	for i, row := range lines {
 		if i == 0 {
 			lines[i] = sgrBold + row + sgrReset
-		} else if i >= waveTop && i < waveTop+waveCount {
-			lines[i] = strings.NewReplacer("*", fg(colOrnament)+sgrBold+"*"+sgrReset, "o", sgrBold+"o"+sgrReset).Replace(row)
 		}
 	}
 	return lines
 }
 
-// playString owns a clean standalone terminal visit. A Letter visit calls the
+// playString owns a clean standalone terminal visit. An embedded visit calls the
 // embedded version so the outer alternate screen is not entered or left twice.
 func playString(s ssh.Session, c *Content, v Visitor, keys <-chan string) string {
-	fmt.Fprint(s, "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H")
+	fmt.Fprint(s, "\x1b[?1049h"+bg(16)+fg(colWhite)+"\x1b[?25l\x1b[2J\x1b[H")
 	reason := playStringSession(s, c, v, keys, false)
 	fmt.Fprint(s, sgrReset+"\x1b[?25h\x1b[?1049l")
 	if reason != "" {
@@ -277,7 +305,7 @@ func playStringSession(s ssh.Session, c *Content, v Visitor, keys <-chan string,
 	pty, winCh, _ := s.Pty()
 	w, h := pty.Window.Width, pty.Window.Height
 	sw := &screenWriter{w: s}
-	draw := func() { sw.draw(st.frame(w, h, time.Now(), embedded)) }
+	draw := func() { sw.draw(mtaFrame(st.frame(w, h, time.Now(), embedded), max(1, w))) }
 	draw()
 
 	events := make(chan stringEvent, 16)

@@ -39,7 +39,7 @@ func TestStringNativeFrameFitsResizeAndIdleIsSilent(t *testing.T) {
 		t.Fatalf("an idle frame transmitted decoration: %q", output.String())
 	}
 	body := strings.Join(st.frame(80, 24, now, true), "\n")
-	for _, want := range []string{"sound enabled", "terminal is silent", "does not confirm anyone heard", "return to letter"} {
+	for _, want := range []string{"sound enabled", "terminal is silent", "does not confirm anyone heard", "q/esc return"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("normal frame does not explain %q", want)
 		}

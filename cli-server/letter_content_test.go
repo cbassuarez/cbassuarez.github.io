@@ -38,7 +38,7 @@ func TestGeminiLetterHasCompleteNativeWorkVisit(t *testing.T) {
 		if !strings.HasPrefix(response, "20 text/gemini; charset=utf-8\r\n# CONSTRUCTIONS") {
 			t.Fatalf("%s should open the native work reading: %q", path, response)
 		}
-		for _, want := range []string{letterPlateURL, "Practicum: CONSTRUCTIONS", "not a live control surface", "=> / back to the letter"} {
+		for _, want := range []string{letterPlateURL, "Practicum: CONSTRUCTIONS", "not a live control surface", "=> / back"} {
 			if !strings.Contains(response, want) {
 				t.Errorf("work visit lacks %q", want)
 			}

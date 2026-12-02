@@ -1,15 +1,15 @@
 # cli-server
 
 The SSH and Gemini front-end for cbassuarez.com. A default terminal visit opens
-The Letter; without a PTY, it prints the plain-text edition and closes. The
-portfolio and String also take an interactive terminal. Gemini offers a linked
-textual Letter, reading, messages and handoffs into browser/SSH pieces. Public
+an interactive welcome; without a PTY, it prints the plain-text edition and
+closes. The portfolio and String also take an interactive terminal. Gemini
+offers linked reading, messages and handoffs into browser/SSH pieces. Public
 reading needs no account; owner actions require an allowlisted SSH public key.
 Both surfaces share a content layer that fetches state from the Cloudflare worker.
 
 ```
-ssh ssh.cbassuarez.com              # The Letter; q leaves
-ssh -T ssh.cbassuarez.com           # the letter as plain text, then close
+ssh ssh.cbassuarez.com              # interactive welcome; q leaves
+ssh -T ssh.cbassuarez.com           # plain-text greeting, then close
 ssh portfolio@ssh.cbassuarez.com    # interactive portfolio; q leaves
 ssh -t ssh.cbassuarez.com string    # play String; q leaves
 ssh ssh.cbassuarez.com feed         # what's been happening online today
@@ -19,7 +19,7 @@ ssh ssh.cbassuarez.com contact      # how to reach
 ssh ssh.cbassuarez.com version      # build label
 ssh ssh.cbassuarez.com status       # seb's latest public line
 
-gemini://gemini.cbassuarez.com/     # the textual letter (with => links)
+gemini://gemini.cbassuarez.com/     # linked reading (with => links)
 gemini://gemini.cbassuarez.com/constructions # the work, with photo/source links
 ```
 
@@ -123,7 +123,7 @@ empty direct SSH message is not submitted.
 ## Receiving and responding
 
 The private-message route reaches the existing signed Worker relay. Reading
-the public Letter requires no key. A visitor who wants a reply here must write
+the public welcome requires no key. A visitor who wants a reply here must write
 with an SSH public key or Gemini client certificate and return with the same
 credential; those two protocols have separate return identities. Keyless
 visitors can include an email address. The system does not promise a reply.
@@ -172,7 +172,7 @@ go run .
 Verify:
 
 ```sh
-ssh -p 2222 anyone@localhost                # letter
+ssh -p 2222 anyone@localhost                # welcome
 ssh -p 2222 anyone@localhost feed           # feed prose
 
 # Gemini (use a Gemini browser like amfora, lagrange, or `gmni`)
@@ -231,3 +231,27 @@ gmni gemini://gemini.cbassuarez.com/
   every SSH client see "host key changed" warnings. The `release_command` in
   `fly.toml` materializes the secret to disk on each boot from the same
   stored value, so the key stays stable across deploys.
+
+## Native navigation and photograph
+
+The welcome and the original numbered portfolio share one visit. `ctrl-b`
+focuses the sidebar (or opens the compact menu in a narrow terminal). Portfolio
+keeps its project marks, menus, source readers and tools; Escape unwinds a
+project to portfolio, then to the welcome. Switching away and back preserves
+selection and reading position, including a resize while away. Text fields keep
+their normal letters; the menu shortcut is handled separately.
+
+The terminal uses white text on a black field with current MTA route-color
+accents. String uses the same ordered ten-color identity palette and
+first-four-hex-digits mapping as the browser. This changes presentation only.
+
+The portrait at `public/media/portfolio/constructions-tree-night.jpg` is the
+user-selected CONSTRUCTIONS tree at night from the CalArts balcony. It is a
+whole-image 960 × 1280 rendition of `06_CONSTRUCTIONS_wide-1.jpg` (original
+3024 × 4032, SHA256
+`bc2bc7c76534da8452d17a0ed2daf743dd42494daf434245c2c0f855107bfa2d`).
+No crop, exposure or color change was applied. The embedded terminal copy is
+byte-identical to the public rendition. The original remains local and unchanged.
+A wide welcome gives it a full-height portrait plate; the image view centers
+and fits the complete composition. Native PNG transfer still requires a positive
+capability response; the cell renderer remains the fallback.

@@ -4,7 +4,7 @@
 // from the Cloudflare worker (https://seb-feed.cbassuarez.workers.dev) and
 // renders the same hand-typed-letter prose for every page.
 //
-// A no-command PTY enters The Letter. Plain stdout and direct commands stay
+// A no-command PTY opens the welcome. Plain stdout and direct commands stay
 // streamable. Public reading is anonymous; a key/certificate supplies an
 // optional return address. Owner actions require the worker allowlist.
 package main

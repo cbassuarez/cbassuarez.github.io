@@ -18,21 +18,31 @@ import (
 // ── palette (xterm-256), from nus's Broadsheet tokens ─────────────────────
 
 const (
-	colCobalt   = 25  // Blueprint
-	colWhite    = 231 // text on colour
-	colGold     = 178 // command text, always on colCode
-	colOrnament = 136 // the ornament: ≥3:1 on light and dark backgrounds
-	colMuted    = 244 // rules and dividers only: never text (3.9:1 on white)
-	colCode     = 236 // command background
+	colCobalt   = mtaBlue   // Blueprint
+	colWhite    = 231       // text on colour
+	colGold     = mtaYellow // command text, always on colCode
+	colOrnament = mtaBlue   // the ornament: ≥3:1 on light and dark backgrounds
+	colMuted    = 244       // rules and dividers only: never text (3.9:1 on white)
+	colCode     = 234       // command background
 )
 
 // red, blue, gold, green, violet, teal: one per project, in order.
 // Deep enough that white text on them is ≥4.5:1, and visible (≥3:1) as marks
 // on white, black and #1e1e1e. Text itself stays in the terminal's own colour.
-var signalColors = []int{131, 27, 130, 28, 98, 29}
+var signalColors = []int{mtaRed, mtaBlue, mtaOrange, mtaGreen, mtaPurple, mtaTurquoise}
 
-func fg(n int) string { return fmt.Sprintf("\x1b[38;5;%dm", n) }
-func bg(n int) string { return fmt.Sprintf("\x1b[48;5;%dm", n) }
+func fg(n int) string {
+	if rgb, ok := mtaRGB[n]; ok {
+		return fmt.Sprintf("\x1b[38;2;%d;%d;%dm", rgb[0], rgb[1], rgb[2])
+	}
+	return fmt.Sprintf("\x1b[38;5;%dm", n)
+}
+func bg(n int) string {
+	if rgb, ok := mtaRGB[n]; ok {
+		return fmt.Sprintf("\x1b[48;2;%d;%d;%dm", rgb[0], rgb[1], rgb[2])
+	}
+	return fmt.Sprintf("\x1b[48;5;%dm", n)
+}
 
 const (
 	sgrReset  = "\x1b[0m"
