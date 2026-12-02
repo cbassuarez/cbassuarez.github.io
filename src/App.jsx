@@ -67,13 +67,6 @@ const LAB_ENTRIES = [
     description: 'live-coding score-grid REPL'
   },
   {
-    key: 'works-list',
-    label: 'works list',
-    href: '/labs/works-list',
-    still: '/labs/stills/works-list.webp',
-    description: 'curated three-work Praetorius page'
-  },
-  {
     key: 'feed',
     label: 'seb feed',
     href: '/labs/feed',
@@ -86,13 +79,6 @@ const LAB_ENTRIES = [
     href: '/labs/guestbook',
     still: '/labs/stills/guestbook.webp',
     description: 'signed public guestbook stream'
-  },
-  {
-    key: 'chunk-surfer',
-    label: 'chunk surfer',
-    href: '/labs/chunk-surfer',
-    still: '/labs/stills/chunk-surfer.webp',
-    description: '3D psychological horror · public beta'
   },
   {
     key: 'tell-me-about-your-day',
@@ -176,19 +162,6 @@ function highlightFromLinkColor(linkColor) {
   return rgbToCss(mixRgb(source, paper, 0.72));
 }
 
-const OBLIQUE_STRATEGIES = [
-  'Use an old idea.',
-  'Honor thy error as a hidden intention.',
-  'Try faking it.',
-  'Emphasize differences.',
-  'Repetition is a form of change.',
-  'What would your closest friend do?',
-  'Work at a different speed.',
-  'Listen to the quiet voice.',
-  'Is there something missing?',
-  'Do the last thing first.'
-];
-const OBLIQUE_ATTRIBUTION = 'Brian Eno + Peter Schmidt, Oblique Strategies';
 
 let turnstileScriptPromise = null;
 function loadTurnstileScript() {
@@ -855,7 +828,7 @@ function RecentWorksPage() {
             <td>let go / letting go</td>
             <td>Premiered; the performance film is now in the cutting room.</td>
             <td>
-              [ <a href="/labs/works-list">works list</a> ] [ <a href="https://www.youtube.com/watch?v=fV3o2fRln8A" target="_blank" rel="noreferrer">video</a> ]
+              [ <a href="/works">works</a> ] [ <a href="https://www.youtube.com/watch?v=fV3o2fRln8A" target="_blank" rel="noreferrer">video</a> ]
             </td>
           </tr>
           <tr>
@@ -869,7 +842,7 @@ function RecentWorksPage() {
             <td>Praetorius update</td>
             <td>v0.3 next: completed Builder (CLI-in-web), full skin reskin, expanded themes, CDN-centered runtime, YouTube support, and Clean Mode for PDFs.</td>
             <td>
-              [ <a href="/labs/works-list">works list</a> ] [ <a href="https://www.npmjs.com/package/praetorius" target="_blank" rel="noreferrer">npm</a> ] [ <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">github</a> ]
+              [ <a href="/works">works</a> ] [ <a href="https://www.npmjs.com/package/praetorius" target="_blank" rel="noreferrer">npm</a> ] [ <a href="https://github.com/cbassuarez/praetorius" target="_blank" rel="noreferrer">github</a> ]
             </td>
           </tr>
           <tr>
@@ -885,7 +858,7 @@ function RecentWorksPage() {
       <h3>Where To Enter First</h3>
       <ul>
         <li>
-          start with [ <a href="/labs/works-list">works list</a> ] for the quickest representative route through listening + score context.
+          start with [ <a href="/works">works</a> ] for the quickest representative route through listening + score context.
         </li>
         <li>
           move to [ <a href="/works">works archive</a> ] for deeper score/media coverage across the full catalog.
@@ -1227,7 +1200,7 @@ function PressPage() {
       <h3>Selected Current Projects</h3>
       <ul>
         <li>
-          let go / letting go: premiered; performance film in post-production. [ <a href="/labs/works-list">entry</a> ] [ <a href="https://www.youtube.com/watch?v=fV3o2fRln8A" target="_blank" rel="noreferrer">video</a> ]
+          let go / letting go: premiered; performance film in post-production. [ <a href="/works">entry</a> ] [ <a href="https://www.youtube.com/watch?v=fV3o2fRln8A" target="_blank" rel="noreferrer">video</a> ]
         </li>
         <li>
           THE TUB: premiered; currently being prepared for CalArts Expo. [ <a href="/dma-2026">context</a> ]
@@ -1253,6 +1226,15 @@ function PressPage() {
 
 function WorksPage() {
   const isMobile = useIsMobile();
+  const worksFrame = useRef(null);
+  useEffect(() => {
+    const syncHash = () => {
+      const child = worksFrame.current?.contentWindow;
+      if (child && child.location.hash !== window.location.hash) child.location.hash = window.location.hash;
+    };
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
 
   return (
     <>
@@ -1269,30 +1251,37 @@ function WorksPage() {
       <hr />
 
       <iframe
-        title="Praetorius Works"
-        src="/works-console/index.html?nostyle=1&headless=1"
+        ref={worksFrame}
+        title="Works"
+        src={`/works-console/index.html?nostyle=1&headless=1&embedded=1${window.location.hash}`}
+        onLoad={(event) => {
+          const child = event.currentTarget.contentWindow;
+          // Keep console navigation and Copy URL on the single public route.
+          child.addEventListener('hashchange', () => {
+            if (window.location.hash !== child.location.hash) {
+              window.history.replaceState(null, '', `/works${window.location.search}${child.location.hash}`);
+            }
+          });
+        }}
         style={{ width: '100%', height: isMobile ? '64vh' : '78vh', border: 0, display: 'block' }}
       />
-      {isMobile ? (
-        <p>
-          <small>
-            mobile fallback: [ <a href="/works-console/index.html?nostyle=1&headless=1">open works console directly</a> ]
-          </small>
-        </p>
-      ) : null}
+
     </>
   );
 }
 
-function LabsWorksListPage() {
-  return (
-    <iframe
-      title="Praetorius Labs Works List"
-      src="/labs/works-list/index.html"
-      onLoad={(event) => wireIframeTopNavigation(event.currentTarget)}
-      style={{ width: '100%', height: '100vh', border: 0, display: 'block' }}
-    />
-  );
+function CanonicalRedirect({ to, legacyWorks = false }) {
+  let suffix = currentSearchAndHash();
+  if (legacyWorks) {
+    const previous = new URLSearchParams(window.location.hash.slice(1)).get('work');
+    const canonical = { '1': 29, '2': 48, '3': 9 }[previous];
+    if (canonical) suffix = `${window.location.search}#work-${canonical}`;
+  }
+  const destination = `${to}${suffix}`;
+  useEffect(() => {
+    window.location.replace(destination);
+  }, [destination]);
+  return <p>opening <a href={destination}>{to}</a>…</p>;
 }
 
 function currentSearchAndHash() {
@@ -1351,37 +1340,7 @@ function StringLabPage() {
 }
 
 function ReplLabPage() {
-  const isMobile = useIsMobile();
-
-  return (
-    <>
-      <center>
-        <h1>{SITE_DOMAIN}</h1>
-        <p>
-          <i>repl</i>
-        </p>
-        <p>
-          [ <a href="/">home</a> ] [ <a href="/works">works</a> ] [ <a href="/labs">labs</a> ] [ <a href="/labs/string">string</a> ] [ <a href="/labs/chunk-surfer">chunk surfer</a> ] [ <a href="/about">about</a> ] [ <a href="/contact">contact</a> ]
-        </p>
-      </center>
-
-      <hr />
-
-      <iframe
-        title="cbassuarez REPL"
-        src="/labs/repl/index.html?v=20260503r5"
-        onLoad={(event) => wireIframeTopNavigation(event.currentTarget)}
-        style={{ width: '100%', height: isMobile ? '72vh' : '82vh', border: 0, display: 'block' }}
-      />
-      {isMobile ? (
-        <p>
-          <small>
-            mobile fallback: [ <a href="/labs/repl/index.html?v=20260503r5">open repl directly</a> ]
-          </small>
-        </p>
-      ) : null}
-    </>
-  );
+  return <CanonicalRedirect to="/labs/repl/index.html" />;
 }
 
 // Hidden "Concerning Human Understanding" (TDR short edit) PDF, hosted on
@@ -1466,11 +1425,43 @@ function SiteLeftPane() {
   );
 }
 
-function SplitPaneLayout({ children, naturalHeight = false }) {
-  const obliqueLine = useMemo(() => {
-    const index = Math.floor(Math.random() * OBLIQUE_STRATEGIES.length);
-    return OBLIQUE_STRATEGIES[index] || 'Use an old idea.';
+// One owner-written line, shared across the web and SSH. The worker keeps
+// only the latest message; React renders it as text, never as HTML.
+function SiteStatus() {
+  const [status, setStatus] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const refresh = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch(`${FEED_API_BASE}/api/status`, {
+          cache: 'no-store', signal: controller.signal
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setStatus(typeof data?.status?.text === 'string' ? data.status.text : null);
+        }
+      } catch (_) { /* Preserve the last successful read during a network gap. */ }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, []);
+  return (
+    <div style={{ overflowWrap: 'anywhere' }}>
+      <p aria-live="polite" aria-atomic="true" style={{ marginBottom: status ? '0.5em' : 0 }}>{status}</p>
+      <p><code>ssh ssh.cbassuarez.com</code> · <a href="gemini://gemini.cbassuarez.com/"><code>gemini://gemini.cbassuarez.com/</code></a></p>
+    </div>
+  );
+}
+
+function SplitPaneLayout({ children, naturalHeight = false }) {
   const paneHeight = '72vh';
 
   return (
@@ -1480,13 +1471,7 @@ function SplitPaneLayout({ children, naturalHeight = false }) {
         <p>
           <i>cybernetic artist homepage</i>
         </p>
-        <p>
-          <small>
-            <q>{obliqueLine}</q>
-            <br />
-            <i>{OBLIQUE_ATTRIBUTION}</i>
-          </small>
-        </p>
+        <SiteStatus />
         <p>
           [ <a href="/">home</a> ] [ <a href="/portfolio">portfolio</a> ] [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/contact">contact</a> ]
         </p>
@@ -1569,13 +1554,9 @@ function SiteVersion() {
 function HomePage({ shellMode = false }) {
   const isMobile = useIsMobile();
   const hits = useTruthfulHitCounter();
-  const { feedItems, feedMeta, feedSources, isBooting, currentActivity } = useSebFeed();
+  const { feedItems, feedMeta, feedSources, isBooting } = useSebFeed();
   const [tmaydActive, setTmaydActive] = useState(false);
   const [bootDotCount, setBootDotCount] = useState(1);
-  const obliqueLine = useMemo(() => {
-    const index = Math.floor(Math.random() * OBLIQUE_STRATEGIES.length);
-    return OBLIQUE_STRATEGIES[index] || 'Use an old idea.';
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1604,32 +1585,6 @@ function HomePage({ shellMode = false }) {
   }, [isBooting]);
 
   const bootDots = '.'.repeat(bootDotCount);
-  const [marqueeStableText, setMarqueeStableText] = useState('waiting for seb feed...');
-  const [marqueeStableKey, setMarqueeStableKey] = useState('');
-  const mobileStatusText = isBooting ? `syncing feed${bootDots}` : marqueeStableText;
-
-  const marqueeText = useMemo(() => {
-    if (isBooting) {
-      return `boot: syncing seb feed${bootDots} /// boot: fetching sources${bootDots} /// boot: compiling timeline${bootDots}`;
-    }
-    return marqueeStableText;
-  }, [isBooting, bootDots, marqueeStableText]);
-
-  useEffect(() => {
-    if (isBooting) return;
-
-    const fallbackActivity = selectCurrentActivityClient(feedItems, Date.now());
-    const activity = currentActivity || fallbackActivity;
-    const activityKey = activity
-      ? `${activity.source || 'feed'}|${activity.text || ''}|${activity.at || ''}`
-      : 'none';
-
-    if (activityKey !== marqueeStableKey) {
-      setMarqueeStableKey(activityKey);
-      setMarqueeStableText(composeCurrentActivityLine(activity));
-    }
-  }, [isBooting, currentActivity, feedItems, marqueeStableKey]);
-
   const spotifyNow = useMemo(
     () => feedItems.find((item) => String(item.source || '').toLowerCase() === 'spotify') || null,
     [feedItems]
@@ -1693,9 +1648,6 @@ function HomePage({ shellMode = false }) {
   if (shellMode) {
     return (
       <>
-        <marquee behavior="scroll" direction="left" scrollAmount="2" scrollDelay="30" style={{ fontFamily: MONO_FONT_STACK }}>
-          {marqueeText}
-        </marquee>
 
         <a id="about" />
         <h2>about</h2>
@@ -1792,26 +1744,10 @@ function HomePage({ shellMode = false }) {
         <p>
           <i>cybernetic artist homepage</i>
         </p>
-        <p>
-          <small>
-            <q>{obliqueLine}</q>
-            <br />
-            <i>{OBLIQUE_ATTRIBUTION}</i>
-          </small>
-        </p>
+        <SiteStatus />
       </center>
 
       <hr />
-
-      {isMobile ? (
-        <p>
-          <small style={{ fontFamily: MONO_FONT_STACK }}>{mobileStatusText}</small>
-        </p>
-      ) : (
-        <marquee behavior="scroll" direction="left" scrollAmount="2" scrollDelay="30" style={{ fontFamily: MONO_FONT_STACK }}>
-          {marqueeText}
-        </marquee>
-      )}
 
       {isMobile ? (
         <>
@@ -3645,7 +3581,7 @@ export default function App() {
   const isAccessPage = /^\/access\/?$/i.test(pathname);
   const isTalkRecapPage = /^\/dma-2026\/?$/i.test(pathname);
   const isRecentPage = /^\/(?:recent|events)\/?$/i.test(pathname);
-  const isLabsWorksListPage = /^\/labs\/works?-list\/?$/i.test(pathname);
+  const isLabsWorksListPage = /^\/(?:labs\/works?-list|works-console)(?:\/index\.html)?\/?$/i.test(pathname);
   const isLabsDirectoryPage = /^\/labs\/?$/i.test(pathname);
   const isLabsChildRoute = /^\/labs\/.+/i.test(pathname);
   const isCorpusLabPage = /^\/labs\/corpus\/?$/i.test(pathname);
@@ -3689,7 +3625,7 @@ const isNotFoundRoute = !isKnownRoute;
 
   let page = isHomePage ? <HomePage shellMode={useSplitPaneShell} /> : <NotFoundPage />;
   if (isLabsWorksListPage) {
-    page = <LabsWorksListPage />;
+    page = <CanonicalRedirect to="/works" legacyWorks />;
   } else if (isCorpusLabPage) {
     page = <CorpusLabPage />;
   } else if (isMortsLabPage) {

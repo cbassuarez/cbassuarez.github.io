@@ -20,6 +20,14 @@ type apiError struct {
 // friendlyError turns a worker error into one line a visitor can act on.
 func friendlyError(status int, e apiError) string {
 	switch e.Error {
+	case "status_not_allowed":
+		return "only seb's SSH key can change the status line."
+	case "status_required":
+		return "write a status line first; use status clear to remove it."
+	case "status_too_long":
+		return "the status line can be up to 500 characters."
+	case "status_unconfigured", "status_unavailable":
+		return "the status line isn't available right now."
 	case "not_allowed_on_board":
 		switch e.Reason {
 		case "link":

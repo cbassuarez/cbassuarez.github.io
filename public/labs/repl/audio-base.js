@@ -1,4 +1,5 @@
-// REPL audio routing: local files in dev, R2 (immutable-cached) in production.
+// REPL audio routing: bundled one-shots stay on the site; large instrument
+// banks use local files in development and R2 in production.
 //
 // All voice loaders read window.replAudioUrl(...) to compute their fetch URLs
 // instead of hardcoding './public/instruments/...'. In local dev we resolve
@@ -42,13 +43,18 @@
   //   'samples-manifest'    → repl/samples/manifest.json
   //   'public-audio'        → public-audio/<rest>  (used by sample.js for /audio/... entries)
   window.replAudioUrl = function (kind, arg) {
+    // These 300 one-shots are already published with the site. Keep their
+    // tracked manifest and audio independent of the larger R2 instrument bank.
+    if (kind === 'samples-manifest') return './sample-bank.json';
+    if (kind === 'public-audio' && typeof arg === 'string' &&
+        /^\/audio\/(main_b3|the_tub|amplifications|soundnoisemusic|lux_nova)\//.test(arg)) {
+      return arg;
+    }
     if (!base) {
       // Dev: return the local path that matches the on-disk layout.
       switch (kind) {
         case 'instrument-manifest':
           return './public/instruments/' + arg + '/manifest.full.json';
-        case 'samples-manifest':
-          return './samples/manifest.json';
         case 'public-audio':
           // arg is the absolute on-site path, e.g. '/audio/main_b3/main_b3_01.mp3'
           return arg;
@@ -58,8 +64,6 @@
     switch (kind) {
       case 'instrument-manifest':
         return base + '/repl/instruments/' + arg + '/manifest.full.json';
-      case 'samples-manifest':
-        return base + '/repl/samples/manifest.json';
       case 'public-audio':
         if (typeof arg !== 'string') return arg;
         if (arg.indexOf('/audio/') === 0) {

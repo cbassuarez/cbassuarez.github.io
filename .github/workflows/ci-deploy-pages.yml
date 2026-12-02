@@ -39,6 +39,12 @@ jobs:
           VITE_BUILD_AT: ${{ github.event.head_commit.timestamp }}
           VITE_BUILD_REPO_URL: https://github.com/${{ github.repository }}
 
+      - name: Test work catalog and aliases
+        run: npm run test:works
+
+      - name: Test REPL public sample bank
+        run: npm run test:repl-samples
+
       - name: Test this-person build target
         run: npm run test:this-person
 

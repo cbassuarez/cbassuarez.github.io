@@ -1,8 +1,6 @@
 #!/usr/bin/env node
-// Build public/labs/repl/samples/manifest.json from the same audio tree
-// chunk-surfer pulls. Mirrors the world definitions in
-// public/labs/chunk-surfer/index.html (lines ~516–584). Run after adding
-// new audio under public/audio/.
+// Build the tracked REPL sample-bank.json from the site's public audio tree.
+// Run after adding new audio under public/audio/.
 //
 //   node scripts/generate-repl-samples.mjs
 
@@ -13,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..');
 const audioDir = join(repoRoot, 'public', 'audio');
-const outPath = join(repoRoot, 'public', 'labs', 'repl', 'samples', 'manifest.json');
+const outPath = join(repoRoot, 'public', 'labs', 'repl', 'sample-bank.json');
 
 if (!existsSync(audioDir)) {
   console.error(`[gen] ${audioDir} missing — nothing to generate`);
@@ -107,8 +105,7 @@ for (const s of samples) {
 
 const manifest = {
   version: 1,
-  generatedAt: new Date().toISOString(),
-  source: 'public/audio/ (mirrors chunk-surfer)',
+  source: 'public/audio/',
   groups,
   samples: dedup,
 };
