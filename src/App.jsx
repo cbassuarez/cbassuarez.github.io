@@ -4,7 +4,7 @@ import { fetchTmaydStatus } from './tmayd/tmaydApi';
 import { PortfolioIndexPage, NusCaseStudyPage } from './portfolio/PortfolioPages';
 import BoardPage from './board/BoardPage';
 
-const SITE_DOMAIN = 'cbassuarez.com';
+const SITE_NAME = 'seb suarez';
 const OPERATOR_NAME = 'seb suarez';
 const OPERATOR_IMAGE = '/seb-portrait.jpg';
 const FEED_API_BASE = import.meta.env.VITE_FEED_API_BASE || 'https://seb-feed.cbassuarez.workers.dev';
@@ -774,7 +774,7 @@ function MarkdownRoutePage({ title, subtitle, sourcePath }) {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>{subtitle}</i>
         </p>
@@ -810,7 +810,7 @@ function RecentWorksPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>recent</i>
         </p>
@@ -1016,7 +1016,7 @@ function LabsDirectoryPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>labs</i>
         </p>
@@ -1082,7 +1082,7 @@ function AboutPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>about</i>
         </p>
@@ -1157,7 +1157,7 @@ function PressPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>press</i>
         </p>
@@ -1264,7 +1264,7 @@ function WorksPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>works</i>
         </p>
@@ -1489,8 +1489,8 @@ function SiteStatus() {
     };
   }, []);
   return (
-    <div style={{ overflowWrap: 'anywhere' }}>
-      <p aria-live="polite" aria-atomic="true" style={{ marginBottom: status ? '0.5em' : 0 }}>{status}</p>
+    <div>
+      <p aria-live="polite" aria-atomic="true">{status}</p>
       <p>
         <code>ssh ssh.cbassuarez.com</code> · <code>gemini://gemini.cbassuarez.com/</code>{' '}
         <small>(Gemini client required; <a href="/access#gemini">how to connect</a>)</small>
@@ -1505,7 +1505,7 @@ function SplitPaneLayout({ children, naturalHeight = false }) {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>cybernetic artist homepage</i>
         </p>
@@ -1779,7 +1779,7 @@ function HomePage({ shellMode = false }) {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>cybernetic artist homepage</i>
         </p>
@@ -2022,7 +2022,7 @@ function FeedPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>what is seb doing // live feed</i>
         </p>
@@ -2139,7 +2139,7 @@ function GuestbookPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>guestbook.exe [NEW] // full history</i>
         </p>
@@ -2509,7 +2509,7 @@ function ContactPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>contact seb</i>
         </p>
@@ -2694,7 +2694,7 @@ function TalkRecapPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>dma — april 2026</i>
         </p>
@@ -2976,7 +2976,7 @@ function ColophonPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>colophon</i>
         </p>
@@ -3020,7 +3020,7 @@ function AccessPage() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>access</i>
         </p>
@@ -3202,7 +3202,7 @@ function NotFoundPlain({ isRoomPage = false }) {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>404 // not found</i>
         </p>
@@ -3281,7 +3281,7 @@ const sectionTitleStyle = { fontStyle: 'italic', margin: '1.2em 0 0.4em', textAl
   return (
     <>
       <center>
-        <h1 style={{ marginBottom: 0 }}>{SITE_DOMAIN}</h1>
+        <h1 style={{ marginBottom: 0 }}>{SITE_NAME}</h1>
         <p style={{ margin: '0.2em 0' }}>
           <small>
             <i>404 // not found</i> · <i>occupied</i>
