@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-const SITE_DOMAIN = 'cbassuarez.com';
+const SITE_NAME = 'seb suarez';
 const TOKEN_KEY = 'cbassuarez:messages-token';
 const TURNSTILE_ACTION = 'message_v1'; // keep in step with workers/seb-feed/src/messages/routes.ts
 
@@ -41,7 +41,7 @@ function Header() {
   return (
     <>
       <center>
-        <h1>{SITE_DOMAIN}</h1>
+        <h1>{SITE_NAME}</h1>
         <p>
           <i>board</i>
         </p>

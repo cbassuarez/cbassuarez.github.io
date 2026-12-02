@@ -43,10 +43,10 @@ SITE_REPO_URL = "https://github.com/cbassuarez/cbassuarez.github.io"
 # `wrangler secret put GAM_SERVICE_ACCOUNT_PRIVATE_KEY`  # paste full PEM including BEGIN/END lines
 # `wrangler secret put GAM_SLOT_SIZES`                   # optional, e.g. "300x250,728x90"
 THIS_PERSON_SHOW_TIME = "false"
-# Board, DMs and replies (src/messages):
+# Board, DMs, replies and the owner-written site status (src/messages):
 # `wrangler secret put MESSAGES_SECRET`              # random 32+ bytes; HMAC key for sender tags
 # `wrangler secret put RELAY_SECRET`                 # same value as the Fly secret on cbassuarez-cli
-# `wrangler secret put MESSAGES_ADMIN_CREDENTIALS`   # your relay credential (cli-server prints it: ssh ... whoami)
+# `wrangler secret put MESSAGES_ADMIN_CREDENTIALS`   # your SSH relay credential (cli-server prints it: ssh ... whoami)
 
 [[kv_namespaces]]
 binding = "HITS_KV"

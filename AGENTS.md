@@ -2,6 +2,17 @@
 
 Operating notes for AI collaborators working in this repo.
 
+## Main site and non-lab review pages: no CSS
+
+The user-facing site heading is `seb suarez`; domain names remain addresses.
+New non-lab pages, including local review documents, use the homepage's native
+HTML and browser defaults. Do not add CSS, custom fonts, palettes, styled cards,
+or a separate visual system. Use semantic HTML and native attributes for tables,
+images, and controls. Existing mechanical sizing needed by embedded media and
+responsive tools must not be removed in a way that breaks their operation.
+Labs are excluded from this main-site rule; preserve specifically approved lab
+interfaces and follow the lab guidance below for other lab work.
+
 ## Labs front-end: no decorative CSS
 
 We optimize for **connection** — literal (working APIs, real-time data flow,
@@ -27,10 +38,9 @@ If a lab needs to show text (title, hint, instruction), draw it into the
 canvas with `ctx.fillText` or render it as a single unstyled DOM node.
 Browser defaults handle the rest.
 
-**Scope: labs only** (`/labs/*`, served from `public/labs/`). The main site
-(`/`, `/works`, `/contact`, `/about`) and the Praetorius-skinned outputs
-(`/labs/works-list/`, `/labs/work-list/`) keep their branded design system —
-those are different work.
+**Scope: labs only** (`/labs/*`, served from `public/labs/`). Main-site and
+non-lab review pages follow the native-HTML rule above. The former works-list
+routes redirect to the single `/works` page.
 
 ## What "connection" means in practice
 

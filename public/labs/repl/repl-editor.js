@@ -4536,15 +4536,15 @@
   // keymap — privileged transport bindings; do not reach outside the editor.
   // ============================================================================
 
+  function tabOrCompletion(view) {
+    if (completionStatus(view.state) === 'active') return acceptCompletion(view);
+    view.dispatch(view.state.replaceSelection('  '));
+    return true;
+  }
+
   function makeKeymap(callbacks, viewRef) {
     const cmd = callbacks || {};
-    const tabBinding = (view) => {
-      if (completionStatus(view.state) === 'active') {
-        return acceptCompletion(view);
-      }
-      view.dispatch(view.state.replaceSelection('  '));
-      return true;
-    };
+    const tabBinding = tabOrCompletion;
     const completionMoveDown = (view) => {
       if (typeof moveCompletionSelection === 'function') {
         const move = moveCompletionSelection(true);
@@ -4863,7 +4863,16 @@
       },
 
       focus() {
-        view.focus();
+        // Transport, patch loading and closing a panel should not summon the
+        // on-screen keyboard. A direct tap in the editor still focuses normally.
+        if (!root.ReplDevice || root.ReplDevice.shouldFocusEditor()) view.focus();
+      },
+
+      runEditingAction(action) {
+        if (action === 'tab') return tabOrCompletion(view);
+        if (action === 'outdent') return indentLess(view);
+        if (action === 'complete') return startCompletion(view);
+        return false;
       },
 
       getCursor() {

@@ -58,6 +58,7 @@
     const examplePopoverList = document.getElementById('example-popover-list');
     const examplePopoverSearch = document.getElementById('example-popover-search');
     const examplePopoverCount = document.getElementById('example-popover-count');
+    document.getElementById('example-close')?.addEventListener('click', () => closeExamplePopover());
     const exampleCurrentLabel = document.getElementById('example-current-label');
     const tutorialNav = document.getElementById('tutorial-nav');
     const tutorialPrevBtn = document.getElementById('tutorial-prev');
@@ -68,6 +69,7 @@
     const commandPopoverList = document.getElementById('command-popover-list');
     const commandPopoverSearch = document.getElementById('command-popover-search');
     const commandPopoverCount = document.getElementById('command-popover-count');
+    document.getElementById('command-close')?.addEventListener('click', () => closeCommandPopover());
     const replSkeletonScreen = document.getElementById('repl-skeleton-screen');
     const replSkeletonStatus = document.getElementById('repl-skeleton-status');
   let videoExamplesEnabled = true;
@@ -10066,6 +10068,14 @@ if (block.voice === 'video' || block.voice === 'video-gen') {
       parseForDiagnostics: (text) => (
         window.ReplDSL && window.ReplDSL.parse ? window.ReplDSL.parse(text) : { ok: true }
       ),
+    });
+    document.querySelectorAll('[data-editor-action]').forEach((button) => {
+      // Keep an existing editor selection and on-screen keyboard while using
+      // the touch equivalents of keys that iOS's keyboard does not expose.
+      button.addEventListener('pointerdown', (event) => event.preventDefault());
+      button.addEventListener('click', () => {
+        editorAPI.runEditingAction(button.dataset.editorAction);
+      });
     });
     applyScoreGridState(readScoreGridPreference(), { quiet: true });
   }
