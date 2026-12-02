@@ -44,6 +44,37 @@ const WEBSAFE_LINK_COLORS = [
 ];
 const VISITED_LINK_COLOR = '#551A8B';
 
+const SOFTWARE_ENTRIES = [
+  {
+    key: 'dmosh',
+    label: 'dmosh',
+    href: 'https://dmosh.com',
+    still: '/media/portfolio/dmosh.png',
+    description: 'datamoshing in the browser and on the desktop'
+  },
+  {
+    key: 'tenney',
+    label: 'Tenney',
+    href: 'https://tenney.app',
+    still: '/media/portfolio/tenney.png',
+    description: 'just-intonation tuner, lattice and scale builder'
+  },
+  {
+    key: 'nus',
+    label: 'nus',
+    href: 'https://cbassuarez.com/nus.dev/',
+    still: '/media/portfolio/nus/thumb.png',
+    description: 'terminal, browser and code editor in one window'
+  },
+  {
+    key: 'phase-space',
+    label: 'phase-space',
+    href: 'https://cbassuarez.com/phase-space/',
+    still: '/media/portfolio/phase-space.png',
+    description: 'strange-attractor sandbox and visual instrument'
+  }
+];
+
 const LAB_ENTRIES = [
   {
     key: 'to-complete',
@@ -1597,6 +1628,31 @@ function TerminalAccessLinks() {
   );
 }
 
+function HomeProjectLinks({ entries }) {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gap: '1.25em',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))'
+      }}
+    >
+      {entries.map((entry) => (
+        <a
+          key={entry.key}
+          href={entry.href}
+          style={{ color: 'inherit', display: 'block', textDecoration: 'none' }}
+        >
+          <LabStill entry={entry} />
+          <strong style={{ textDecoration: 'underline' }}>{entry.label}</strong>
+          <br />
+          <small>{entry.description}</small>
+        </a>
+      ))}
+    </div>
+  );
+}
+
 function HomePage({ shellMode = false }) {
   const isMobile = useIsMobile();
   const hits = useTruthfulHitCounter();
@@ -1668,28 +1724,8 @@ function HomePage({ shellMode = false }) {
     LAB_ENTRIES.find((entry) => entry.key === 'string')
   ].filter(Boolean);
 
-  const activeWorksLines = (
-    <div
-      style={{
-        display: 'grid',
-        gap: '1.25em',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))'
-      }}
-    >
-      {activeWorksEntries.map((entry) => (
-        <a
-          key={entry.key}
-          href={entry.href}
-          style={{ color: 'inherit', display: 'block', textDecoration: 'none' }}
-        >
-          <LabStill entry={entry} />
-          <strong style={{ textDecoration: 'underline' }}>{entry.label}</strong>
-          <br />
-          <small>{entry.description}</small>
-        </a>
-      ))}
-    </div>
-  );
+  const activeWorksLines = <HomeProjectLinks entries={activeWorksEntries} />;
+  const softwareLines = <HomeProjectLinks entries={SOFTWARE_ENTRIES} />;
 
   if (shellMode) {
     return (
@@ -1779,6 +1815,9 @@ function HomePage({ shellMode = false }) {
           <small>pieces that are live right now.</small>
         </p>
         {activeWorksLines}
+
+        <h2 id="software">software</h2>
+        {softwareLines}
       </>
     );
   }
@@ -1857,6 +1896,9 @@ function HomePage({ shellMode = false }) {
             <small>pieces that are live right now.</small>
           </p>
           {activeWorksLines}
+
+          <h3 id="software">software</h3>
+          {softwareLines}
 
           <h3>social</h3>
           <ul>
@@ -1994,6 +2036,9 @@ function HomePage({ shellMode = false }) {
                   <small>pieces that are live right now.</small>
                 </p>
                 {activeWorksLines}
+
+                <h2 id="software">software</h2>
+                {softwareLines}
               </td>
             </tr>
           </tbody>
