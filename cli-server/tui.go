@@ -216,6 +216,9 @@ const (
 
 func classifyLink(raw string) (linkKind, string) {
 	u := strings.TrimSpace(raw)
+	if strings.HasPrefix(u, "letter:") {
+		return linkHere, u
+	}
 	if strings.HasPrefix(u, geminiHost) {
 		path := strings.TrimSuffix(strings.TrimPrefix(u, geminiHost), "/")
 		switch path {
@@ -296,14 +299,16 @@ type docLink struct {
 }
 
 type rendered struct {
-	lines []string
-	links []docLink
+	lines     []string
+	links     []docLink
+	blockRows []int // semantic block starts; retained across reflow
 }
 
 func renderDoc(blocks []gemBlock, width, accent int) rendered {
 	var r rendered
 	add := func(s string) { r.lines = append(r.lines, s) }
 	for _, b := range blocks {
+		r.blockRows = append(r.blockRows, len(r.lines))
 		switch b.kind {
 		case "blank":
 			if len(r.lines) > 0 && r.lines[len(r.lines)-1] != "" {
@@ -364,7 +369,11 @@ func renderDoc(blocks []gemBlock, width, accent int) rendered {
 					prefix = "  "
 				}
 				dl.plain = append(dl.plain, prefix+l)
-				add(fg(accent) + prefix + sgrReset + link(b.url, sgrUnder+l+sgrReset))
+				if strings.HasPrefix(b.url, "letter:") {
+					add(fg(accent) + prefix + sgrReset + sgrUnder + l + sgrReset)
+				} else {
+					add(fg(accent) + prefix + sgrReset + link(b.url, sgrUnder+l+sgrReset))
+				}
 			}
 			r.links = append(r.links, dl)
 		}

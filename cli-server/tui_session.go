@@ -66,22 +66,61 @@ func (m *tuiModel) tick(dt float64) bool {
 }
 
 func runPortfolioTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
+	runTUI(s, c, v, keys, false)
+}
+func runLetterTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
+	runTUI(s, c, v, keys, true)
+}
+func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter bool) {
 	pty, winCh, _ := s.Pty()
-	m := newTUIModel(c.Portfolio("portfolio"), c.Portfolio("portfolio-nus"), pty.Window.Width, pty.Window.Height)
+	if letter && (pty.Term == "dumb" || pty.Window.Width < 24 || pty.Window.Height < 10) {
+		fmt.Fprint(crlfWriter{s}, c.Letter()+"\nplain reading edition. use a terminal of at least 24 columns and 10 rows to enter.\n")
+		return
+	}
+	var m *tuiModel
+	if letter {
+		text := FallbackLetter
+		if c.mu.TryLock() {
+			if c.letter != "" {
+				text = c.letter
+			}
+			c.mu.Unlock()
+		}
+		m = newLetterModel(text, pty.Window.Width, pty.Window.Height)
+	} else {
+		m = newTUIModel(c.Portfolio("portfolio"), c.Portfolio("portfolio-nus"), pty.Window.Width, pty.Window.Height)
+	}
 	m.c, m.v = c, v
 	m.clock = time.Now
 	m.later = make(chan func(), 16)
 	m.done = make(chan struct{})
 	defer close(m.done)
 	fmt.Fprint(s, "\x1b[?1049h\x1b[?25l\x1b[2J")
-	defer fmt.Fprint(s, "\x1b[?25h\x1b[?1049l"+tuiText.Bye+"\r\n")
+	defer fmt.Fprint(s, sgrReset+"\x1b[?25h\x1b[?1049l"+tuiText.Bye+"\r\n")
+	graphics := newTerminalGraphics(s)
+	defer graphics.Close()
+	var graphicsChanged <-chan struct{}
+	if letter {
+		keys, graphicsChanged = graphics.FilterKeys(keys, m.done)
+		_ = graphics.Probe()
+		go c.Letter()
+	}
 
 	var mu sync.Mutex // guards m and sw
 	sw := &screenWriter{w: s}
 	draw := func() {
 		mu.Lock()
 		defer mu.Unlock()
-		sw.draw(m.frame())
+		m.graphicsSupported = graphics.Supported()
+		lines := m.frame()
+		img, col, row, cols, rows := m.letterPlate()
+		if img == nil {
+			_ = graphics.Clear()
+		}
+		sw.draw(lines)
+		if img != nil {
+			_ = graphics.Draw(m.top().imgURL, img, terminalImagePlacement{Row: row, Col: col, Columns: cols, Rows: rows})
+		}
 	}
 	draw()
 
@@ -106,6 +145,9 @@ func runPortfolioTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
 				return
 			}
 			if intent != nil {
+				if intent.kind != "copy" {
+					_ = graphics.Clear()
+				}
 				m.perform(intent, s, c, v, keys, &mu)
 				if intent.kind != "copy" {
 					mu.Lock()
@@ -134,14 +176,15 @@ func runPortfolioTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
 				continue
 			}
 			mu.Lock()
-			m.w, m.h = win.Width, win.Height
-			for _, sc := range m.stack {
-				sc.cacheW = 0
-			}
-			m.clampScroll()
+			m.resize(win.Width, win.Height)
+			_ = graphics.Clear()
 			sw.reset()
 			mu.Unlock()
 			draw()
+		case <-graphicsChanged:
+			draw()
+		case <-s.Context().Done():
+			return
 		case <-idle.C:
 			return
 		}
@@ -159,7 +202,12 @@ func (m *tuiModel) perform(in *tuiIntent, s ssh.Session, c *Content, v Visitor, 
 		mu.Unlock()
 	case "string":
 		fmt.Fprint(s, "\x1b[2J\x1b[H")
-		playString(s, c, v, keys)
+		reason := playStringInLetter(s, c, v, keys)
+		latest, _, _ := s.Pty()
+		mu.Lock()
+		m.resize(latest.Window.Width, latest.Window.Height)
+		m.status = reason
+		mu.Unlock()
 		fmt.Fprint(s, "\x1b[2J")
 	case "dm":
 		m.runInput(s, keys, mu, dmPrompt(v), func(t string) string { return c.SendDM(v, t) })

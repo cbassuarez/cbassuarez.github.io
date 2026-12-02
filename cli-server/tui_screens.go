@@ -68,22 +68,26 @@ type tuiIntent struct {
 }
 
 type tuiModel struct {
-	doc     gemDoc
-	caseDoc gemDoc
-	stack   []*screen
-	sel     int
-	w, h    int
-	quit    bool
-	intent  *tuiIntent
-	status  string
-	marks   *marks
-	marksW  int
-	token   int
-	later   chan func() // background results, applied in the key loop
-	done    chan struct{}
-	c       *Content
-	v       Visitor
-	clock   func() time.Time // set in a session; nil in tests
+	doc               gemDoc
+	caseDoc           gemDoc
+	stack             []*screen
+	sel               int
+	w, h              int
+	quit              bool
+	intent            *tuiIntent
+	status            string
+	marks             *marks
+	marksW            int
+	token             int
+	later             chan func() // background results, applied in the key loop
+	done              chan struct{}
+	c                 *Content
+	v                 Visitor
+	clock             func() time.Time // set in a session; nil in tests
+	letterMode        bool
+	graphicsSupported bool
+	draft             []rune
+	composer          *letterComposer
 }
 
 // doublePress is how soon after a page appears an enter is taken to be the
@@ -164,6 +168,9 @@ func (m *tuiModel) blockRows() int {
 
 // contentW is the width of the text beside the bar and the marks' column.
 func (m *tuiModel) contentW() int {
+	if m.letterMode && m.top().kind == "doc" {
+		return m.letterTextWidth()
+	}
 	if w := m.markW(); w > 0 {
 		return m.inner() - w - 4
 	}
@@ -175,6 +182,9 @@ func (m *tuiModel) bodyRows() int { return m.height() - 4 }
 
 // docBodyHeight is a document's text height: the body less its title chip.
 func (m *tuiModel) docBodyHeight(s *screen) int {
+	if m.letterMode {
+		return max(1, m.height()-7)
+	}
 	if n := m.bodyRows() - 1; n > 1 {
 		return n
 	}
@@ -419,6 +429,10 @@ func (m *tuiModel) send(f func()) {
 
 // open does what a link says: inside the TUI wherever it can.
 func (m *tuiModel) open(l docLink) {
+	if strings.HasPrefix(l.target, "letter:") {
+		m.openLetter(l.target)
+		return
+	}
 	switch l.kind {
 	case linkWeb:
 		s := m.sub("info", tuiText.WebTitle)
@@ -470,6 +484,11 @@ func (m *tuiModel) openHere(l docLink) {
 	}
 	switch t := l.target; {
 	case t == "case":
+		if m.letterMode && m.caseDoc.title == "" && len(m.caseDoc.sections) == 0 && c != nil {
+			s := m.sub("doc", "nus · case study")
+			m.async(s.title, func() (*screen, string) { s.blocks = flatten(parseGemDoc(c.Portfolio("portfolio-nus"))); return s, "" })
+			return
+		}
 		s := m.sub("doc", "nus · case study")
 		s.blocks = flatten(m.caseDoc)
 		m.push(s)
@@ -556,6 +575,9 @@ var keyHandlers = map[string]func(m *tuiModel, s *screen, key string) bool{}
 // handle applies one key. Anything that needs the ssh session becomes an intent.
 func (m *tuiModel) handle(key string) {
 	m.status = ""
+	if m.letterMode && m.handleLetterKey(key) {
+		return
+	}
 	s := m.top()
 	if h, ok := keyHandlers[s.kind]; ok && h(m, s, key) {
 		return
@@ -577,7 +599,7 @@ func (m *tuiModel) handle(key string) {
 	if isEnter(key) && m.clock != nil && m.clock().Sub(s.shownAt) < doublePress {
 		return
 	}
-	if s.kind != "home" {
+	if !m.letterMode && s.kind != "home" {
 		if d := digitKey(key, len(m.doc.sections)); d >= 0 {
 			m.openProject(d)
 			return
@@ -765,6 +787,9 @@ func (m *tuiModel) block(chosen bool, colour, markColour int, left, right []stri
 // frame draws the whole screen: every line at most m.w wide, exactly m.h lines.
 func (m *tuiModel) frame() []string {
 	s := m.top()
+	if m.letterMode && (s.kind == "doc" || s.kind == "image" || s.kind == "letter-compose" || s.kind == "letter-sending" || s.kind == "loading" || s.kind == "info") {
+		return m.letterFrame()
+	}
 	if s.kind == "home" {
 		return m.homeFrame()
 	}

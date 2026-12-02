@@ -180,7 +180,7 @@ func (c *Content) SendDM(v Visitor, text string) string {
 	out := "sent. only seb reads it, and it fades over ten days once read.\n"
 	if r.RepliesPossible {
 		if v.Surface == "gemini" {
-			out += "seb's reply will be at gemini://gemini.cbassuarez.com/mail, with this certificate.\n"
+			out += "if seb replies, it will be at gemini://gemini.cbassuarez.com/mail, with this certificate.\n"
 		} else {
 			out += "check for a reply with the same key:  ssh ssh.cbassuarez.com mail\n"
 		}

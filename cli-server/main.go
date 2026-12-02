@@ -4,14 +4,9 @@
 // from the Cloudflare worker (https://seb-feed.cbassuarez.workers.dev) and
 // renders the same hand-typed-letter prose for every page.
 //
-// Connections are one-shot:
-//
-//	ssh ssh.cbassuarez.com           -> the letter
-//	ssh ssh.cbassuarez.com feed      -> feed prose
-//	ssh ssh.cbassuarez.com room      -> /404 anteroom prose
-//	gemini://gemini.cbassuarez.com/  -> the letter (with => links)
-//
-// No REPL, no auth. Match the aesthetic of /humans.txt.
+// A no-command PTY enters The Letter. Plain stdout and direct commands stay
+// streamable. Public reading is anonymous; a key/certificate supplies an
+// optional return address. Owner actions require the worker allowlist.
 package main
 
 import (

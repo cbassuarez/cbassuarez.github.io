@@ -22,7 +22,15 @@ i'm seb. i make cybernetic music systems.
 some of the work is here to read. some of it happens between
 people on the site.
 
+one place to start is CONSTRUCTIONS: six light sculptures,
+played through a network of switches. the paper follows how
+they came to be.
+
 from here:
+
+  ssh -t ssh.cbassuarez.com
+  enter the letter. arrows choose, enter opens, esc returns,
+  q leaves. in a pipe, the letter stays plain text.
 
 to read:
   ssh portfolio@ssh.cbassuarez.com
@@ -49,7 +57,7 @@ other ways in:
   gemini://gemini.cbassuarez.com/
   the letter, portfolio and messages in a Gemini browser.
 
-this letter ends here. each command above starts a new visit.
+this plain-text letter ends here. each command above starts a new visit.
 
 — seb
 `
@@ -391,7 +399,7 @@ func (c *Content) renderContact() string {
 		"",
 		"  gemini://gemini.cbassuarez.com/dm   the same, over gemini",
 		"",
-		"messages fade over ten days. i read every one, and answer most.",
+		"messages fade over ten days once read. if i reply here, come back with the same key.",
 		"",
 		"— seb",
 		"",

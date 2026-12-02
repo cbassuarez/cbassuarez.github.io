@@ -1,16 +1,14 @@
 package main
 
-// `ssh -t ssh.cbassuarez.com string`: play /labs/string from a terminal.
-// The terminal joins the same room as the browsers. You can't hear anything
-// here; the people in the browser hear you. Space plucks, arrows move along
-// the string, q leaves.
+// String joins the existing browser room. The picture below follows actual
+// pluck events; an idle room stays still. This terminal does not make sound.
 
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gliderlabs/ssh"
@@ -18,9 +16,9 @@ import (
 )
 
 const (
-	stringTrackWidth = 48
 	stringSessionMax = 10 * time.Minute
 	stringShowFor    = 2500 * time.Millisecond
+	stringPluckMax   = 32
 )
 
 type stringEvent struct {
@@ -32,170 +30,345 @@ type stringEvent struct {
 	Cursors []stringEvent `json:"cursors"`
 }
 
-type stringState struct {
-	mu     sync.Mutex
-	me     string
-	pos    float64
-	seen   map[string]time.Time
-	plucks []stringEvent
+type stringPluck struct {
+	x     float64
+	at    time.Time // arrival here, not a claim about acoustic latency
+	local bool      // a successful socket write, not a remote acknowledgement
 }
 
-func (st *stringState) note(e stringEvent) {
-	st.mu.Lock()
-	defer st.mu.Unlock()
-	now := time.Now()
+type stringState struct {
+	me        string
+	pos       float64
+	seen      map[string]time.Time
+	plucks    []stringPluck
+	joined    bool
+	localSent int
+	received  int
+}
+
+func stringPosition(x float64) float64 {
+	if math.IsNaN(x) || math.IsInf(x, 0) {
+		return 0.5
+	}
+	return minf(1, maxf(0, x))
+}
+
+func (st *stringState) note(e stringEvent, now time.Time) {
+	if st.seen == nil {
+		st.seen = map[string]time.Time{}
+	}
 	switch e.Type {
 	case "hello":
-		st.me = e.Who
+		st.me, st.joined = e.Who, true
 		for _, c := range e.Cursors {
 			st.seen[c.Who] = now
 		}
+		// The hello also contains historical plucks. Do not animate them as
+		// new events or count them as someone playing during this visit.
 	case "join", "cursor":
 		st.seen[e.Who] = now
+	case "leave":
+		delete(st.seen, e.Who)
 	case "pluck":
 		st.seen[e.Who] = now
-		e.T = now.UnixMilli()
-		st.plucks = append(st.plucks, e)
+		st.received++
+		st.addPluck(stringPosition(e.X), now, false)
 	}
 }
 
-// line draws the string as one row: plucks as marks along it, you as ^.
-func (st *stringState) line() string {
-	st.mu.Lock()
-	defer st.mu.Unlock()
-	now := time.Now()
-	cells := []rune(strings.Repeat("-", stringTrackWidth))
+func (st *stringState) addPluck(x float64, now time.Time, local bool) {
+	st.plucks = append(st.plucks, stringPluck{x: x, at: now, local: local})
+	if len(st.plucks) > stringPluckMax {
+		st.plucks = st.plucks[len(st.plucks)-stringPluckMax:]
+	}
+}
+
+func (st *stringState) prune(now time.Time) {
 	keep := st.plucks[:0]
 	for _, p := range st.plucks {
-		age := now.Sub(time.UnixMilli(p.T))
-		if age > stringShowFor {
-			continue
+		if now.Sub(p.at) >= 0 && now.Sub(p.at) < stringShowFor {
+			keep = append(keep, p)
 		}
-		keep = append(keep, p)
-		i := int(p.X * float64(stringTrackWidth-1))
-		mark := 'o'
-		if p.Who == st.me {
-			mark = '*'
-		}
-		if age > stringShowFor/2 {
-			mark = '.'
-		}
-		cells[i] = mark
 	}
 	st.plucks = keep
-	here := 0
 	for who, at := range st.seen {
-		if who != st.me && now.Sub(at) < time.Minute {
-			here++
+		if now.Sub(at) >= time.Minute {
+			delete(st.seen, who)
 		}
 	}
-	cursor := strings.Repeat(" ", int(st.pos*float64(stringTrackWidth-1))) + "^"
-	return fmt.Sprintf("\r\x1b[2K  [%s]  %d other%s here\r\n\x1b[2K   %s\x1b[1A\r", string(cells), here, plural(here), cursor)
 }
 
-func plural(n int) string {
-	if n == 1 {
+// stringWave is a bounded, event-driven trace. Its expansion measures elapsed
+// time since a sent/received event, not a simulated or measured audio waveform.
+func stringWave(plucks []stringPluck, width int, now time.Time) []string {
+	if width < 1 {
+		return nil
+	}
+	const rows = 5
+	cells := make([][]rune, rows)
+	for y := range cells {
+		cells[y] = []rune(strings.Repeat(" ", width))
+	}
+	for x := 0; x < width; x++ {
+		cells[2][x] = '─'
+	}
+	for _, p := range plucks {
+		age := now.Sub(p.at)
+		if age < 0 || age >= stringShowFor {
+			continue
+		}
+		progress := float64(age) / float64(stringShowFor)
+		origin := int(stringPosition(p.x) * float64(width-1))
+		radius := progress * float64(width) * 0.65
+		for x := 0; x < width; x++ {
+			distance := math.Abs(float64(x - origin))
+			envelope := maxf(0, 1-math.Abs(distance-radius)/4) * (1 - progress)
+			y := 2 - int(math.Round(2*envelope*math.Cos((distance-radius)*0.75)))
+			if y != 2 && y >= 0 && y < rows {
+				cells[y][x] = '·'
+			}
+		}
+		mark := 'o'
+		if p.local {
+			mark = '*'
+		}
+		if progress > 0.7 {
+			mark = '·'
+		}
+		cells[2][origin] = mark
+	}
+	lines := make([]string, rows)
+	for y := range cells {
+		lines[y] = string(cells[y])
+	}
+	return lines
+}
+
+func stringClip(text string, width int) string {
+	if width < 1 {
 		return ""
 	}
-	return "s"
+	r := []rune(text)
+	if len(r) > width {
+		r = r[:width]
+	}
+	return string(r)
 }
 
-func playString(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
-	out := crlfWriter{s}
+// frame uses the actual PTY dimensions. Even a small terminal gets a bounded
+// frame; there is no hidden 48-column track extending beyond its right edge.
+func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
+	if w < 1 {
+		w = 80
+	}
+	if h < 1 {
+		h = 24
+	}
+	st.prune(now)
+	lines := make([]string, h)
+	margin := 2
+	if w < 30 {
+		margin = 1
+	}
+	width := w - margin*2
+	if width < 1 {
+		width, margin = 1, 0
+	}
+	put := func(row int, text string) {
+		if row >= 0 && row < h {
+			lines[row] = strings.Repeat(" ", margin) + stringClip(text, width)
+		}
+	}
+	put(0, "String")
+	if h < 9 {
+		put(1, "space plucks; q returns")
+		if h > 3 {
+			put(2, "sound: enabled browsers")
+		}
+		if h > 4 {
+			put(h-1, stringWave(st.plucks, width, now)[2])
+		}
+		return lines
+	}
+	if width < 58 || h < 18 {
+		put(1, "sound-enabled browsers hear you.")
+		put(2, "this terminal is silent.")
+	} else {
+		put(1, "one shared instrument. you are one string.")
+		put(2, "sound happens in browsers with sound enabled; this terminal is silent.")
+	}
+	waveCount := min(5, max(1, h-8))
+	waveTop := 3 + max(0, (h-13)/2)
+	wave := stringWave(st.plucks, width, now)
+	first := (len(wave) - waveCount) / 2
+	for i := 0; i < waveCount; i++ {
+		put(waveTop+i, wave[first+i])
+	}
+	cursor := int(stringPosition(st.pos) * float64(width-1))
+	put(waveTop+waveCount, strings.Repeat(" ", cursor)+"^")
+	state := "joining the room…"
+	if st.joined {
+		state = fmt.Sprintf("%d sent here · %d received", st.localSent, st.received)
+	}
+	if h >= 18 && width >= 58 {
+		put(h-5, "a sent mark does not confirm anyone heard it.")
+	}
+	put(h-4, state)
+	put(h-3, "* sent here; o received")
+	put(h-2, "space pluck · ←/→ position")
+	leave := "q/esc leave String"
+	if embedded {
+		leave = "q/esc return to letter"
+	}
+	put(h-1, leave)
+	for i, row := range lines {
+		if i == 0 {
+			lines[i] = sgrBold + row + sgrReset
+		} else if i >= waveTop && i < waveTop+waveCount {
+			lines[i] = strings.NewReplacer("*", fg(colOrnament)+sgrBold+"*"+sgrReset, "o", sgrBold+"o"+sgrReset).Replace(row)
+		}
+	}
+	return lines
+}
+
+// playString owns a clean standalone terminal visit. A Letter visit calls the
+// embedded version so the outer alternate screen is not entered or left twice.
+func playString(s ssh.Session, c *Content, v Visitor, keys <-chan string) string {
+	fmt.Fprint(s, "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H")
+	reason := playStringSession(s, c, v, keys, false)
+	fmt.Fprint(s, sgrReset+"\x1b[?25h\x1b[?1049l")
+	if reason != "" {
+		fmt.Fprint(crlfWriter{s}, reason+"\n")
+	} else {
+		fmt.Fprint(crlfWriter{s}, "left String.\n")
+	}
+	return reason
+}
+
+func playStringInLetter(s ssh.Session, c *Content, v Visitor, keys <-chan string) string {
+	return playStringSession(s, c, v, keys, true)
+}
+
+func playStringSession(s ssh.Session, c *Content, v Visitor, keys <-chan string, embedded bool) string {
 	httpURL, err := url.Parse(c.WorkerURL + "/api/string/socket")
-	if err != nil {
-		fmt.Fprint(out, "the string is unreachable right now.\n")
-		return
+	if err != nil || (httpURL.Scheme != "http" && httpURL.Scheme != "https") || httpURL.Host == "" {
+		return "the string is unreachable right now. return and try again."
 	}
 	wsURL := *httpURL
 	wsURL.Scheme = strings.Replace(httpURL.Scheme, "http", "ws", 1)
-
 	headers := signRelay(c.RelaySecret, "GET", httpURL, nil, v, time.Now())
 	if c.RelaySecret == "" {
 		headers = map[string][]string{}
 	}
 	headers.Set("User-Agent", userAgent)
-	conn, _, err := websocket.DefaultDialer.Dial(wsURL.String(), headers)
+	dialer := *websocket.DefaultDialer
+	dialer.HandshakeTimeout = 5 * time.Second
+	conn, _, err := dialer.DialContext(s.Context(), wsURL.String(), headers)
 	if err != nil {
-		fmt.Fprint(out, "the string is unreachable right now.\n")
-		return
+		return "the string is unreachable right now. return and try again."
 	}
 	defer conn.Close()
+	conn.SetReadLimit(64 << 10)
 
 	st := &stringState{pos: 0.5, seen: map[string]time.Time{}}
 	if v.Credential != "" {
-		// Start somewhere of your own along the string.
 		st.pos = float64(int(v.Credential[0])%40+5) / 50
 	}
+	pty, winCh, _ := s.Pty()
+	w, h := pty.Window.Width, pty.Window.Height
+	sw := &screenWriter{w: s}
+	draw := func() { sw.draw(st.frame(w, h, time.Now(), embedded)) }
+	draw()
 
-	fmt.Fprint(out, "String: one shared instrument, and you are one string on it.\n")
-	fmt.Fprint(out, "people in the browser hear you; you'll see their plucks.\n")
-	fmt.Fprint(out, "space plucks · left/right move · q leaves\n\n\n")
-
-	done := make(chan struct{})
-	var once sync.Once
-	stop := func() { once.Do(func() { close(done) }) }
-
-	go func() { // the room
-		defer stop()
+	events := make(chan stringEvent, 16)
+	closed := make(chan struct{})
+	finished := make(chan struct{})
+	defer close(finished)
+	go func() {
+		defer close(closed)
 		for {
 			_, raw, err := conn.ReadMessage()
 			if err != nil {
 				return
 			}
-			var e stringEvent
-			if json.Unmarshal(raw, &e) == nil {
-				st.note(e)
+			var event stringEvent
+			if json.Unmarshal(raw, &event) != nil {
+				continue
+			}
+			select {
+			case events <- event:
+			case <-finished:
+				return
 			}
 		}
 	}()
-
-	send := func(msg map[string]any) {
-		b, _ := json.Marshal(msg)
-		_ = conn.WriteMessage(websocket.TextMessage, b)
+	send := func(msg map[string]any) error {
+		_ = conn.SetWriteDeadline(time.Now().Add(2 * time.Second))
+		return conn.WriteJSON(msg)
 	}
-
-	ticker := time.NewTicker(100 * time.Millisecond)
+	ticker := time.NewTicker(80 * time.Millisecond)
 	defer ticker.Stop()
 	limit := time.NewTimer(stringSessionMax)
 	defer limit.Stop()
+	greeting := time.NewTimer(8 * time.Second)
+	defer greeting.Stop()
 	for {
 		select {
-		case <-done:
-			fmt.Fprint(s, "\r\n\r\n  the string closed. try again in a moment.\r\n")
-			return
+		case <-s.Context().Done():
+			return ""
+		case <-closed:
+			return "the string connection closed. return and try again."
+		case event := <-events:
+			st.note(event, time.Now())
+			draw()
 		case in, ok := <-keys:
 			if !ok {
-				return
+				return ""
 			}
 			switch in {
-			case " ":
-				st.mu.Lock()
-				x := st.pos
-				st.plucks = append(st.plucks, stringEvent{Type: "pluck", Who: st.me, T: time.Now().UnixMilli(), X: x})
-				st.mu.Unlock()
-				send(map[string]any{"type": "pluck", "x": x, "y": 0.5, "force": 0.7, "pull": 0.5, "speed": 0.5, "width": 0.5, "sign": 1})
-			case "\x1b[C", "\x1bOC", "l":
-				st.mu.Lock()
-				st.pos = minf(1, st.pos+0.04)
-				x := st.pos
-				st.mu.Unlock()
-				send(map[string]any{"type": "cursor", "x": x})
-			case "\x1b[D", "\x1bOD", "h":
-				st.mu.Lock()
-				st.pos = maxf(0, st.pos-0.04)
-				x := st.pos
-				st.mu.Unlock()
-				send(map[string]any{"type": "cursor", "x": x})
 			case "q", "\x1b", "\x03", "\x04":
-				fmt.Fprint(s, "\r\n\r\n  left the string.\r\n")
-				return
+				return ""
+			case " ":
+				if !st.joined {
+					continue
+				}
+				x := st.pos
+				if err := send(map[string]any{"type": "pluck", "x": x, "y": 0.5, "force": 0.7, "pull": 0.5, "speed": 0.5, "width": 0.5, "sign": 1}); err != nil {
+					return "the pluck could not be sent. return and try again."
+				}
+				st.localSent++
+				st.addPluck(x, time.Now(), true)
+			case "\x1b[C", "\x1bOC", "l", "\x1b[D", "\x1bOD", "h":
+				direction := 0.04
+				if in == "\x1b[D" || in == "\x1bOD" || in == "h" {
+					direction = -direction
+				}
+				st.pos = stringPosition(st.pos + direction)
+				if st.joined {
+					if err := send(map[string]any{"type": "cursor", "x": st.pos}); err != nil {
+						return "the string connection closed. return and try again."
+					}
+				}
+			}
+			draw()
+		case win, ok := <-winCh:
+			if !ok {
+				winCh = nil
+				continue
+			}
+			w, h = win.Width, win.Height
+			sw.reset()
+			draw()
+		case <-greeting.C:
+			if !st.joined {
+				return "the string room did not answer. return and try again."
 			}
 		case <-limit.C:
-			fmt.Fprint(s, "\r\n\r\n  ten minutes: the string lets you go. come back any time.\r\n")
-			return
+			return "ten minutes: the string lets you go. come back any time."
 		case <-ticker.C:
-			fmt.Fprint(s, st.line())
+			// Incremental screenWriter output stays silent while the room is
+			// idle, even though timers continue checking expiry and disconnect.
+			draw()
 		}
 	}
 }
@@ -212,4 +385,11 @@ func maxf(a, b float64) float64 {
 		return a
 	}
 	return b
+}
+
+func plural(n int) string {
+	if n == 1 {
+		return ""
+	}
+	return "s"
 }
