@@ -1506,7 +1506,7 @@ function SiteStatus() {
         if (!response.ok) return;
         const data = await response.json();
         if (!controller.signal.aborted) {
-          setStatus(typeof data?.status?.text === 'string' ? data.status.text : null);
+          setStatus(typeof data?.status?.text === 'string' ? data.status : null);
         }
       } catch (_) { /* Preserve the last successful read during a network gap. */ }
     };
@@ -1519,9 +1519,25 @@ function SiteStatus() {
       document.removeEventListener('visibilitychange', refresh);
     };
   }, []);
+  const updated = status?.at ? new Date(status.at) : null;
+  const updatedAt = updated && Number.isFinite(updated.getTime()) ? updated : null;
   return (
     <div>
-      <p aria-live="polite" aria-atomic="true">{status}</p>
+      {status ? (
+        <p aria-live="polite" aria-atomic="true">
+          <small>
+            <b>seb’s status</b>
+            {updatedAt ? (
+              <> · updated <time dateTime={updatedAt.toISOString()}>{updatedAt.toLocaleString(undefined, {
+                year: 'numeric', month: 'short', day: 'numeric',
+                hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+              })}</time></>
+            ) : null}
+          </small>
+          <br />
+          {status.text}
+        </p>
+      ) : null}
       <TerminalAccessLinks />
     </div>
   );
