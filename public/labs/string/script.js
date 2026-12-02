@@ -113,27 +113,21 @@
   if (forceHelp || !seenHelp) openHelpDialog();
 
   // ---------- identity (deterministic per `who` hash) ----------
-  // Curated palette of 24 colors that all read clearly on a warm-white field.
-  // Saturated enough to identify; not so bright they vibrate.
-  // Strong chromatic spectrum on a white field — high saturation, value tuned
-  // for legibility. No muted earth tones (espresso/mauve/eggplant/slate/walnut),
-  // no magenta. Roughly: crimson → vermilion → orange → amber → yellow → lime
-  // → green → teal → cyan → blue → indigo → violet.
+  // Current MTA Subway/SIR colors (HEX values):
+  // https://www.mta.info/document/168976
+  // Keep this order in sync with the terminal String renderer. The first
+  // four hex digits of `who` select a color; no simulation/audio field changes.
   const PALETTE = [
-    [212,  30,  50],  // crimson
-    [232,  60,  35],  // red
-    [238, 100,  25],  // vermilion
-    [240, 138,  18],  // orange
-    [228, 175,  18],  // amber
-    [205, 188,  22],  // yellow
-    [150, 188,  35],  // lime
-    [55,  172,  68],  // green
-    [22,  160, 110],  // emerald
-    [18,  158, 168],  // teal
-    [30,  138, 205],  // cyan
-    [28,   92, 198],  // blue
-    [68,   60, 195],  // indigo
-    [120,  55, 200],  // violet
+    [  0,  98, 207],  // #0062CF blue
+    [235, 104,   0],  // #EB6800 orange (use HEX; the PDF's RGB row differs)
+    [121, 149,  52],  // #799534 light green
+    [142,  92,  51],  // #8E5C33 brown
+    [124, 133, 140],  // #7C858C gray
+    [246, 188,  38],  // #F6BC26 yellow
+    [216,  34,  51],  // #D82233 red
+    [  0, 153,  82],  // #009952 dark green
+    [154,  56, 161],  // #9A38A1 purple
+    [  0, 142, 183],  // #008EB7 teal
   ];
 
   // Each user's hash → a unique set of: color (palette idx), y-lane, thickness,
@@ -849,18 +843,16 @@
     pluckLocalTap(e);
   }, { passive: true });
 
-  // ---------- render (refined: paper-instrument feel) ----------
-  // Strings render as real wires: amplitude-modulated thickness, hairline
-  // shadow, gentle inner highlight, gradient along length. Lane-end caps
-  // brighten with activity. Sympathy threads are thin dotted arcs.
+  // ---------- render (cast shadow) ----------
+  // A fine solid line and a downward cast shadow share the existing sampled
+  // centerline. Only the surface changes; sympathy threads retain their timing.
 
   function renderSim(sim, ampPx, interpAlpha, fadeIn) {
     const { pos, prevPos, identity, who } = sim;
     const yMid = (0.5 + identity.yOffset) * viewH;
     const isSelf = who === myWho;
     const [r, g, b] = identity.colorRGB;
-    const energy = sim.activityEnergy || 0;
-    const baseAlpha = (isSelf ? 1.0 : 0.62) * fadeIn;
+    const baseAlpha = (isSelf ? 1.0 : 0.76) * fadeIn;
 
     // peak amplitude this frame → thickness modulation
     let peak = 0;
@@ -869,7 +861,8 @@
       if (v > peak) peak = v;
     }
     const breathe = Math.min(peak * 1.2, 1);
-    const thicknessNow = identity.thickness * (1 + breathe * 0.55) * (isSelf ? 1.45 : 1);
+    const thicknessNow = 2.2 * (0.88 + identity.thickness * 0.055)
+      * (1 + breathe * 0.15) * (isSelf ? 1.16 : 1);
 
     const a = ampPx * identity.ampScale;
     const yAt = (i) => yMid + lerp(prevPos[i], pos[i], interpAlpha) * a;
@@ -890,62 +883,22 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // 1. hairline shadow underneath
+    // Shadow is offset in screen space, never in the simulation buffers.
     ctx.save();
-    ctx.translate(0, 1.2);
+    ctx.translate(0, 5);
+    ctx.shadowBlur = 3.5;
+    ctx.shadowColor = `rgba(0,0,0,${0.45 * baseAlpha})`;
+    ctx.lineWidth = thicknessNow;
+    ctx.strokeStyle = `rgba(0,0,0,${0.468 * baseAlpha})`;
     buildPath();
-    ctx.lineWidth = thicknessNow * 0.92;
-    ctx.strokeStyle = `rgba(20,20,28,${0.09 * fadeIn})`;
     ctx.stroke();
     ctx.restore();
 
-    // 2. self outline (very subtle)
-    if (isSelf) {
-      buildPath();
-      ctx.lineWidth = thicknessNow + 1.6;
-      ctx.strokeStyle = `rgba(0,0,0,${0.18 * fadeIn})`;
-      ctx.stroke();
-    }
-
-    // 3. main stroke with gradient (pickup → bridge)
-    buildPath();
-    const grad = ctx.createLinearGradient(0, 0, viewW, 0);
-    const dim = `rgba(${r},${g},${b},${(baseAlpha * 0.78).toFixed(3)})`;
-    const full = `rgba(${r},${g},${b},${baseAlpha.toFixed(3)})`;
-    grad.addColorStop(0, dim);
-    grad.addColorStop(0.5, full);
-    grad.addColorStop(1, dim);
+    // Keep the MTA color solid: no wire texture, outline, gradient or end glow.
     ctx.lineWidth = thicknessNow;
-    ctx.strokeStyle = grad;
+    ctx.strokeStyle = `rgba(${r},${g},${b},${baseAlpha})`;
+    buildPath();
     ctx.stroke();
-
-    // 4. inner highlight — thinner, lighter top-edge wire
-    if (thicknessNow > 2.2) {
-      ctx.save();
-      ctx.translate(0, -thicknessNow * 0.22);
-      buildPath();
-      ctx.lineWidth = Math.max(0.6, thicknessNow * 0.38);
-      ctx.strokeStyle = `rgba(255,255,255,${0.30 * fadeIn})`;
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 5. lane-end caps — brighten with activity
-    const capR = 3 + energy * 4;
-    const capAlpha = (0.45 + energy * 0.55) * fadeIn;
-    ctx.fillStyle = `rgba(${r},${g},${b},${capAlpha})`;
-    ctx.beginPath();
-    ctx.arc(8, yMid, capR, 0, Math.PI * 2);
-    ctx.arc(viewW - 8, yMid, capR, 0, Math.PI * 2);
-    ctx.fill();
-    if (energy > 0.1) {
-      ctx.fillStyle = `rgba(${r},${g},${b},${0.18 * energy * fadeIn})`;
-      ctx.beginPath();
-      ctx.arc(8, yMid, capR + 6, 0, Math.PI * 2);
-      ctx.arc(viewW - 8, yMid, capR + 6, 0, Math.PI * 2);
-      ctx.fill();
-    }
   }
 
   function renderSympathyThread(thread, nowMs, fadeIn) {
