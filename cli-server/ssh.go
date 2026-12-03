@@ -142,7 +142,7 @@ func handleSSHSession(s ssh.Session, content *Content) {
 			runTUI(s, content, visitor, startKeys(s, s.Context().Done()), false, "tenney")
 			return
 		}
-		fmt.Fprint(out, "Tenney · a small just-intonation instrument.\n\nssh -t ssh.cbassuarez.com tenney\n\nOpen its listen link in your browser and click enable sound once.\nThen play with the terminal arrows, space, c (interval) and e (compare equal temperament).\nNothing to install. The sound tab closes its connection when the SSH visit ends.\n")
+		fmt.Fprint(out, "Tenney · a small just-intonation instrument.\n\nssh -t ssh.cbassuarez.com tenney\n\nPress s to configure sound. Cmd/ctrl-click its link to open your default browser\nand enable sound once. Nothing opens when you enter Tenney.\nThen play with the terminal arrows, space, c (interval) and e (compare equal temperament).\nNothing to install. The sound tab closes its connection when the SSH visit ends.\n")
 	case "string":
 		if isPty {
 			playString(s, content, visitor, startKeys(s, s.Context().Done()))

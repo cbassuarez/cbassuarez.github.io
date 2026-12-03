@@ -27,15 +27,19 @@ gemini://gemini.cbassuarez.com/constructions # the work, with photo/source links
 ## Tenney: terminal controls, browser sound
 
 Run `ssh -t ssh.cbassuarez.com tenney`, or choose **play a small Tenney**
-on Tenney's portfolio menu. Open the displayed sound link and click **Enable
-sound** once, then return to the terminal. There is nothing to install. A plain
+on Tenney's portfolio menu. Nothing opens or pairs a browser when you enter
+Tenney. Choose **configure sound** inside Tenney's menu, or press `s` in the
+instrument. Cmd/ctrl-click the displayed link to open your default browser,
+then click **Enable sound** once and return to the terminal. There is nothing to install. A plain
 SSH terminal has no pitched-audio output; this tab supplies its local speaker.
+SSH cannot launch a local browser on Enter; the terminal's clickable link
+provides that handoff. `y` copies the full URL if clicking is unavailable.
 
 Arrows walk the octave-folded 3·5 lattice and play the selected ratio. Space
 repeats it; `c` plays the root and selected note together; `e` pairs the pure
 pitch with the nearest equal-tempered pitch so their beating is audible. Try
 Up from the root for 5/4, then `e`. `+`/`-` change register, `r` resets, and
-Escape returns. `l` shows the full sound link; `y` copies it in terminals that
+Escape returns. `s` (or `l`) shows sound configuration; `y` copies the link in terminals that
 support clipboard transfer. The existing scale library remains available.
 
 The math and folded-sine tone engine are adapted from Tenney's native Swift

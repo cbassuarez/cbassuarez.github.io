@@ -1,5 +1,5 @@
 // Requires an existing SSH + HTTP demo server. This exercises real SSH input,
-// the actual companion page, WAV decoding, and a running Web Audio graph.
+// explicit sound configuration, the companion page, WAV decoding, and Web Audio.
 // Defaults are isolated local ports; set TENNEY_SSH_TARGET/PORT for production.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -23,8 +23,12 @@ async function until(check, label) {
 }
 let browser;
 try {
-  await until(() => /https?:\/\/[^\s\x1b]+\/tenney\/#(?:local|[0-9a-f]{14,32})\.[0-9a-f]{64}/.test(terminal), 'SSH supplies a sound link');
-  const url = terminal.match(/https?:\/\/[^\s\x1b]+\/tenney\/#(?:local|[0-9a-f]{14,32})\.[0-9a-f]{64}/)[0];
+  const soundLink = /https?:\/\/[^\s\x1b]+\/tenney\/#(?:local|[0-9a-f]{14,32})\.[0-9a-f]{64}/;
+  await until(() => terminal.includes('s configure sound'), 'Tenney opens with an explicit sound configuration action');
+  assert.equal(soundLink.test(terminal), false, 'Opening Tenney must not issue a sound link before configuration');
+  ssh.stdin.write('s');
+  await until(() => terminal.includes('configure sound') && soundLink.test(terminal), 'Configure sound supplies the temporary browser link');
+  const url = terminal.match(soundLink)[0];
   browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
   const page = await browser.newPage();
   const errors = [];
@@ -59,7 +63,11 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.click('#enable');
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('Sound enabled'));
-  await until(() => terminal.includes('sound connected'), 'The terminal confirms the sound connection');
+  const beforeReturn = terminal.length;
+  ssh.stdin.write('\x1b');
+  // Pipe-backed SSH can report a 0-column PTY, which the application renders
+  // compactly; use the instrument's connection status rather than its title.
+  await until(() => terminal.slice(beforeReturn).includes('sound connected'), 'Escape returns to the connected instrument');
   ssh.stdin.write('\x1b[A');
   await page.waitForFunction(() => window.__tenneyProbe.notes >= 1);
   await page.waitForFunction(() => window.__tenneyProbe.analysers.some((analyser) => {
@@ -84,7 +92,7 @@ try {
   const ended = new URL('/tenney/listen/' + new URL(url).hash.slice(1), url);
   const response = await fetch(ended, { headers: { Origin: ended.origin } });
   assert.equal(response.status, 410, 'Ending SSH invalidates the sound link');
-  console.log(JSON.stringify({ ok: true, target, audio, endedStatus: response.status, browserErrors: errors.length }, null, 2));
+  console.log(JSON.stringify({ ok: true, target, explicitConfiguration: true, audio, endedStatus: response.status, browserErrors: errors.length }, null, 2));
 } finally {
   ssh.kill();
   if (browser) await browser.close();
