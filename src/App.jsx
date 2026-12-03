@@ -1546,18 +1546,19 @@ function SiteStatus() {
 }
 
 function SplitPaneLayout({ children, locationKey, hash }) {
-  const paneHeight = '72vh';
   const rightPane = useRef(null);
   const fragmentLocation = `${locationKey}${hash}`;
-  const previousLocation = useRef(fragmentLocation);
+  const previousLocation = useRef(null);
 
   useLayoutEffect(() => {
     if (previousLocation.current === fragmentLocation) return;
+    const initial = previousLocation.current === null;
     previousLocation.current = fragmentLocation;
+    if (initial && !hash) return;
     const pane = rightPane.current;
     pane.scrollTop = 0;
     // Focus and scroll only the new page; the sidebar keeps its place.
-    pane.focus({ preventScroll: true });
+    if (!initial) pane.focus({ preventScroll: true });
     if (hash) {
       let id;
       try { id = decodeURIComponent(hash.slice(1)); } catch (_) { return; }
@@ -1569,7 +1570,8 @@ function SplitPaneLayout({ children, locationKey, hash }) {
   }, [fragmentLocation, hash]);
 
   return (
-    <>
+    <div className="split-pane-shell">
+      <header className="site-header">
       <center className="shell-header">
         <h1>{SITE_NAME}</h1>
         <p>
@@ -1583,26 +1585,25 @@ function SplitPaneLayout({ children, locationKey, hash }) {
 
       <hr />
       <SiteStatus />
+      </header>
 
-      <table border="1" cellPadding="8" width="100%" style={{ tableLayout: 'fixed' }}>
+      <table className="shell-panes" role="presentation" border="1" cellPadding="8" width="100%">
         <tbody>
           <tr>
-            <td width="30%" valign="top" style={{ width: '30%' }}>
+            <td valign="top">
               <div
                 className="shell-left-pane"
-                style={{ height: paneHeight, overflowY: 'auto' }}
               >
                 <SiteLeftPane />
               </div>
             </td>
-            <td width="70%" valign="top" style={{ width: '70%' }}>
+            <td valign="top">
               <div
                 className="shell-right-pane"
                 ref={rightPane}
                 role="main"
                 aria-label="page content"
                 tabIndex={-1}
-                style={{ height: paneHeight, overflowY: 'auto' }}
               >
                 <div key={locationKey} className="shell-page">{children}</div>
               </div>
@@ -1616,7 +1617,7 @@ function SplitPaneLayout({ children, locationKey, hash }) {
         .shell-page > center:first-of-type { display: none; }
         .shell-page > hr:first-of-type { display: none; }
       `}</style>
-    </>
+    </div>
   );
 }
 
@@ -3724,6 +3725,7 @@ export default function App() {
   const [linkColor, setLinkColor] = useState(() => pickWebsafeLinkColor());
   const previousLocation = useRef(locationKey);
   const isMobile = useIsMobile();
+  const siteBody = useRef(null);
 
   useLayoutEffect(() => {
     if (previousLocation.current === locationKey) return;
@@ -3807,29 +3809,35 @@ export default function App() {
 const isNotFoundRoute = !isKnownRoute;
   const useSplitPaneShell = !isMobile && !isWorksPage && !isChuPage && (!isLabsChildRoute || isNotFoundRoute);
   const hideGlobalFooter = isWorksPage || isChuPage || (isLabsChildRoute && !isNotFoundRoute);
-  const previousPage = useRef({ locationKey, shell: useSplitPaneShell });
+  const fullBleed = isChuPage || (isLabsChildRoute && !isNotFoundRoute && !isFeedPage && !isGuestbookPage);
+  const previousPage = useRef(null);
 
   useLayoutEffect(() => {
     const previous = previousPage.current;
     previousPage.current = { locationKey, shell: useSplitPaneShell };
-    if (previous.locationKey === locationKey && previous.shell === useSplitPaneShell) return;
-    if (previous.shell && useSplitPaneShell) return;
+    if (previous) {
+      if (previous.locationKey === locationKey && previous.shell === useSplitPaneShell) return;
+      if (previous.shell && useSplitPaneShell) return;
+    } else if (!hash || useSplitPaneShell) {
+      return;
+    }
 
-    // Standalone/mobile pages scroll in the document. Entering or leaving that
-    // layout starts the new page at the top, without moving an existing shell.
-    window.scrollTo(0, 0);
+    // Mobile and standalone pages scroll inside the body panel. Entering or
+    // leaving that layout resets its content without moving the viewport.
+    siteBody.current.scrollTop = 0;
+    const pane = document.querySelector('.shell-right-pane') || siteBody.current;
+    if (previous && !fullBleed) pane.focus({ preventScroll: true });
     if (!hash) return;
     let id;
     try { id = decodeURIComponent(hash.slice(1)); } catch (_) { return; }
     const target = document.getElementById(id) || document.getElementsByName(id)[0];
     if (!target) return;
-    const pane = document.querySelector('.shell-right-pane');
-    if (pane?.contains(target)) {
-      pane.scrollTop = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    if (pane.contains(target)) {
+      pane.scrollTop += target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
     } else {
       target.scrollIntoView();
     }
-  }, [locationKey, useSplitPaneShell, hash]);
+  }, [locationKey, useSplitPaneShell, fullBleed, hash]);
 
   useLayoutEffect(() => {
     const titles = {
@@ -3904,12 +3912,57 @@ const content = useSplitPaneShell ? (
 ) : page;
   return (
     <>
-      <style>{`a:link { color: ${linkColor}; } a:visited { color: ${VISITED_LINK_COLOR}; }`}</style>
-      <div style={{ fontFamily: UI_FONT_STACK }}>
-        {content}
+      <style>{`
+        a:link { color: ${linkColor}; }
+        a:visited { color: ${VISITED_LINK_COLOR}; }
+        html { height: 100%; overflow: hidden; }
+        body { height: 100%; margin: 0; padding: 8px; box-sizing: border-box; overflow: hidden; }
+        #root { height: 100%; min-height: 0; min-width: 0; }
+        .site-frame {
+          display: grid;
+          grid-template-rows: minmax(0, 1fr) auto;
+          height: 100%; min-height: 0; min-width: 0; overflow: hidden;
+        }
+        .site-body { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; }
+        .site-body-split { overflow: hidden; }
+        .site-footer {
+          display: flow-root; min-height: 0; min-width: 0;
+          max-height: 30vh; max-height: 30dvh;
+          overflow: auto; overscroll-behavior: contain;
+        }
+        .split-pane-shell {
+          display: grid; grid-template-rows: auto minmax(0, 1fr);
+          height: 100%; min-height: 0; min-width: 0; overflow: hidden;
+        }
+        .site-header {
+          min-height: 0; min-width: 0; max-height: 45vh; max-height: 45dvh;
+          overflow: auto; overscroll-behavior: contain;
+        }
+        .shell-panes {
+          display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+          gap: 2px; padding: 2px; min-height: 0; min-width: 0;
+        }
+        .shell-panes > tbody, .shell-panes > tbody > tr { display: contents; }
+        .shell-panes > tbody > tr > td { display: flex; min-height: 0; min-width: 0; overflow: hidden; }
+        .shell-left-pane, .shell-right-pane {
+          flex: 1; min-height: 0; min-width: 0;
+          overflow: auto; overscroll-behavior: contain;
+        }
+        .shell-page { min-width: 0; }
+        .site-frame-fullbleed { position: fixed; inset: 0; height: auto; grid-template-rows: minmax(0, 1fr); }
+        .site-frame-fullbleed .site-body { overflow: hidden; }
+      `}</style>
+      <div className={`site-frame${fullBleed ? ' site-frame-fullbleed' : ''}`} style={{ fontFamily: UI_FONT_STACK }}>
+        <div className={`site-body${useSplitPaneShell ? ' site-body-split' : ''}`} ref={siteBody} tabIndex={-1}>
+          {content}
+        </div>
+        {fullBleed ? null : (
+          <footer className="site-footer">
+            {hideGlobalFooter ? null : <GlobalFooter />}
+            <SiteVersion />
+          </footer>
+        )}
       </div>
-      {hideGlobalFooter ? null : <GlobalFooter />}
-      <SiteVersion />
     </>
   );
 }
