@@ -22,9 +22,9 @@
       const canvas = options.canvas;
       canvas.addEventListener('pointerdown', event => this.pointerDown(event));
       canvas.addEventListener('pointermove', event => this.pointerMove(event));
-      canvas.addEventListener('pointerup', event => this.finishPointer(event, true));
-      canvas.addEventListener('pointercancel', event => this.finishPointer(event, false));
-      canvas.addEventListener('lostpointercapture', event => this.finishPointer(event, false));
+      canvas.addEventListener('pointerup', event => this.finishPointer(event));
+      canvas.addEventListener('pointercancel', event => this.finishPointer(event));
+      canvas.addEventListener('lostpointercapture', event => this.finishPointer(event));
       window.addEventListener('blur', () => this.cancelGesture());
       document.addEventListener('visibilitychange', () => { if (document.hidden) this.cancelGesture(); });
       window.addEventListener('pagehide', () => { this.cancelGesture(); this.releaseRemotes(); });
@@ -51,15 +51,16 @@
     }
 
     pointerDown(event) {
-      if (this.gesture || event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
       const context = this.options.ensureAudio();
       if (!context) return;
       if (context.state === 'suspended') context.resume().then(() => this.audioState()).catch(() => {});
+      // Preserve String's original immediate pointer-down pluck, using the
+      // original event, before considering ownership of an added held bow.
+      this.options.tap(event);
+      if (this.gesture || event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
       const x = clamp(event.clientX / innerWidth, 0, 1), y = clamp(event.clientY / innerHeight, 0, 1);
-      const down = { clientX: event.clientX, clientY: event.clientY, pressure: event.pressure,
-        pointerType: event.pointerType, buttons: event.buttons, webkitForce: event.webkitForce };
       const g = { id: ++this.sequence, pointerId: event.pointerId, x, y, startY: event.clientY,
-        pressure: this.pressure(event, null), down, bowing: false, lastSent: 0 };
+        pressure: this.pressure(event, null), bowing: false, lastSent: 0 };
       this.gesture = g;
       this.options.cursor(x);
       try { this.options.canvas.setPointerCapture(event.pointerId); } catch (_) {}
@@ -99,18 +100,17 @@
       if (now - g.lastSent >= UPDATE_MS) { g.lastSent = now; this.send('update', g); }
     }
 
-    finishPointer(event, tap) {
+    finishPointer(event) {
       if (!this.gesture || event.pointerId !== this.gesture.pointerId) return;
-      this.cancelGesture(tap);
+      this.cancelGesture();
     }
 
-    cancelGesture(tap = false) {
+    cancelGesture() {
       const g = this.gesture;
       if (!g) return;
       this.gesture = null;
       clearTimeout(g.timer); clearInterval(g.heartbeat);
       if (g.bowing) { this.send('end', g); this.release('local'); }
-      else if (tap) this.options.tap(g.down);
       try {
         if (this.options.canvas.hasPointerCapture(g.pointerId)) this.options.canvas.releasePointerCapture(g.pointerId);
       } catch (_) {}
