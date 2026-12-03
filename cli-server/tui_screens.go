@@ -93,6 +93,7 @@ type tuiModel struct {
 	railSel           int
 	portfolioVisit    []*screen
 	tenneyRoom        *tenneySoundRoom
+	browserOpener     bool // opt-in local launcher consumes browser requests on SSH stderr
 }
 
 // doublePress is how soon after a page appears an enter is taken to be the
