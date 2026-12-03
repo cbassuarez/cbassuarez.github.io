@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { replaceSiteLocation, useSiteLocation } from './site-navigation';
 import TmaydLabsPage from './tmayd/TmaydLabsPage';
 import { fetchTmaydStatus } from './tmayd/tmaydApi';
 import { PortfolioIndexPage, NusCaseStudyPage } from './portfolio/PortfolioPages';
@@ -156,9 +157,10 @@ function openRandomLabsRoute(event) {
   event.preventDefault();
   window.location.href = pickRandomLabsRoute();
 }
-function pickWebsafeLinkColor() {
-  const index = Math.floor(Math.random() * WEBSAFE_LINK_COLORS.length);
-  return WEBSAFE_LINK_COLORS[index] || '#0000CC';
+function pickWebsafeLinkColor(previous) {
+  const colors = WEBSAFE_LINK_COLORS.filter((color) => color !== previous);
+  const index = Math.floor(Math.random() * colors.length);
+  return colors[index] || '#0000CC';
 }
 
 function hexToRgb(hex) {
@@ -1543,12 +1545,32 @@ function SiteStatus() {
   );
 }
 
-function SplitPaneLayout({ children, naturalHeight = false }) {
+function SplitPaneLayout({ children, locationKey, hash }) {
   const paneHeight = '72vh';
+  const rightPane = useRef(null);
+  const fragmentLocation = `${locationKey}${hash}`;
+  const previousLocation = useRef(fragmentLocation);
+
+  useLayoutEffect(() => {
+    if (previousLocation.current === fragmentLocation) return;
+    previousLocation.current = fragmentLocation;
+    const pane = rightPane.current;
+    pane.scrollTop = 0;
+    // Focus and scroll only the new page; the sidebar keeps its place.
+    pane.focus({ preventScroll: true });
+    if (hash) {
+      let id;
+      try { id = decodeURIComponent(hash.slice(1)); } catch (_) { return; }
+      const target = document.getElementById(id) || document.getElementsByName(id)[0];
+      if (target && pane.contains(target)) {
+        pane.scrollTop = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      }
+    }
+  }, [fragmentLocation, hash]);
 
   return (
     <>
-      <center>
+      <center className="shell-header">
         <h1>{SITE_NAME}</h1>
         <p>
           <i>cybernetic artist homepage</i>
@@ -1567,28 +1589,32 @@ function SplitPaneLayout({ children, naturalHeight = false }) {
           <tr>
             <td width="30%" valign="top" style={{ width: '30%' }}>
               <div
-  className="shell-left-pane"
-  style={naturalHeight ? { minHeight: paneHeight } : { height: paneHeight, overflowY: 'auto' }}
->
-  <SiteLeftPane />
-</div>
+                className="shell-left-pane"
+                style={{ height: paneHeight, overflowY: 'auto' }}
+              >
+                <SiteLeftPane />
+              </div>
             </td>
             <td width="70%" valign="top" style={{ width: '70%' }}>
               <div
-  className="shell-right-pane"
-  style={naturalHeight ? { minHeight: paneHeight } : { height: paneHeight, overflowY: 'auto' }}
->
-  {children}
-</div>
+                className="shell-right-pane"
+                ref={rightPane}
+                role="main"
+                aria-label="page content"
+                tabIndex={-1}
+                style={{ height: paneHeight, overflowY: 'auto' }}
+              >
+                <div key={locationKey} className="shell-page">{children}</div>
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
       <style>{`
         .shell-left-pane > :first-child { margin-top: 0; }
-        .shell-right-pane > :first-child { margin-top: 0; }
-        .shell-right-pane > center:first-child { display: none; }
-        .shell-right-pane > hr:first-of-type { display: none; }
+        .shell-page > :first-child { margin-top: 0; }
+        .shell-page > center:first-of-type { display: none; }
+        .shell-page > hr:first-of-type { display: none; }
       `}</style>
     </>
   );
@@ -2303,7 +2329,7 @@ function ContactPage() {
 
   useEffect(() => {
     if ((sentFromPath || sentFromQuery) && !hasRecentLocalRelay()) {
-      window.history.replaceState({}, '', '/contact');
+      replaceSiteLocation('/contact');
     }
   }, [sentFromPath, sentFromQuery]);
 
@@ -2548,7 +2574,7 @@ function ContactPage() {
         message: '',
         gotcha: ''
       });
-      window.history.replaceState({}, '', '/contact/sent');
+      replaceSiteLocation('/contact/sent');
     } catch (error) {
       setSubmitState('error');
       if (error instanceof Error && error.message === 'verification_failed') {
@@ -3688,8 +3714,17 @@ function LegacyFeedHashRedirect() {
 }
 
 export default function App() {
-  const linkColor = useMemo(() => pickWebsafeLinkColor(), []);
+  const { pathname, search, hash } = useSiteLocation();
+  const locationKey = `${pathname}${search}`;
+  const [linkColor, setLinkColor] = useState(() => pickWebsafeLinkColor());
+  const previousLocation = useRef(locationKey);
   const isMobile = useIsMobile();
+
+  useLayoutEffect(() => {
+    if (previousLocation.current === locationKey) return;
+    previousLocation.current = locationKey;
+    setLinkColor((previous) => pickWebsafeLinkColor(previous));
+  }, [locationKey]);
 
   // Print a one-time-per-session greeting in the dev console enumerating the
   // alternate command-line surfaces. Visible only to people who open devtools;
@@ -3711,8 +3746,6 @@ export default function App() {
     /* eslint-enable no-console */
   }, []);
 
-  const pathname = window.location.pathname;
-  const hash = window.location.hash;
   const isHomePage = pathname === '/';
   const isWorksPage = /^\/works\/?$/i.test(pathname);
   const isAboutPage = /^\/about\/?$/i.test(pathname);
@@ -3769,6 +3802,45 @@ export default function App() {
 const isNotFoundRoute = !isKnownRoute;
   const useSplitPaneShell = !isMobile && !isWorksPage && !isChuPage && (!isLabsChildRoute || isNotFoundRoute);
   const hideGlobalFooter = isWorksPage || isChuPage || (isLabsChildRoute && !isNotFoundRoute);
+  const previousPage = useRef({ locationKey, shell: useSplitPaneShell });
+
+  useLayoutEffect(() => {
+    const previous = previousPage.current;
+    previousPage.current = { locationKey, shell: useSplitPaneShell };
+    if (previous.locationKey === locationKey && previous.shell === useSplitPaneShell) return;
+    if (previous.shell && useSplitPaneShell) return;
+
+    // Standalone/mobile pages scroll in the document. Entering or leaving that
+    // layout starts the new page at the top, without moving an existing shell.
+    window.scrollTo(0, 0);
+    if (!hash) return;
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch (_) { return; }
+    const target = document.getElementById(id) || document.getElementsByName(id)[0];
+    if (!target) return;
+    const pane = document.querySelector('.shell-right-pane');
+    if (pane?.contains(target)) {
+      pane.scrollTop = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    } else {
+      target.scrollIntoView();
+    }
+  }, [locationKey, useSplitPaneShell, hash]);
+
+  useLayoutEffect(() => {
+    const titles = {
+      '/': '', '/portfolio': 'portfolio', '/portfolio/nus': 'nus',
+      '/about': 'about', '/press': 'press', '/board': 'board',
+      '/works': 'works', '/recent': 'recent', '/events': 'recent',
+      '/contact': 'contact', '/contact/sent': 'contact',
+      '/colophon': 'colophon', '/access': 'access',
+      '/dma-2026': 'concerning human understanding', '/labs': 'labs',
+      '/labs/feed': 'seb feed', '/labs/guestbook': 'guestbook',
+      '/room': 'anteroom', '/chu': 'concerning human understanding'
+    };
+    const path = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+    const title = titles[path] ?? (isTmaydLabsPage ? 'tell me about your day' : 'not found');
+    document.title = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
+  }, [pathname, isTmaydLabsPage]);
 
   let page = isHomePage ? <HomePage shellMode={useSplitPaneShell} /> : <NotFoundPage />;
   if (isLabsWorksListPage) {
@@ -3821,7 +3893,7 @@ const isNotFoundRoute = !isKnownRoute;
     page = <TalkRecapPage />;
   }
 const content = useSplitPaneShell ? (
-  <SplitPaneLayout naturalHeight={isNotFoundRoute || isPortfolioRoute || isBoardPage}>
+  <SplitPaneLayout locationKey={locationKey} hash={hash}>
     {page}
   </SplitPaneLayout>
 ) : page;
