@@ -75,6 +75,8 @@ itself does not open a tab.
 
 Use the existing **Play String** action (or tap the instrument) to enable browser
 audio, then return to the terminal: Space plucks and the arrows change position.
+An audio-enabled lobby stays connected when its tab is hidden; leaving or
+closing the page disconnects it.
 SSH plucks, browser plucks and their audio all use the same room and existing
 String engine. Each SSH visit has a fresh string identity; the Worker tags
 verified SSH events with `source: "ssh"` for source-specific rendering.
