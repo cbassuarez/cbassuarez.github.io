@@ -1390,7 +1390,7 @@ function StringLabPage() {
   return (
     <iframe
       title="String Lab"
-      src="/labs/string/index.html?v=bcc02a36c9"
+      src="/labs/string/index.html?v=716d279c4b"
       onLoad={(event) => wireIframeTopNavigation(event.currentTarget)}
       style={{ width: '100%', height: '100vh', border: 0, display: 'block' }}
     />

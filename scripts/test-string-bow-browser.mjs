@@ -28,7 +28,7 @@ function installObservers(initialWho) {
       localStorage.setItem('string-bow-qa-seeded', '1');
     }
   } catch {}
-  const probe = window.__bowQA = { controllers: [], sockets: [], nodes: [], contexts: [], sent: [], received: [], events: [], dropUpdates: false };
+  const probe = window.__bowQA = { controllers: [], sockets: [], nodes: [], contexts: [], sent: [], received: [], events: [], pointerDowns: [], dropUpdates: false };
   let Controller;
   Object.defineProperty(window, 'StringBowController', { configurable: true, get: () => Controller, set: Original => {
     Controller = class extends Original { constructor(...args) { super(...args); probe.controllers.push(this); } };
@@ -78,6 +78,14 @@ function installObservers(initialWho) {
   };
   window.addEventListener('blur', () => probe.events.push({ type: 'blur', hidden: document.hidden }));
   document.addEventListener('visibilitychange', () => probe.events.push({ type: 'visibilitychange', hidden: document.hidden }));
+  // Bubble-phase observation runs after the canvas handler in the same native
+  // event dispatch, so a release-time or hold-delayed pluck cannot satisfy it.
+  window.addEventListener('pointerdown', event => {
+    if (event.target?.id !== 'stage') return;
+    probe.pointerDowns.push({ pointerId: event.pointerId, at: performance.now(),
+      plucks: probe.sent.filter(message => message.type === 'pluck').length,
+      starts: probe.sent.filter(message => message.type === 'bow' && message.state === 'start').length });
+  });
 }
 async function snapshot(client) {
   return client.frame.evaluate(() => {
@@ -92,7 +100,7 @@ async function snapshot(client) {
       gesture: c?.gesture && { id: c.gesture.id, pointerId: c.gesture.pointerId, bowing: c.gesture.bowing, pressure: c.gesture.pressure, x: c.gesture.x },
       voices: entries, contexts: p.contexts.map(context => ({ state: context.state, sampleRate: context.sampleRate })),
       nodeCount: p.nodes.length, nodes: p.nodes.map(node => ({ native: node.native, frequency: node.frequency, disconnected: node.disconnected, posted: node.posted, trace: node.messages.at(-1) })),
-      socketCount: p.sockets.length, sent: p.sent.slice(-100), received: p.received.slice(-100), events: p.events.slice(-12), hidden: document.hidden };
+      socketCount: p.sockets.length, sent: p.sent.slice(-100), received: p.received.slice(-100), pointerDowns: p.pointerDowns, events: p.events.slice(-12), hidden: document.hidden };
   });
 }
 async function locate(client) {
@@ -131,7 +139,11 @@ async function beginPointer(client, x = .53) {
   await client.page.mouse.move(client.point.x, client.point.y); await client.page.mouse.down();
 }
 async function hold(client, x = .53) {
+  const before = await counters(client);
   await beginPointer(client, x);
+  const down = (await snapshot(client)).pointerDowns.at(-1);
+  assert.equal(down.plucks, before.plucks + 1, 'original pluck fires in pointer-down dispatch');
+  assert.equal(down.starts, before.starts, 'bow does not start during pointer-down dispatch');
   await until(async () => { const s = await snapshot(client); return s.gesture?.bowing && s.voices.some(entry => entry.key === 'local' && entry.active && entry.trace?.held && entry.trace.energy > .01); }, client.name + ' real local worklet bows');
 }
 async function releasePointer(client) {
@@ -156,15 +168,19 @@ let A, B;
 try {
   A = await openClient('A', whoA); B = await openClient('B', whoB);
   evidence.browserVersions = [await A.browser.version(), await B.browser.version()];
-  await check('tap produces exactly one pluck and no bow', async () => {
+  await check('press immediately produces the original pluck; release adds none and a short tap never bows', async () => {
     const before = await counters(A);
-    await beginPointer(A); await pause(45); await releasePointer(A); await pause(320);
+    await beginPointer(A);
+    const down = (await snapshot(A)).pointerDowns.at(-1);
+    assert.equal(down.plucks, before.plucks + 1, 'pluck already emitted during native pointer-down dispatch');
+    assert.equal(down.starts, before.starts);
+    await pause(45); await releasePointer(A); await pause(320);
     const after = await counters(A);
     assert.equal(after.plucks - before.plucks, 1); assert.equal(after.starts - before.starts, 0);
     const received = (await snapshot(B)).received.filter(event => event.type === 'pluck' && event.who === whoA);
-    assert.ok(received.length); return { sentPlucks: 1, sentBows: 0, remoteSource: received.at(-1).source };
+    assert.ok(received.length); return { pointerDownPlucks: 1, additionalReleasePlucks: 0, sentBows: 0, remoteSource: received.at(-1).source };
   });
-  await check('hold has no leading pluck; real remote worklet preserves owner pitch and drag pressure', async () => {
+  await check('hold preserves one immediate original pluck then bows; remote worklet preserves owner pitch and drag pressure', async () => {
     const before = await counters(A); const id = (await snapshot(A)).ownBowId;
     await hold(A); await remote(B, id);
     await A.page.mouse.move(A.point.x, A.point.y - 48, { steps: 8 });
@@ -175,10 +191,11 @@ try {
     // coordinate while independently checking the documented identity mapping.
     const frequency = expectedHz(whoA, local.x);
     assert.ok(Math.abs(local.frequency - frequency) < 1e-8 && Math.abs(peer.frequency - frequency) < 1e-8);
-    assert.ok(local.trace.held && peer.trace.held); assert.equal((await counters(A)).plucks, before.plucks);
+    assert.ok(local.trace.held && peer.trace.held); assert.equal((await counters(A)).plucks, before.plucks + 1);
     assert.equal(peer.who, whoA); assert.equal(peer.source, 'web');
     await releasePointer(A); await remote(B, id, false);
-    return { id, frequencyHz: frequency, localPressure: local.pressure, remotePressure: peer.pressure, nativeLocal: local.nodeIndex >= 0, nativeRemote: peer.nodeIndex >= 0 };
+    assert.equal((await counters(A)).plucks, before.plucks + 1, 'bow release adds no second pluck');
+    return { id, pointerDownPlucks: 1, additionalReleasePlucks: 0, frequencyHz: frequency, localPressure: local.pressure, remotePressure: peer.pressure, nativeLocal: local.nodeIndex >= 0, nativeRemote: peer.nodeIndex >= 0 };
   });
   await check('late join receives current bow and only starts sound after local enable', async () => {
     await hold(A, .58); const id = (await snapshot(A)).ownBowId;
@@ -208,16 +225,16 @@ try {
     await A.frame.evaluate(() => document.querySelector('#stage').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, isPrimary: true, pointerId: 51, pointerType: 'pen', buttons: 1, pressure: .28, clientX: innerWidth * .45, clientY: innerHeight * .6 })));
     await until(async () => (await snapshot(B)).voices.some(entry => entry.key === 'remote:' + id && Math.abs(entry.trace?.pressure - .28) < .001), 'pen pressure .28 reaches peer');
     await A.frame.evaluate(() => document.querySelector('#stage').dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, isPrimary: true, pointerId: 51, pointerType: 'pen' })));
-    await remote(B, id, false); assert.equal((await counters(A)).plucks, before.plucks);
-    return { synthetic: true, pressures: [.73, .28], noTapOnCancel: true };
+    await remote(B, id, false); assert.equal((await counters(A)).plucks, before.plucks + 1);
+    return { synthetic: true, pressures: [.73, .28], originalPointerDownPlucks: 1, additionalCancelPlucks: 0 };
   });
-  await check('lost pointer capture releases without a tap', async () => {
+  await check('lost pointer capture releases without an additional pluck', async () => {
     const before = await counters(A), id = (await snapshot(A)).ownBowId;
     await hold(A, .49);
     await A.frame.evaluate(() => { const c=window.__bowQA.controllers[0]; c.options.canvas.releasePointerCapture(c.gesture.pointerId); });
     await until(async () => !(await snapshot(A)).gesture, 'capture loss cancels gesture');
-    await A.page.mouse.up(); await remote(B, id, false); assert.equal((await counters(A)).plucks, before.plucks);
-    return { nativeCaptureRelease: true, noTap: true };
+    await A.page.mouse.up(); await remote(B, id, false); assert.equal((await counters(A)).plucks, before.plucks + 1);
+    return { nativeCaptureRelease: true, originalPointerDownPlucks: 1, additionalCancelPlucks: 0 };
   });
   await check('real blur/visibility cancels local hold without silencing enabled remote/background audio', async () => {
     const idA = (await snapshot(A)).ownBowId, idB = (await snapshot(B)).ownBowId;

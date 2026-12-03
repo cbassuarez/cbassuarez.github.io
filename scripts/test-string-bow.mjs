@@ -82,24 +82,39 @@ function fixture() {
     setAvailable: value => { available = value; }, async resolve() { deferred.splice(0).forEach(f => f()); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } };
 }
 
-test('short tap uses down pressure/position once; hold emits bow with no leading pluck', async () => {
+test('original pluck fires immediately on pointer-down; hold adds bow without a release pluck', async () => {
   const f = fixture(); f.c.network(true, 'owner');
-  f.c.pointerDown(f.pointer()); f.advance(100); f.c.finishPointer(f.pointer({ pressure: 0, buttons: 0 }), true);
+  const down = f.pointer();
+  f.c.pointerDown(down);
+  assert.equal(f.taps.length, 1, 'pluck occurs before any timer or pointer-up');
+  assert.equal(f.taps[0], down, 'the original event reaches the unchanged pluck model');
+  f.advance(100); f.c.finishPointer(f.pointer({ pressure: 0, buttons: 0 }));
   assert.equal(f.taps.length, 1); assert.equal(f.taps[0].pressure, .5); assert.equal(f.events.length, 0);
   f.c.pointerDown(f.pointer()); f.advance(180); await f.resolve();
-  assert.equal(f.taps.length, 1); assert.equal(f.events[0].state, 'start');
+  assert.equal(f.taps.length, 2); assert.equal(f.events[0].state, 'start');
   assert.equal(f.voices[0].sent[0].type, 'start');
   f.c.pointerMove(f.pointer({ clientY: 320 }));
   assert.ok(f.events.some(e => e.state === 'update' && e.pressure > .9));
-  f.c.finishPointer(f.pointer(), true);
-  assert.equal(f.events.at(-1).state, 'end'); assert.equal(f.taps.length, 1);
+  f.c.finishPointer(f.pointer());
+  assert.equal(f.events.at(-1).state, 'end'); assert.equal(f.taps.length, 2);
 });
 
 test('cancelled pending voice never connects or starts after pointer release', async () => {
   const f = fixture(); f.c.network(true);
   f.c.pointerDown(f.pointer()); f.advance(180); f.c.cancelGesture(); await f.resolve();
   assert.equal(f.voices[0].disconnected, true); assert.equal(f.voices[0].sent.length, 0);
-  assert.equal(f.taps.length, 0);
+  assert.equal(f.taps.length, 1, 'cancellation does not add to the original down pluck');
+});
+
+test('secondary and additional pointers retain their original immediate plucks', () => {
+  const f = fixture();
+  f.c.pointerDown(f.pointer());
+  f.c.pointerDown(f.pointer({ pointerId: 2, isPrimary: false }));
+  f.c.pointerDown(f.pointer({ pointerId: 3, button: 2 }));
+  assert.equal(f.taps.length, 3);
+  assert.equal(f.c.gesture.pointerId, 1, 'only held bow ownership is restricted');
+  f.c.cancelGesture();
+  assert.equal(f.taps.length, 3);
 });
 
 test('pressure-sensitive pen and unrelated pointers preserve one contact owner', () => {
