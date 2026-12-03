@@ -45,6 +45,9 @@ jobs:
       - name: Test REPL public sample bank
         run: npm run test:repl-samples
 
+      - name: Test Microwear accounting and workload
+        run: npm run test:microwear
+
       - name: Test this-person build target
         run: npm run test:this-person
 

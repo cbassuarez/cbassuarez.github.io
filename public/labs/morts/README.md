@@ -1,6 +1,16 @@
 # microwear
 
-Microwear estimates the irreversible cycling-related battery capacity loss attributable to this benchmark, in millionths of a 20% capacity-loss service budget.
+Microwear runs a bounded browser computation benchmark on phones and computers. With a compatible local meter, it also estimates the irreversible cycling-related battery capacity loss attributable to this benchmark, in millionths of a 20% capacity-loss service budget.
+
+## Browser run
+
+Open `/labs/morts/` and choose **run benchmark**. The public page needs no local helper, including on iPhone Safari. It runs one module worker for at most 30 seconds, records real SHA-256 checkpoints and stops on request, page hiding or navigation. It opens no dialog automatically. The content scrolls inside the page between its pinned header and footer.
+
+Without a meter, the result displays computation rather than a fictitious wear amount. Its downloaded version-10 record has `mode: "browser"`, `meter: null`, `meterMetadata: null` and `wear: null`. Hash counts and elapsed time are never converted to battery energy or wear. WebCrypto independently checks each final hash operation where available; this does not independently replay the full chain count.
+
+Safari [does not implement Battery Status API](https://webkit.org/tracking-prevention/#anti-fingerprinting). Even the [standardized API](https://www.w3.org/TR/battery-status/#the-batterymanager-interface) cannot supply the current, voltage, temperature and capacity history needed by this model. Module workers require Safari 15 or newer. The loopback helper remains the hardware measurement path; an unavailable helper falls back to computation with a clear measurement boundary.
+
+## Metered run
 
 The visitor’s battery readings supply the dose. A published Sanyo UR18650E cycling model supplies the conversion. **The conversion is an extrapolation to this laptop, not a measured loss of its capacity.** The original cycle tests used a particular NMC/graphite cell at 35°C and 1C. The transfer to laptop chemistry, current and the very small discharge excursion is unvalidated.
 
@@ -14,7 +24,7 @@ The [published-model account](evidence/published-model.md) gives the coefficient
 
 ## Run locally
 
-The instrument requires a compatible Apple Silicon Mac, Python 3 and Apple’s C compiler/frameworks. It builds a small read-only SMC sampler; macmon is not required.
+The hardware meter requires a compatible Apple Silicon Mac, Python 3 and Apple’s C compiler/frameworks. It builds a small read-only SMC sampler; macmon is not required.
 
 ```sh
 npm run build
