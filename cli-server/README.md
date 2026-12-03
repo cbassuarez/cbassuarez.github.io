@@ -255,3 +255,9 @@ byte-identical to the public rendition. The original remains local and unchanged
 A wide welcome gives it a full-height portrait plate; the image view centers
 and fits the complete composition. Native PNG transfer still requires a positive
 capability response; the cell renderer remains the fallback.
+
+Every portfolio entry has ASCII artwork at the portfolio's artwork-capable
+widths. Existing nus, Tenney, dmosh, VPP and Dex artwork is preserved. Ideum,
+research, live surfaces and correspondence have authored line illustrations;
+future headings receive a readable labelled ASCII fallback. Each supports the
+same finite selection reveal and compact sizes as the original portfolio.

@@ -40,16 +40,16 @@ func loadMark(heading string) *markData {
 		}
 		b, err := markFS.ReadFile("marks/" + mn.name + ".json")
 		if err != nil {
-			return nil
+			return authoredMark(heading)
 		}
 		var d markData
 		if json.Unmarshal(b, &d) != nil || len(d.Levels) == 0 {
-			return nil
+			return authoredMark(heading)
 		}
 		markCache.Store(mn.name, &d)
 		return &d
 	}
-	return nil
+	return authoredMark(heading)
 }
 
 func artWidth(art []string) int {
