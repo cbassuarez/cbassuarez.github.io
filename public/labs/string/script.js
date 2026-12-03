@@ -178,12 +178,13 @@
 
   // ---------- per-user simulation registry ----------
   const sims = new Map(); // who -> UserSim
-  function getSim(who) {
+  function getSim(who, source) {
     if (!who) return null;
     let sim = sims.get(who);
     if (!sim) {
       sim = {
         who,
+        source: 'web',
         identity: deriveIdentity(who),
         wL: new Float32Array(N),
         wR: new Float32Array(N),
@@ -196,6 +197,9 @@
       };
       sims.set(who, sim);
     }
+    // Surface comes from the room's connection metadata, never the pluck body
+    // supplied by another visitor. Missing metadata preserves a known surface.
+    if (source === 'ssh' || source === 'web') sim.source = source;
     return sim;
   }
 
@@ -465,6 +469,7 @@
   }
 
   function scheduleRemotePluck(p) {
+    getSim(p.who, p.source);
     setTimeout(() => {
       const pluck = createPluckModel(p.x, p.y, {
         force01: p.force,
@@ -568,10 +573,15 @@
   }
 
   function ingestHello(msg) {
+    if (Array.isArray(msg.members)) {
+      for (const member of msg.members) {
+        if (member?.who && member.who !== myWho) getSim(member.who, member.source);
+      }
+    }
     if (Array.isArray(msg.cursors)) {
       for (const c of msg.cursors) {
         if (!c || !c.who || c.who === myWho) continue;
-        const sim = getSim(c.who);
+        const sim = getSim(c.who, c.source);
         if (!sim) continue;
         sim.cursorX = clamp01(c.x);
         sim.cursorAt = Date.now();
@@ -604,7 +614,7 @@
         return;
       case 'cursor': {
         if (!msg.who || msg.who === myWho) return;
-        const sim = getSim(msg.who);
+        const sim = getSim(msg.who, msg.source);
         if (!sim) return;
         sim.cursorX = clamp01(msg.x);
         sim.cursorAt = Date.now();
@@ -617,7 +627,10 @@
         }
         return;
       case 'pong':
+        return;
       case 'join':
+        if (msg.who && msg.who !== myWho) getSim(msg.who, msg.source);
+        return;
       default:
         return;
     }
@@ -854,8 +867,8 @@
   }, { passive: true });
 
   // ---------- render (cast shadow) ----------
-  // A fine solid line and a downward cast shadow share the existing sampled
-  // centerline. Only the surface changes; sympathy threads retain their timing.
+  // Browser strings retain their solid stroke and cast shadow. SSH strings use
+  // the selected fine dashes on the same sampled centerline.
 
   function renderSim(sim, ampPx, interpAlpha, fadeIn) {
     const { pos, prevPos, identity, who } = sim;
@@ -893,16 +906,18 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Cast a blurred shadow from the colored stroke itself. Canvas shadow
-    // settings ignore the DPR transform, so scale them for the backing canvas.
     ctx.save();
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 2.5 * dpr;
-    ctx.shadowBlur = 6 * dpr;
-    ctx.shadowColor = 'rgba(0,0,0,0.32)';
-
-    // Keep the MTA color solid: no wire texture, outline, gradient or end glow.
-    ctx.lineWidth = thicknessNow;
+    if (sim.source === 'ssh') {
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.7;
+    } else {
+      // Canvas shadows ignore the DPR transform.
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 2.5 * dpr;
+      ctx.shadowBlur = 6 * dpr;
+      ctx.shadowColor = 'rgba(0,0,0,0.32)';
+      ctx.lineWidth = thicknessNow;
+    }
     ctx.strokeStyle = `rgba(${r},${g},${b},${baseAlpha})`;
     buildPath();
     ctx.stroke();

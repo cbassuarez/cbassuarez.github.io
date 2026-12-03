@@ -26,6 +26,8 @@ const knownHosts = join(visit, 'known_hosts');
 const connections = [];
 const errors = [];
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const palette = [[0, 98, 207], [235, 104, 0], [121, 149, 52], [142, 92, 51], [124, 133, 140],
+  [246, 188, 38], [216, 34, 51], [0, 153, 82], [154, 56, 161], [0, 142, 183]];
 let browser;
 
 assert.ok(!target.startsWith('-') && /^\d+$/.test(port), 'Use an SSH target and numeric port');
@@ -124,6 +126,26 @@ async function audioAfter(frame, message, label) {
   return audio;
 }
 
+async function stringStroke(frame, who, surface, after, label) {
+  const rgb = palette[parseInt(who.slice(0, 4), 16) % palette.length];
+  await frame.waitForFunction((expected, ssh, since) => window.__stringProbe.strokes.some((stroke) => (
+    stroke.at >= since && stroke.quadratics >= 700 && JSON.stringify(stroke.rgb) === JSON.stringify(expected)
+    && stroke.lineCap === 'round'
+    && (ssh ? JSON.stringify(stroke.dash) === '[5,5]' && Math.abs(stroke.lineWidth - 1.7) < 0.0001
+      && stroke.shadowBlur === 0 && stroke.shadowOffsetY === 0
+      : stroke.dash.length === 0 && stroke.lineWidth > 1.7 && stroke.shadowBlur > 0 && stroke.shadowOffsetY > 0)
+  )), { polling: 100 }, rgb, surface === 'ssh', after);
+  const stroke = await frame.evaluate((expected, ssh, since) => window.__stringProbe.strokes.findLast((item) => (
+    item.at >= since && item.quadratics >= 700 && JSON.stringify(item.rgb) === JSON.stringify(expected)
+    && item.lineCap === 'round'
+    && (ssh ? JSON.stringify(item.dash) === '[5,5]' && Math.abs(item.lineWidth - 1.7) < 0.0001
+      && item.shadowBlur === 0 && item.shadowOffsetY === 0
+      : item.dash.length === 0 && item.lineWidth > 1.7 && item.shadowBlur > 0 && item.shadowOffsetY > 0)
+  )), rgb, surface === 'ssh', after);
+  assert.ok(stroke, `${label}: real full-string stroke has the expected surface and identity color`);
+  return { who, source: surface, expectedRGB: rgb, ...stroke };
+}
+
 try {
   const first = connectSSH('first');
   await joined(first);
@@ -139,7 +161,34 @@ try {
   await page.setViewport({ width: 1280, height: 720 });
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.evaluateOnNewDocument(() => {
-    const probe = window.__stringProbe = { contexts: [], samples: [], oscillatorStarts: [], messages: [], localCanvasPlucks: 0, browserPlucksSent: 0, socketsOpened: 0 };
+    const probe = window.__stringProbe = { contexts: [], samples: [], oscillatorStarts: [], messages: [], strokes: [], localCanvasPlucks: 0, browserPlucksSent: 0, socketsOpened: 0 };
+    const paths = new WeakMap();
+    const contextPrototype = CanvasRenderingContext2D.prototype;
+    const beginPath = contextPrototype.beginPath;
+    const quadraticCurveTo = contextPrototype.quadraticCurveTo;
+    const strokePath = contextPrototype.stroke;
+    contextPrototype.beginPath = function (...args) {
+      paths.set(this, 0);
+      return beginPath.apply(this, args);
+    };
+    contextPrototype.quadraticCurveTo = function (...args) {
+      paths.set(this, (paths.get(this) || 0) + 1);
+      return quadraticCurveTo.apply(this, args);
+    };
+    contextPrototype.stroke = function (...args) {
+      const quadratics = paths.get(this) || 0;
+      if (this.canvas.id === 'stage' && quadratics >= 700) {
+        const style = this.strokeStyle;
+        const hex = /^#([0-9a-f]{6})$/i.exec(style);
+        const rgb = hex ? [0, 2, 4].map((offset) => parseInt(hex[1].slice(offset, offset + 2), 16))
+          : (style.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        probe.strokes.push({ at: performance.now(), quadratics, rgb, dash: this.getLineDash(), lineWidth: this.lineWidth,
+          lineCap: this.lineCap, strokeStyle: style, shadowBlur: this.shadowBlur, shadowOffsetX: this.shadowOffsetX,
+          shadowOffsetY: this.shadowOffsetY, shadowColor: this.shadowColor });
+        if (probe.strokes.length > 1200) probe.strokes.shift();
+      }
+      return strokePath.apply(this, args);
+    };
     document.addEventListener('pointerdown', (event) => { if (event.target?.id === 'stage') probe.localCanvasPlucks++; }, true);
     const NativeSocket = window.WebSocket;
     window.WebSocket = class extends NativeSocket {
@@ -199,6 +248,11 @@ try {
   first.child.stdin.write(' ');
   const pluckOne = await nextSSHPluck(frame, before);
   const firstAudio = await audioAfter(frame, pluckOne, 'First native SSH pluck');
+  const firstStroke = await stringStroke(frame, pluckOne.who, 'ssh', pluckOne.at, 'First native SSH string');
+  const browserWho = await frame.evaluate(() => window.__stringProbe.messages.find((message) => message.type === 'hello').who);
+  const browserStroke = await stringStroke(frame, browserWho, 'web', pluckOne.at, 'Browser string remains solid');
+  const screenshot = join(visit, 'string-ssh-fine-dashes.png');
+  await page.screenshot({ path: screenshot, fullPage: false });
   await until(() => first.terminal.includes('1 sent here'), 'The original SSH visit remains interactive');
 
   const socketsBeforeBackground = await frame.evaluate(() => window.__stringProbe.socketsOpened);
@@ -229,6 +283,7 @@ try {
   const secondPluck = await nextSSHPluck(frame, before, secondWho);
   assert.notEqual(secondPluck.who, pluckOne.who, 'Two native SSH visits have distinct authoritative lobby identities');
   const secondAudio = await audioAfter(frame, secondPluck, 'Second native SSH visitor');
+  const secondStroke = await stringStroke(frame, secondPluck.who, 'ssh', secondPluck.at, 'Second native SSH string');
   assert.deepEqual(errors, [], 'The real shared browser frontend has no JavaScript errors');
   assert.deepEqual(openRequests(second), [], 'Second SSH entry does not auto-open a second browser');
 
@@ -237,6 +292,7 @@ try {
     fallbackLayer: false, localCanvasPlucks: 0, realSharedLobby: true,
     nativePlucks: [pluckOne, movedPluck, secondPluck].map(({ who, source, x, y }) => ({ who, source, x, y })),
     distinctNativeIdentities: true, backgroundCompanionAudio: true, audio: [firstAudio, movedAudio, secondAudio],
+    rendering: { firstSSH: firstStroke, browser: browserStroke, secondSSH: secondStroke, screenshot },
     browserErrors: errors,
     controller: preview ? 'Loopback controller preview with real production SSH and lobby backend' : 'Deployed public String controller',
     boundary: `${preview ? 'Local controller only; live frontend deployment is not verified. ' : ''}Real SSH, shared live WebSocket and nonzero Web Audio graph output; physical speaker/headphone perception is not tested.`,
