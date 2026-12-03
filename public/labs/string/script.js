@@ -883,22 +883,20 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Shadow is offset in screen space, never in the simulation buffers.
+    // Cast a blurred shadow from the colored stroke itself. Canvas shadow
+    // settings ignore the DPR transform, so scale them for the backing canvas.
     ctx.save();
-    ctx.translate(0, 5);
-    ctx.shadowBlur = 3.5;
-    ctx.shadowColor = `rgba(0,0,0,${0.45 * baseAlpha})`;
-    ctx.lineWidth = thicknessNow;
-    ctx.strokeStyle = `rgba(0,0,0,${0.468 * baseAlpha})`;
-    buildPath();
-    ctx.stroke();
-    ctx.restore();
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 2.5 * dpr;
+    ctx.shadowBlur = 6 * dpr;
+    ctx.shadowColor = 'rgba(0,0,0,0.32)';
 
     // Keep the MTA color solid: no wire texture, outline, gradient or end glow.
     ctx.lineWidth = thicknessNow;
     ctx.strokeStyle = `rgba(${r},${g},${b},${baseAlpha})`;
     buildPath();
     ctx.stroke();
+    ctx.restore();
   }
 
   function renderSympathyThread(thread, nowMs, fadeIn) {
