@@ -42,24 +42,27 @@
   </style>
 </head>
 <body>
-  <canvas id="stage" aria-label="Shared string instrument. Click or tap to pluck."></canvas>
+  <canvas id="stage" aria-label="Shared string instrument. Tap to pluck or hold to bow."></canvas>
   <header class="topbar">
     <div class="identity"><b>String</b><span>a shared instrument</span></div>
     <nav aria-label="String navigation"><a href="/">home</a><a href="/labs">labs</a><button id="string-help-open" class="about" type="button">about</button></nav>
   </header>
-  <div class="instruction"><p>Tap to pluck. Press harder for a fuller voice. Listen for the other strings.</p></div>
+  <div class="instruction"><p>Tap to pluck. Hold to bow; drag upward for more pressure. Listen for the other strings.</p></div>
   <footer class="footer"><span id="presence-text">1 string tonight</span><span class="sig">seb suarez, 2026</span></footer>
   <dialog id="string-help-dialog">
     <form method="dialog" class="help-card">
       <div class="dialog-heading"><h1>About String</h1><button class="close" value="close" data-close-help>close</button></div>
       <div class="help-copy">
-        <p>String is a shared browser instrument. Each connected visitor controls one string. Pluck events are sent to the other visitors over a WebSocket connection.</p>
+        <p>String is a shared browser instrument. Each connected visitor controls one string. Plucks and held bows are sent to the other visitors over a WebSocket connection.</p>
         <p>Each browser simulates vibrating strings and the transfer of energy between them. Audio is synthesized in the browser. A pluck can also produce quieter tones on other active strings.</p>
-        <dl><dt>pluck</dt><dd>Click or tap at the pointer position.</dd><dt>position</dt><dd>Pitch increases from left to right.</dd><dt>pressure</dt><dd>On supported devices, more pressure increases amplitude and brightness.</dd></dl>
+        <dl><dt>pluck</dt><dd>Tap at the pointer position.</dd><dt>bow</dt><dd>Hold, then release to let the sound fade.</dd><dt>position</dt><dd>Pitch increases from left to right; each bow keeps its starting pitch.</dd><dt>pressure</dt><dd>While bowing, drag upward for more pressure or downward for less. A pressure-sensitive pen uses its pressure.</dd></dl>
+        <p>Bow material adapted from <a href="https://doi.org/10.5281/zenodo.10696680">Pàmies-Vilà et al., 2024</a>, CC BY4.0. <a href="./bow-material.txt">Attribution and changes</a>.</p>
       </div>
       <div class="dialog-actions"><button class="enter" type="submit" data-close-help>Play String</button></div>
     </form>
   </dialog>
-  <script src="./script.js?v=62c94f27d1" defer></script>
+  <script src="./bow-engine.js?v=d5f4a6e575" defer></script>
+  <script src="./bow-controller.js?v=6871718897" defer></script>
+  <script src="./script.js?v=e4fdfa90a8" defer></script>
 </body>
 </html>

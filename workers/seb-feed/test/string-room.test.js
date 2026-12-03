@@ -65,6 +65,7 @@ async function setup({ persisted = [], sockets = [] } = {}) {
   await state.ready;
   return {
     env, state, values,
+    get alarmAt() { return alarm; },
     get room() { return room; },
     async hibernate() { room = new StringRoom(state, env); await state.ready; },
   };
@@ -158,4 +159,188 @@ test("legacy history and attachments default to web; existing rate limits, clamp
   assert.equal(browser.messages.filter((event) => event.type === "pluck").length, 6);
   ctx.room.webSocketClose(old, 1000, "left", true);
   assert.equal(message(browser, "leave"), undefined);
+});
+
+const bow = (state, extra = {}) => JSON.stringify({ type: "bow", state, x: .4, y: .6, pressure: .45, ...extra });
+async function withClock(run) {
+  const realNow = Date.now;
+  let now = realNow();
+  Date.now = () => now;
+  try { await run((ms) => { now += ms; return now; }); }
+  finally { Date.now = realNow; }
+}
+
+test("shared bows use connection identity, clamp controls, skip self and snapshot only currently active voices", async () => {
+  const ctx = await setup();
+  const { socket: browser } = await upgrade(ctx, "111111111111");
+  const { socket: terminal } = await upgrade(ctx, "222222222222", { signed: true });
+  const id = message(terminal, "hello").bowId;
+  assert.equal(typeof id, "string");
+  assert.notEqual(id, message(browser, "hello").bowId);
+  assert.deepEqual(message(browser, "hello").bows, []);
+  await ctx.room.webSocketMessage(terminal, bow("start", { id: "forged", who: "forged", source: "web", t: -1, x: 4, y: -2, pressure: 8 }));
+  const start = message(browser, "bow");
+  assert.deepEqual(start, { type: "bow", state: "start", id, who: "222222222222", source: "ssh", t: start.t, x: 1, y: 0, pressure: 1 });
+  assert.ok(start.t > 0);
+  assert.equal(message(terminal, "bow"), undefined);
+  await ctx.room.webSocketMessage(terminal, bow("update", { pressure: .8 }));
+  assert.equal(message(browser, "bow").state, "update");
+  assert.equal(message(browser, "bow").id, id);
+  const { socket: joiner } = await upgrade(ctx, "333333333333");
+  const { type: _type, ...active } = message(browser, "bow");
+  assert.deepEqual(message(joiner, "hello").bows, [{ ...active, state: "start" }]);
+  await ctx.room.webSocketMessage(terminal, bow("end", { id: message(browser, "hello").bowId }));
+  assert.equal(message(browser, "bow").state, "end");
+  assert.equal(message(browser, "bow").id, id);
+  assert.equal(message(browser, "bow").pressure, 0);
+  assert.equal(message(browser, "bow").reason, "release");
+  const { socket: late } = await upgrade(ctx, "444444444444");
+  assert.deepEqual(message(late, "hello").bows, []);
+  const count = browser.messages.length;
+  await ctx.room.webSocketMessage(terminal, bow("update"));
+  await ctx.room.webSocketMessage(terminal, bow("end"));
+  assert.equal(browser.messages.length, count);
+  assert.equal(ctx.values.get("bows"), undefined, "bow state is never written into room storage");
+});
+
+test("lease alarm advances earlier than ordinary maintenance and stationary heartbeat extends the voice only to its new expiry", async () => {
+  await withClock(async (advance) => {
+    const ctx = await setup();
+    const { socket: owner } = await upgrade(ctx, "111111111111");
+    const { socket: listener } = await upgrade(ctx, "222222222222");
+    await ctx.room.webSocketMessage(owner, '{"type":"pluck","x":0.2}');
+    const ordinary = ctx.alarmAt;
+    await ctx.room.webSocketMessage(owner, bow("start"));
+    assert.equal(ctx.alarmAt, Date.now() + 3000);
+    assert.ok(ctx.alarmAt < ordinary);
+    advance(2500);
+    await ctx.room.webSocketMessage(owner, bow("update"));
+    advance(500);
+    await ctx.room.alarm();
+    assert.equal(message(listener, "bow").state, "update");
+    assert.equal(ctx.alarmAt, Date.now() + 2500);
+    advance(2500);
+    await ctx.room.alarm();
+    assert.equal(message(listener, "bow").state, "end");
+    assert.equal(message(listener, "bow").reason, "stale");
+    assert.equal(message(owner, "bow").reason, "stale", "stale owners are informed they must reacquire");
+    assert.equal(ctx.values.get("plucks-v1").length, 1, "earlier maintenance preserves pluck persistence");
+    const { socket: late } = await upgrade(ctx, "333333333333");
+    assert.deepEqual(message(late, "hello").bows, []);
+  });
+});
+
+test("hibernation retains active bow and server metadata, while expired attachment voices end before a late snapshot", async () => {
+  await withClock(async (advance) => {
+    const ctx = await setup();
+    const { socket: owner } = await upgrade(ctx, "111111111111", { signed: true });
+    await ctx.room.webSocketMessage(owner, bow("start"));
+    const id = message(owner, "hello").bowId;
+    advance(500);
+    await ctx.hibernate();
+    const { socket: listener } = await upgrade(ctx, "222222222222");
+    assert.equal(message(listener, "hello").bows[0].id, id);
+    assert.equal(message(listener, "hello").bows[0].source, "ssh");
+    await ctx.room.webSocketMessage(owner, bow("update", { source: "web", id: "forged" }));
+    assert.equal(message(listener, "bow").id, id);
+    assert.equal(message(listener, "bow").source, "ssh");
+    advance(3000);
+    await ctx.hibernate();
+    assert.equal(message(listener, "bow").reason, "stale");
+    const { socket: late } = await upgrade(ctx, "333333333333");
+    assert.deepEqual(message(late, "hello").bows, []);
+  });
+});
+
+test("duplicate visitor labels have independent voice IDs and disconnect/error cleanup releases exactly that socket", async () => {
+  const ctx = await setup();
+  const { socket: owner } = await upgrade(ctx, "111111111111");
+  const { socket: sibling } = await upgrade(ctx, "111111111111");
+  const { socket: listener } = await upgrade(ctx, "222222222222");
+  await ctx.room.webSocketMessage(owner, bow("start"));
+  const firstId = message(listener, "bow").id;
+  await ctx.room.webSocketMessage(sibling, bow("start"));
+  const secondId = message(listener, "bow").id;
+  assert.notEqual(firstId, secondId);
+  ctx.room.webSocketClose(owner, 1000, "left", true);
+  assert.equal(message(listener, "bow").reason, "disconnect");
+  assert.equal(message(listener, "bow").id, firstId);
+  assert.equal(message(listener, "leave"), undefined);
+  const { socket: late } = await upgrade(ctx, "333333333333");
+  assert.deepEqual(message(late, "hello").bows.map((value) => value.id), [secondId]);
+  const endCount = listener.messages.filter((event) => event.type === "bow" && event.state === "end").length;
+  ctx.room.webSocketError(owner, new Error("already left"));
+  assert.equal(listener.messages.filter((event) => event.type === "bow" && event.state === "end").length, endCount);
+  ctx.room.webSocketError(sibling, new Error("network lost"));
+  assert.equal(message(listener, "bow").id, secondId);
+  assert.equal(message(listener, "bow").state, "end");
+});
+
+test("bow updates are bounded to64 events per second and release bypasses an exhausted bucket", async () => {
+  await withClock(async (advance) => {
+    const ctx = await setup();
+    const { socket: owner } = await upgrade(ctx, "111111111111");
+    const { socket: listener } = await upgrade(ctx, "222222222222");
+    await ctx.room.webSocketMessage(owner, bow("start"));
+    for (let i = 0; i < 100; i++) await ctx.room.webSocketMessage(owner, bow("update"));
+    assert.equal(listener.messages.filter((event) => event.type === "bow").length, 64);
+    await ctx.room.webSocketMessage(owner, bow("end"));
+    assert.equal(message(listener, "bow").state, "end");
+    advance(1000);
+    await ctx.room.webSocketMessage(owner, bow("start"));
+    assert.equal(message(listener, "bow").state, "start");
+  });
+});
+
+test("malformed bow controls create no voice and room caps active voices at64", async () => {
+  const ctx = await setup();
+  const { socket: owner } = await upgrade(ctx, "111111111111");
+  for (const raw of [bow("unknown"), bow("start", { pressure: "0.4" }), bow("start", { x: null }), '{"type":"bow","state":"start"}', 'x'.repeat(1025), new ArrayBuffer(8)]) {
+    await ctx.room.webSocketMessage(owner, raw);
+  }
+  assert.equal(owner.deserializeAttachment().bow, undefined);
+  const owners = [owner];
+  for (let i = 1; i < 65; i++) owners.push((await upgrade(ctx, (i + 1).toString(16).padStart(12, "0"))).socket);
+  for (const socket of owners) await ctx.room.webSocketMessage(socket, bow("start"));
+  assert.equal(owners.filter((socket) => socket.deserializeAttachment().bow).length, 64);
+  assert.equal(owners.at(-1).deserializeAttachment().bow, undefined);
+  await ctx.room.webSocketMessage(owners[0], bow("end"));
+  await ctx.room.webSocketMessage(owners.at(-1), bow("start"));
+  assert.equal(owners.at(-1).deserializeAttachment().bow.pressure, .45);
+});
+
+test("full browser snapshot includes bows while verified SSH greeting keeps legacy fields under64KiB", async (t) => {
+  await withClock(async () => {
+    const ctx = await setup();
+    const owners = [];
+    // Use longest permitted visitor labels and long JSON fraction strings;
+    // max history/cursor/voice counts must fit the unchanged Go read limit.
+    const fraction = .0000010000000000000002;
+    for (let i = 0; i < 64; i++) {
+      const { socket } = await upgrade(ctx, (i + 1).toString(16).padStart(16, "0"), { signed: true });
+      owners.push(socket);
+      await ctx.room.webSocketMessage(socket, JSON.stringify({ type: "cursor", x: fraction }));
+      await ctx.room.webSocketMessage(socket, bow("start", { x: fraction, y: fraction, pressure: fraction }));
+    }
+    for (let i = 0; i < 200; i++) {
+      await ctx.room.webSocketMessage(owners[i % owners.length], JSON.stringify({ type: "pluck", x: fraction, y: fraction, force: fraction, pull: fraction, speed: fraction, width: fraction, sign: -1 }));
+    }
+    const { socket: browser } = await upgrade(ctx, "bbbbbbbbbbbbbbbb");
+    const { socket: terminal } = await upgrade(ctx, "cccccccccccccccc", { signed: true });
+    const webHello = message(browser, "hello");
+    const sshHello = message(terminal, "hello");
+    assert.equal(webHello.bows.length, 64);
+    assert.equal(webHello.plucks.length, 200);
+    assert.equal(webHello.cursors.length, 64);
+    assert.equal(Object.hasOwn(sshHello, "bows"), false);
+    assert.equal(sshHello.source, "ssh");
+    assert.equal(typeof sshHello.bowId, "string");
+    assert.deepEqual(sshHello.plucks, webHello.plucks);
+    assert.deepEqual(sshHello.cursors, webHello.cursors);
+    assert.equal(sshHello.members.length, 66);
+    const bytes = Buffer.byteLength(JSON.stringify(sshHello));
+    assert.ok(bytes < 64 * 1024, `SSH greeting ${bytes} bytes exceeds Go read limit`);
+    assert.ok(Buffer.byteLength(JSON.stringify(webHello)) > bytes, "browser retains the full bow snapshot");
+    t.diagnostic(`Full SSH greeting: ${bytes} bytes; browser with64 bows: ${Buffer.byteLength(JSON.stringify(webHello))} bytes`);
+  });
 });
