@@ -8,6 +8,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "test:site-navigation": "node scripts/test-site-navigation.mjs",
     "test:chunk-surfer": "node --test scripts/test-chunk-surfer-page.mjs",
     "build:repl-cm": "node scripts/build-repl-cm.mjs",
     "build:corpus-motion": "node scripts/build-corpus-motion.mjs",
