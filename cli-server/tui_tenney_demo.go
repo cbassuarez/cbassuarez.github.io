@@ -62,6 +62,11 @@ func openTenneySoundConfig(m *tuiModel) {
 		}
 		m.tenneyRoom = room
 	}
+	if m.browserOpener {
+		m.intent = &tuiIntent{kind: "open-browser", text: m.tenneyRoom.URL()}
+		m.status = "opening sound in your default browser; enable sound there, then return."
+		return
+	}
 	m.push(m.sub("tenney-config", "Tenney · configure sound"))
 }
 

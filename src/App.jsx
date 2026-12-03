@@ -3142,6 +3142,11 @@ function AccessPage() {
           <code>ssh portfolio@ssh.cbassuarez.com</code>{' — '}
           <span>the portfolio, interactive. arrows choose, enter opens, esc goes back, q leaves.</span>
         </p>
+        <p id="portfolio-launcher">
+          <code>curl -fsSL https://cbassuarez.com/ssh-portfolio | bash</code>{' — '}
+          <span>the portfolio with direct browser sound configuration. Inside Tenney, choose configure sound to open your default browser, then enable sound there. Nothing opens just by entering Tenney. Nothing is installed.</span>
+          {' '}[ <a href="/ssh-portfolio">launcher source</a> ]
+        </p>
         <p>
           <code>ssh -t ssh.cbassuarez.com string</code>{' — '}
           <span>play with people on the site. space plucks, q leaves; sound is in the browser.</span>

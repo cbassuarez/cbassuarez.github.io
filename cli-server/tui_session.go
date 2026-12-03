@@ -91,6 +91,7 @@ func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter boo
 		m = newTUIModel(c.Portfolio("portfolio"), c.Portfolio("portfolio-nus"), pty.Window.Width, pty.Window.Height)
 	}
 	m.c, m.v = c, v
+	m.browserOpener = browserOpenerCommand(s.Command())
 	defer func() {
 		if m.tenneyRoom != nil {
 			m.tenneyRoom.Close()
@@ -153,11 +154,12 @@ func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter boo
 				return
 			}
 			if intent != nil {
-				if intent.kind != "copy" {
+				modal := intent.kind != "copy" && intent.kind != "open-browser"
+				if modal {
 					_ = graphics.Clear()
 				}
 				m.perform(intent, s, c, v, keys, &mu)
-				if intent.kind != "copy" {
+				if modal {
 					mu.Lock()
 					sw.reset()
 					mu.Unlock()
@@ -203,6 +205,16 @@ func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter boo
 // clipboard, and the pieces that take over the terminal.
 func (m *tuiModel) perform(in *tuiIntent, s ssh.Session, c *Content, v Visitor, keys <-chan string, mu *sync.Mutex) {
 	switch in.kind {
+	case "open-browser":
+		// SSH extended-data stderr stays separate from terminal rendering.
+		// Only the explicitly enabled local launcher interprets this request.
+		if m.browserOpener {
+			if err := writeBrowserOpenRequest(s.Stderr(), in.text); err != nil {
+				mu.Lock()
+				m.status = "could not send the browser request; try configure sound again."
+				mu.Unlock()
+			}
+		}
 	case "copy":
 		fmt.Fprint(s, "\x1b]52;c;"+base64.StdEncoding.EncodeToString([]byte(in.text))+"\x07")
 		mu.Lock()
