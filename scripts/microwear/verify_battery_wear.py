@@ -69,9 +69,18 @@ def linear_integral(v0, v1, t0, t1, a, b):
 
 def verify(path, model, source_root):
     receipt = load(path)
+    version = receipt.get('version')
+    require(receipt.get('mode') != 'browser',
+            'Browser computation records contain no measured battery dose or wear; '
+            'they cannot be verified as battery receipts.')
+    require(type(version) is int and version in (9, 10), 'Unsupported battery receipt version')
+    require((version == 9 and 'mode' not in receipt)
+            or (version == 10 and receipt.get('mode') == 'metered'),
+            'Expected a legacy version 9 battery receipt or version 10 mode: metered.')
     no_credentials(receipt)
-    meter, wear = receipt['meter'], receipt['wear']
-    require(receipt['version'] == 9 and receipt['errors'] == [], 'Receipt version/errors')
+    meter, wear = receipt.get('meter'), receipt.get('wear')
+    require(isinstance(meter, dict) and isinstance(wear, dict), 'Battery meter and wear accounts are required')
+    require(receipt.get('errors') == [], 'Receipt errors')
     require(meter['protocol'] == 'microwear-battery/1' and meter['state'] == 'finished'
             and meter['provisional'] is False and meter['gateFault'] is None, 'Nonfinal/faulted meter')
     require(wear['runId'] == meter['runId'] and wear['provisional'] is False, 'Wear run identity/final flag')
@@ -103,14 +112,16 @@ def verify(path, model, source_root):
     hashes = receipt['meterMetadata']['sourceHashes']
     comparisons = {}
     for key, expected in hashes.items():
+        captured = version == 9 and key in ('labs/morts/script.js', 'labs/morts/meter.js')
         candidate = source_root / ('scripts/microwear/serve_metered.py' if key == 'helper' else
                                    'scripts/microwear/battery_meter.c' if key == 'instrumentSource' else
-                                   'public/labs/morts/evidence/battery-captured-controller.js' if key == 'labs/morts/script.js' else
+                                   'public/labs/morts/evidence/battery-captured-controller.js' if captured and key == 'labs/morts/script.js' else
+                                   'public/labs/morts/evidence/battery-captured-meter.js' if captured and key == 'labs/morts/meter.js' else
                                    'public/' + key)
         if candidate.is_file():
             actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
             require(actual == expected, 'Source hash mismatch: ' + key)
-            comparisons[key] = 'matched captured/local file'
+            comparisons[key] = 'matched captured file' if captured else 'matched current source file'
         else:
             comparisons[key] = 'recorded; artifact not available for local comparison'
     result = {'file': path.name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),

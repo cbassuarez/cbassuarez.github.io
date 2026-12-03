@@ -3,27 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="A browser benchmark that meters battery discharge and estimates cycling wear using a published endurance model.">
+<meta name="description" content="A browser computation benchmark, with modeled battery wear when local hardware measurements are available.">
 <title>microwear — a unit for accounting computational wear</title>
 <style>
 :root { --bg:#fff; --ink:#1c1c1c; --soft:#666; --rule:#ddd; --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace; }
 * { box-sizing:border-box; }
 html,body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.5 var(--sans); }
+html { height:100%; overflow:hidden; }
+body { height:100%; height:100dvh; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; overflow:hidden; }
 [hidden] { display:none !important; }
 a { color:#00e; text-decoration:underline; text-underline-offset:2px; }
 a:visited { color:#551a8b; }
 button { font:inherit; cursor:pointer; }
 :focus-visible { outline:2px solid #05c; outline-offset:4px; }
-.topbar { position:fixed; inset:0 0 auto; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:20px; min-height:58px; padding:10px max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left)); background:#fff; border-bottom:1px solid var(--rule); }
+.topbar { z-index:2; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px 20px; min-height:58px; padding:max(10px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left)); background:#fff; border-bottom:1px solid var(--rule); }
 .identity { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 15px; }
 .identity b { font:600 17px var(--mono); }
 .identity span { padding-left:15px; border-left:1px solid #ccc; color:#656565; font-size:14px; }
 nav { display:flex; gap:18px; white-space:nowrap; font-size:14px; }
 .about,.text-action,.close { padding:0; border:0; background:none; color:#00e; text-decoration:underline; text-underline-offset:2px; }
-.instruction { position:fixed; top:58px; left:0; right:0; z-index:1; padding:10px 20px; color:#555; font-size:15px; background:#fff; border-bottom:1px solid #eee; }
+.instruction { padding:10px 20px; color:#555; font-size:15px; background:#fff; border-bottom:1px solid #eee; }
 .instruction p { margin:0; }
-main { min-height:100svh; padding:140px 24px 100px; display:flex; flex-direction:column; justify-content:center; }
-.work { width:min(100%,760px); margin:auto; }
+main { min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain; padding:40px 24px; display:flex; flex-direction:column; }
+.work { width:min(100%,760px); flex-shrink:0; margin:auto; }
 h1 { font-size:26px; line-height:1.3; font-weight:500; margin:0 0 18px; }
 p { margin:0 0 18px; }
 .copy { font-size:16px; line-height:1.6; max-width:72ch; }
@@ -52,7 +54,7 @@ p { margin:0 0 18px; }
 
 body[data-phase="report"] #stage { height:54px; }
 body[data-phase="report"] .trace { margin:16px 0; }
-.footer { position:relative; margin-top:-52px; display:flex; justify-content:space-between; gap:20px; align-items:center; padding:13px max(20px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)); border-top:1px solid #e5e5e5; background:#fff; font-size:14px; pointer-events:none; }
+.footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 20px; align-items:center; padding:13px max(20px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)); border-top:1px solid #e5e5e5; background:#fff; font-size:14px; pointer-events:none; }
 .sig { color:#777; }
 dialog { width:min(620px,calc(100% - 32px)); max-height:calc(100dvh - 32px); padding:0; border:1px solid #aaa; background:#fff; color:#1c1c1c; font:16px/1.55 var(--sans); }
 dialog::backdrop { background:rgba(255,255,255,.72); }
@@ -71,21 +73,22 @@ summary { color:#1c1c1c; cursor:pointer; }
 details p { margin:14px 0; }
 pre { font:13px/1.6 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
 .record-facts { font:14px/1.6 var(--mono); overflow-wrap:anywhere; }
-@media(max-width:600px) { .topbar { min-height:62px; padding:9px 14px; gap:12px; } .identity { display:block; } .identity b { font-size:16px; } .identity span { display:block; border:0; padding:0; font-size:12px; } nav { gap:13px; font-size:13px; } .instruction { top:62px; padding:9px 14px; font-size:14px; } main { padding:132px 14px 90px; } .footer { padding:12px 14px max(12px,env(safe-area-inset-bottom)); font-size:13px; } .sig { font-size:12px; } .help-copy { padding:18px; } .account { grid-template-columns:1fr; } }
+@media(max-width:600px) { .topbar { min-height:62px; padding:max(9px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 9px max(14px,env(safe-area-inset-left)); gap:8px 12px; } .identity { display:block; } .identity b { font-size:16px; } .identity span { display:block; border:0; padding:0; font-size:12px; } nav { gap:13px; font-size:13px; } .instruction { padding:9px 14px; font-size:14px; } main { padding:24px 14px; } .footer { padding:12px max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); font-size:13px; } .sig { font-size:12px; } .help-copy { padding:18px; } .account { grid-template-columns:1fr; } }
+@media(pointer:coarse) { button, nav a { min-height:44px; } nav a, .about, .close, .text-action { display:inline-flex; align-items:center; } }
 </style>
 </head>
 <body data-phase="ready">
 <header class="topbar"><div class="identity"><b>microwear</b><span>computational wear</span></div><nav aria-label="Microwear navigation"><a href="/">home</a><a href="/labs">labs</a><button id="help-open" class="about" type="button">about</button></nav></header>
-<div class="instruction"><p>Metered battery wear · stop at any time</p></div>
-<main><div class="work">
+<div class="instruction"><p id="instruction-copy">Browser benchmark · stop at any time</p></div>
+<main tabindex="0" aria-label="Benchmark"><div class="work">
 <section id="threshold" aria-labelledby="threshold-title">
 <h1 id="threshold-title">Definition</h1>
 <p class="copy">The <strong>micromort</strong> is a unit equal to a one-in-a-million probability of death. Microwear uses the millionth scale to account for computational wear.</p>
 <p class="copy">One <strong>microwear</strong> denotes one-millionth of a battery’s capacity-loss budget: the loss from its initial capacity to an 80% service limit. A million microwear corresponds to that 20% loss.</p>
-<p class="copy">This benchmark meters battery discharge during your run, compares it with idle periods, and evaluates the difference with Schmalstieg’s published cycling-wear model. The result estimates an infinitesimal loss of capacity. Recharging replaces charge; cycling wear accumulates.</p>
+<p class="copy">Run a bounded computation benchmark in your browser. With a local battery meter, it also compares discharge with idle periods and estimates capacity loss using Schmalstieg’s published cycling-wear model. Recharging replaces charge; cycling wear accumulates.</p>
 <p class="subtle">Model estimate · Sanyo NMC-cell test data, extrapolated to this battery. <a href="./evidence/published-model.md">Derivation and limits</a></p>
-<p class="subtle" id="meter-note">Connecting to the local meter.</p>
-<p class="subtle">8 seconds idle · up to 30 seconds of computation · 8 seconds after</p>
+<p class="subtle" id="meter-note">Preparing the benchmark.</p>
+<p class="subtle" id="duration-note">Up to 30 seconds of computation · stop at any time</p>
 <div class="actions"><button class="action" id="action-run" type="button" disabled>run benchmark</button><button class="text-action" id="action-connect" type="button" hidden>retry meter connection</button></div>
 <p id="startup-error" class="subtle" hidden></p>
 <noscript><p>This work needs JavaScript to run and account for the computation.</p></noscript>
@@ -96,7 +99,7 @@ pre { font:13px/1.6 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
 
 <p class="number" id="microwear-value">—</p><p class="unit" id="microwear-label">microwear · this run</p><p class="subtle" id="measurement-status">Waiting for meter readings.</p>
 <p id="model-sensitivity" class="subtle" hidden></p>
-<figure class="trace"><canvas id="stage" role="img" aria-label="Battery discharge power recorded by the local meter during this run, in watts."></canvas>
+<figure class="trace" id="battery-trace"><canvas id="stage" role="img" aria-label="Battery discharge power recorded by the local meter during this run, in watts."></canvas>
 <div class="trace-labels" aria-hidden="true"><span>before</span><span>at work</span><span>after</span></div>
 <figcaption class="trace-caption">Battery discharge power · watts · hardware telemetry</figcaption></figure>
 <p id="clock" class="clock">0.0 / 8 s</p>
@@ -119,10 +122,11 @@ pre { font:13px/1.6 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
 <dialog id="help-dialog" aria-labelledby="help-title"><div class="help-card">
 <div class="dialog-heading"><h2 id="help-title">About Microwear</h2><button type="button" class="close" id="help-dismiss">close</button></div>
 <div class="help-copy">
-<p>Microwear estimates cycling-related battery wear caused by the benchmark in this visit. Its numerator comes from this device’s measured battery discharge.</p>
+<p>Microwear runs a bounded computation benchmark on phones and computers. Without a local hardware meter, it records SHA-256 steps and leaves battery wear unavailable. Safari does not expose the battery measurements needed for this account.</p>
+<p>With a compatible local meter, Microwear estimates cycling-related battery wear caused by the benchmark in this visit. Its numerator comes from this device’s measured battery discharge.</p>
 <p>One microwear is one-millionth of the capacity-loss budget between a new battery and an 80% remaining-capacity service limit. The limit defines a component’s service budget, rather than a probability of death or the failure of the whole machine.</p>
 <p>The model comes from Schmalstieg and colleagues’ endurance tests on Sanyo UR18650E NMC/graphite cells. It estimates capacity fade from charge throughput, state of charge and depth of discharge. The tested cell differs from this battery; the result is a transferred model estimate.</p>
-<dl class="help-meta"><dt>before</dt><dd>8 seconds with the benchmark idle</dd><dt>load</dt><dd>up to four CPU workers for at most 30 seconds</dd><dt>after</dt><dd>8 seconds after the workers terminate</dd><dt>stop</dt><dd>terminates the workload, then completes the idle comparison</dd></dl>
+<dl class="help-meta"><dt>browser</dt><dd>one CPU worker for at most 30 seconds; no battery measurement</dd><dt>metered</dt><dd>8 seconds idle, up to four workers for 30 seconds, then 8 seconds idle</dd><dt>stop</dt><dd>ends the computation; metered runs then complete the idle comparison</dd><dt>leave</dt><dd>switching tabs or leaving the page immediately terminates its workers</dd></dl>
 <details><summary>Derivation and measurement boundary</summary>
 <p>The meter integrates actual discharge current over the load interval. Idle periods before and after estimate the discharge that would have occurred without the benchmark. The measured discharge and idle comparison each advance the same initial capacity-loss state in the published square-root model. Their difference supplies this run’s cycling-wear estimate.</p>
 <p>The starting state uses the battery controller’s reported full-charge capacity relative to design capacity, assigning its reported shortfall to the cycling term. The record also calculates half and quarter allocations. These are history assumptions and sensitivity checks, not reconstructed aging history or confidence intervals.</p>

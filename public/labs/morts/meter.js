@@ -69,12 +69,16 @@ export class MeterClient {
   #fetch; #token = null; #runId = null; #last = null;
   constructor(fetcher = (...args) => globalThis.fetch(...args)) { this.#fetch = fetcher; }
   async #request(endpoint, body, keepalive = false) {
-    let response;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-      response = await this.#fetch(`/api/microwear/${endpoint}`, { cache: 'no-store', credentials: 'same-origin', ...(body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Microwear-Token': this.#token }, body: JSON.stringify(body), keepalive }) });
-    } catch { throw new MeterError('unavailable', 'The local meter could not be reached.'); }
-    if (!response.ok) throw new MeterError('unavailable', `The local meter request failed (${response.status}).`);
-    try { return await response.json(); } catch { throw new MeterError('invalid_response', 'The local meter returned invalid JSON.'); }
+      const response = await this.#fetch(`/api/microwear/${endpoint}`, { signal: controller.signal, cache: 'no-store', credentials: 'same-origin', ...(body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Microwear-Token': this.#token }, body: JSON.stringify(body), keepalive }) });
+      if (!response.ok) throw new MeterError('unavailable', `The local meter request failed (${response.status}).`);
+      try { return await response.json(); } catch (error) { throw new MeterError(controller.signal.aborted ? 'unavailable' : 'invalid_response', controller.signal.aborted ? 'The local meter timed out.' : 'The local meter returned invalid JSON.'); }
+    } catch (error) {
+      if (error instanceof MeterError) throw error;
+      throw new MeterError('unavailable', 'The local meter could not be reached.');
+    } finally { clearTimeout(timeout); }
   }
   async status() {
     const data = await this.#request('status');
