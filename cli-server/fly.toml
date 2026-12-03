@@ -18,6 +18,21 @@ primary_region = 'iad'
   LETTER_URL = 'https://cbassuarez.com/.well-known/cli-letter.txt'
   SSH_HOST_KEY_PATHS = '/tmp/cli-server-secrets/ssh_host_ed25519'
   WORKER_URL = 'https://seb-feed.cbassuarez.workers.dev'
+  TENNEY_HTTP_ADDR = '0.0.0.0:8080'
+  TENNEY_PUBLIC_URL = 'https://cbassuarez-cli.fly.dev'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'off'
+  auto_start_machines = true
+
+  [[http_service.checks]]
+    method = 'GET'
+    path = '/healthz'
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
 
 [[services]]
   protocol = 'tcp'

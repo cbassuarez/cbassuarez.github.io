@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Tenney · SSH sound</title>
+</head>
+<body>
+  <h1>Tenney</h1>
+  <p>This tab plays the pitches you choose in your SSH visit. Keep it open, enable sound, then return to your terminal.</p>
+  <p><button id="enable" type="button">Enable sound</button> <button id="mute" type="button" disabled>Mute</button></p>
+  <p id="status" role="status" aria-live="polite">Waiting for you to enable sound.</p>
+  <p>Only this temporary sound link connects to your visit. Ending the SSH visit ends it.</p>
+  <p><a href="https://tenney.app" rel="noreferrer">Tenney</a> · <a href="https://cbassuarez.com">seb suarez</a></p>
+<script>
+'use strict';
+const enable = document.getElementById('enable');
+const mute = document.getElementById('mute');
+const status = document.getElementById('status');
+const room = location.hash.slice(1);
+const validRoom = /^(?:local|[0-9a-f]{14,32})\.[0-9a-f]{64}$/.test(room);
+let context, master, socket, source;
+let noteSerial = 0;
+let muted = false;
+let ended = false;
+
+function stop() {
+  noteSerial += 1;
+  if (source) {
+    const voice = source;
+    source = null;
+    try {
+      if (context.state === 'running') {
+        const now = context.currentTime;
+        voice.gain.gain.cancelScheduledValues(now);
+        voice.gain.gain.setValueAtTime(voice.gain.gain.value, now);
+        voice.gain.gain.linearRampToValueAtTime(0, now + 0.005);
+        voice.node.stop(now + 0.006);
+      } else {
+        voice.node.stop();
+        voice.node.disconnect();
+        voice.gain.disconnect();
+      }
+    } catch (_) {}
+  }
+}
+
+if (!validRoom) {
+  status.textContent = 'Open the sound link shown in your SSH Tenney demo.';
+  enable.disabled = true;
+}
+
+enable.addEventListener('click', async () => {
+  if (!validRoom || ended || socket) return;
+  enable.disabled = true;
+  muted = false;
+  try {
+    if (!context) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) throw new Error('Web Audio is unavailable');
+      context = new AudioContext();
+      master = context.createGain();
+      master.gain.value = 0.45;
+      master.connect(context.destination);
+      context.onstatechange = () => {
+        if (context.state !== 'running' && socket) {
+          muted = true;
+          stop();
+          mute.disabled = true;
+          socket.close(1000, 'audio paused');
+        }
+      };
+    }
+    await context.resume();
+    if (context.state !== 'running') throw new Error('Sound permission was not granted');
+    const url = new URL('/tenney/listen/' + room, location.href);
+    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const connection = new WebSocket(url);
+    socket = connection;
+    connection.binaryType = 'arraybuffer';
+    status.textContent = 'Connecting to your SSH visit…';
+    connection.onopen = () => {
+      mute.disabled = false;
+      status.textContent = 'Sound enabled. Play a pitch in your terminal.';
+    };
+    connection.onmessage = async (event) => {
+      stop();
+      const serial = noteSerial;
+      if (!(event.data instanceof ArrayBuffer) || event.data.byteLength > 2097152) return;
+      try {
+        const buffer = await context.decodeAudioData(event.data.slice(0));
+        if (serial !== noteSerial || socket !== connection || context.state !== 'running') return;
+        if (!(buffer.duration > 0 && buffer.duration <= 12)) throw new Error('Invalid note length');
+        const note = context.createBufferSource();
+        const gain = context.createGain();
+        note.buffer = buffer;
+        note.connect(gain);
+        gain.connect(master);
+        source = { node: note, gain };
+        note.onended = () => {
+          note.disconnect();
+          gain.disconnect();
+          if (source?.node === note) source = null;
+        };
+        note.start();
+      } catch (_) {
+        if (serial === noteSerial) status.textContent = 'That pitch could not be played. Try another note.';
+      }
+    };
+    connection.onerror = () => {
+      stop();
+      status.textContent = 'Could not connect. The SSH visit may have ended.';
+    };
+    connection.onclose = (event) => {
+      stop();
+      if (socket === connection) socket = null;
+      mute.disabled = true;
+      ended = event.reason === 'SSH session ended';
+      enable.disabled = ended;
+      status.textContent = ended
+        ? 'The SSH visit has ended. Open a new Tenney demo for a new sound link.'
+        : muted ? 'Sound paused or muted. Enable sound to reconnect.'
+        : 'Sound disconnected. If your SSH visit is still open, enable sound to reconnect.';
+    };
+  } catch (_) {
+    stop();
+    enable.disabled = false;
+    status.textContent = 'Sound is unavailable. Check browser sound permissions, then try again.';
+  }
+});
+
+mute.addEventListener('click', () => {
+  muted = true;
+  stop();
+  mute.disabled = true;
+  if (socket) socket.close(1000, 'muted');
+});
+
+window.addEventListener('pagehide', () => {
+  stop();
+  if (socket) socket.close(1000, 'page closed');
+  if (context) void context.close();
+});
+</script>
+</body>
+</html>

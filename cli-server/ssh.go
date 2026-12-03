@@ -137,6 +137,12 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		fmt.Fprint(out, content.Letter())
 	case "repl":
 		handleSSHRepl(s, content, args[1:]) // binary WAV on stdout: never CRLF-translated
+	case "tenney":
+		if isPty {
+			runTUI(s, content, visitor, startKeys(s, s.Context().Done()), false, "tenney")
+			return
+		}
+		fmt.Fprint(out, "Tenney · a small just-intonation instrument.\n\nssh -t ssh.cbassuarez.com tenney\n\nOpen its listen link in your browser and click enable sound once.\nThen play with the terminal arrows, space, c (interval) and e (compare equal temperament).\nNothing to install. The sound tab closes its connection when the SSH visit ends.\n")
 	case "string":
 		if isPty {
 			playString(s, content, visitor, startKeys(s, s.Context().Done()))

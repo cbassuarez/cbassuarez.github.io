@@ -25,7 +25,9 @@ FROM alpine:3.19
 # ffmpeg: dmosh-core transcodes with it, the TUI makes and decodes clips with it.
 RUN apk add --no-cache ca-certificates ffmpeg
 COPY --from=build /out/cli-server /usr/local/bin/cli-server
+COPY tenney/LICENSE tenney/SOURCES.md /usr/share/licenses/tenney/
 COPY --from=dmosh /src/target/release/dmosh-cli /usr/local/bin/dmosh-cli
 EXPOSE 2222
 EXPOSE 1965
+EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/cli-server"]

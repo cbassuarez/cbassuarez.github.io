@@ -12,6 +12,7 @@ ssh ssh.cbassuarez.com              # interactive welcome; q leaves
 ssh -T ssh.cbassuarez.com           # plain-text greeting, then close
 ssh portfolio@ssh.cbassuarez.com    # interactive portfolio; q leaves
 ssh -t ssh.cbassuarez.com string    # play String; q leaves
+ssh -t ssh.cbassuarez.com tenney    # small Tenney instrument; browser sound tab
 ssh ssh.cbassuarez.com feed         # what's been happening online today
 ssh ssh.cbassuarez.com room         # /404 anteroom state
 ssh ssh.cbassuarez.com works        # list of works
@@ -22,6 +23,38 @@ ssh ssh.cbassuarez.com status       # seb's latest public line
 gemini://gemini.cbassuarez.com/     # linked reading (with => links)
 gemini://gemini.cbassuarez.com/constructions # the work, with photo/source links
 ```
+
+## Tenney: terminal controls, browser sound
+
+Run `ssh -t ssh.cbassuarez.com tenney`, or choose **play a small Tenney**
+on Tenney's portfolio menu. Open the displayed sound link and click **Enable
+sound** once, then return to the terminal. There is nothing to install. A plain
+SSH terminal has no pitched-audio output; this tab supplies its local speaker.
+
+Arrows walk the octave-folded 3·5 lattice and play the selected ratio. Space
+repeats it; `c` plays the root and selected note together; `e` pairs the pure
+pitch with the nearest equal-tempered pitch so their beating is audible. Try
+Up from the root for 5/4, then `e`. `+`/`-` change register, `r` resets, and
+Escape returns. `l` shows the full sound link; `y` copies it in terminals that
+support clipboard transfer. The existing scale library remains available.
+
+The math and folded-sine tone engine are adapted from Tenney's native Swift
+source, with provenance and Apache license in [`tenney/SOURCES.md`](tenney/SOURCES.md).
+The server renders bounded, enveloped WAV notes. Sound travels over a separate
+HTTPS/WebSocket connection to the same Fly machine as the SSH visit; it is not
+an SSH audio extension. The browser cannot issue terminal commands. Links are
+unguessable, temporary, limited to two sound tabs, and invalidated when the SSH
+visit ends (or after 30 minutes). Muting/closing the sound tab disconnects it.
+New notes replace old ones rather than accumulating a queue.
+
+The existing Fly app also serves the sound tab on HTTPS port 443 through its
+internal HTTP port 8080. `TENNEY_PUBLIC_URL` is the public HTTPS origin;
+`TENNEY_HTTP_ADDR` is the listen address. Local defaults are
+`http://127.0.0.1:8080` and `127.0.0.1:8080`; set both when using another port.
+`TENNEY_HTTP_ENABLED=false` disables the companion. HTTP health is `/healthz`.
+The URL carries the originating Fly machine ID so the proxy can replay a
+WebSocket handshake to that machine before upgrading; no shared state store is
+needed. A deployment/restart ends temporary visits and requires a new link.
 
 ## Owner status line
 

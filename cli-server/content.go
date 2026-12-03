@@ -83,7 +83,8 @@ type Content struct {
 	nextRetry time.Time // earliest time we may try fetching again after a failure
 	client    *http.Client
 
-	sampleBank *repl.SampleBank
+	sampleBank  *repl.SampleBank
+	tenneySound *tenneySoundHub
 }
 
 func NewContent(workerURL, letterURL, portfolioURL, relaySecret string) *Content {
@@ -213,6 +214,8 @@ func (c *Content) renderHelp() string {
 		"",
 		"sound:",
 		"",
+		"  tenney           play Tenney's lattice; a browser tab supplies sound",
+		"  (interactive: ssh -t ssh.cbassuarez.com tenney)",
 		"  repl <hash> | mpv -    render a /labs/repl patch to audio",
 		"",
 		"whoami      the hash this server knows your key by",
