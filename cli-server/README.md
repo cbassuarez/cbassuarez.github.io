@@ -45,16 +45,15 @@ stderr stream. The launcher accepts only this service's HTTPS sound URL and
 passes it as one quoted argument to the opener; it never evaluates commands
 from the server. Terminal input, rendering and resizing still use system SSH.
 
-Ordinary `ssh portfolio@ssh.cbassuarez.com` remains supported. Without the local
-launcher it cannot launch local apps, so Configure provides the clickable link
-and `y` copy fallback. A browser supplies the local audio device in both cases.
+Ordinary `ssh portfolio@ssh.cbassuarez.com` remains supported for terminal
+reading and tools. Direct browser opening needs the launcher above. Configure
+never opens another terminal menu; it leaves the current Tenney screen in place.
 
 Arrows walk the octave-folded 3·5 lattice and play the selected ratio. Space
 repeats it; `c` plays the root and selected note together; `e` pairs the pure
 pitch with the nearest equal-tempered pitch so their beating is audible. Try
 Up from the root for 5/4, then `e`. `+`/`-` change register, `r` resets, and
-Escape returns. `s` (or `l`) configures sound; `y` copies the link in terminals that
-support clipboard transfer. The existing scale library remains available.
+Escape returns. `s` (or `l`) configures sound. The existing scale library remains available.
 
 The math and folded-sine tone engine are adapted from Tenney's native Swift
 source, with provenance and Apache license in [`tenney/SOURCES.md`](tenney/SOURCES.md).

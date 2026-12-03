@@ -23,9 +23,7 @@ func init() {
 	tools["tenney"] = openTenneyDemo
 	tools["tenney/configure"] = openTenneySoundConfig
 	toolFrames["tenney-demo"] = tenneyDemoFrame
-	toolFrames["tenney-config"] = tenneySoundConfigFrame
 	keyHandlers["tenney-demo"] = tenneyDemoKey
-	keyHandlers["tenney-config"] = tenneySoundConfigKey
 	toolTicks["tenney-demo"] = func(m *tuiModel, s *screen, _ float64) bool {
 		d := s.tool.(*tenneyDemo)
 		n := 0
@@ -47,6 +45,10 @@ func openTenneyDemo(m *tuiModel) {
 // Only the explicit configuration action creates a browser sound link.
 // Entering the Tenney object or instrument has no browser side effects.
 func openTenneySoundConfig(m *tuiModel) {
+	if !m.browserOpener {
+		m.status = "direct browser opening requires the portfolio launcher: cbassuarez.com/access"
+		return
+	}
 	if m.c == nil || m.c.tenneySound == nil {
 		m.status = "sound is unavailable on this server."
 		return
@@ -62,12 +64,8 @@ func openTenneySoundConfig(m *tuiModel) {
 		}
 		m.tenneyRoom = room
 	}
-	if m.browserOpener {
-		m.intent = &tuiIntent{kind: "open-browser", text: m.tenneyRoom.URL()}
-		m.status = "opening sound in your default browser; enable sound there, then return."
-		return
-	}
-	m.push(m.sub("tenney-config", "Tenney · configure sound"))
+	m.intent = &tuiIntent{kind: "open-browser", text: m.tenneyRoom.URL()}
+	m.status = "opening sound in your default browser; enable sound there, then return."
 }
 
 func (d *tenneyDemo) ratio() tenney.Ratio {
@@ -79,7 +77,7 @@ func (d *tenneyDemo) root() float64 { return 220 * math.Pow(2, float64(d.octave)
 
 func (d *tenneyDemo) play(m *tuiModel, mode string) {
 	if m.tenneyRoom == nil || m.tenneyRoom.Listeners() == 0 {
-		m.status = "s configure sound · open the browser link and enable sound."
+		m.status = "s configure sound · enable sound in the browser when it opens."
 		return
 	}
 	now := time.Now()
@@ -143,8 +141,6 @@ func tenneyDemoKey(m *tuiModel, s *screen, key string) bool {
 	case key == "r":
 		d.x, d.y, d.octave = 0, 0, 0
 		d.play(m, "note")
-	case key == "y" && m.tenneyRoom != nil:
-		m.intent = &tuiIntent{kind: "copy", text: m.tenneyRoom.URL()}
 	case key == "s" || key == "l":
 		openTenneySoundConfig(m)
 	default:
@@ -196,39 +192,4 @@ func tenneyDemoFrame(m *tuiModel, s *screen) ([]string, string, string) {
 		out = append(out, clip("try ↑ for 5/4, then e: hear the beating.", cw))
 	}
 	return out, "s configure sound · arrows play · space repeat · c interval · e compare · +/- octave · esc back · q leave", ratio.String()
-}
-
-func tenneySoundConfigKey(m *tuiModel, _ *screen, key string) bool {
-	switch {
-	case isBack(key) || isLeft(key):
-		m.pop()
-	case key == "y" && m.tenneyRoom != nil:
-		m.intent = &tuiIntent{kind: "copy", text: m.tenneyRoom.URL()}
-	case isEnter(key):
-		m.status = "cmd/ctrl-click the link to open your default browser; y copies it."
-	default:
-		return false
-	}
-	return true
-}
-
-func tenneySoundConfigFrame(m *tuiModel, s *screen) ([]string, string, string) {
-	cw := m.contentW()
-	out := []string{chip(clip(s.title, cw-2), s.accent)}
-	if m.tenneyRoom == nil {
-		out = append(out, clip("sound unavailable", cw))
-	} else {
-		url := m.tenneyRoom.URL()
-		out = append(out, link(url, fg(s.accent)+sgrUnder+clip("open sound in default browser", cw)+sgrReset))
-		out = append(out, clip("cmd/ctrl-click link · y copies it", cw))
-		out = append(out, clip("Enable sound in the tab, then Esc back.", cw))
-		pieces := hardWrap(url, cw)
-		if m.bodyRows() >= len(out)+len(pieces)+1 {
-			out = append(out, "")
-			for _, piece := range pieces {
-				out = append(out, link(url, piece))
-			}
-		}
-	}
-	return out, "cmd/ctrl-click opens browser · y copy link · esc back · q leave", ""
 }
