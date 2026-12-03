@@ -1,0 +1,224 @@
+// Real native SSH -> existing shared String lobby -> Web Audio integration.
+// Defaults target an already-running isolated local SSH server. Production
+// runs need STRING_SSH_TARGET/PORT and make three intentional lobby plucks.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+
+const target = process.env.STRING_SSH_TARGET || 'visitor@127.0.0.1';
+const port = process.env.STRING_SSH_PORT || '2238';
+const lobby = 'https://cbassuarez.com/labs/string/';
+const marker = 'CBASSUAREZ_OPEN_URL\t';
+const work = resolve(process.env.STRING_TEST_WORK_DIR || fileURLToPath(new URL('../../string-ssh-qa/', import.meta.url)));
+await mkdir(work, { recursive: true });
+const visit = await mkdtemp(join(work, 'visit-'));
+const knownHosts = join(visit, 'known_hosts');
+const connections = [];
+const errors = [];
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let browser;
+
+assert.ok(!target.startsWith('-') && /^\d+$/.test(port), 'Use an SSH target and numeric port');
+
+function connectSSH(label) {
+  const args = [
+    '-F', '/dev/null', '-tt', '-p', port,
+    '-o', 'BatchMode=yes', '-o', 'PreferredAuthentications=keyboard-interactive',
+    '-o', 'KbdInteractiveAuthentication=yes', '-o', 'PubkeyAuthentication=no',
+    '-o', `UserKnownHostsFile=${knownHosts}`, '-o', 'GlobalKnownHostsFile=/dev/null',
+    '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=10',
+    '-o', 'ServerAliveInterval=5', '-o', 'ServerAliveCountMax=2',
+    target, 'string', '--browser-opener',
+  ];
+  const child = spawn('ssh', args, { stdio: ['pipe', 'pipe', 'pipe'] });
+  const session = { label, child, terminal: '', diagnostics: '', ended: false, launchError: null };
+  child.stdout.on('data', (data) => { session.terminal = (session.terminal + data).slice(-200000); });
+  child.stderr.on('data', (data) => { session.diagnostics = (session.diagnostics + data).slice(-20000); });
+  child.stdin.on('error', () => {});
+  child.on('error', (error) => { session.launchError = String(error); });
+  session.exit = new Promise((resolve) => child.once('close', (code) => { session.ended = true; resolve(code); }));
+  connections.push(session);
+  return session;
+}
+
+async function until(check, label, timeout = 15000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await check()) return;
+    const failed = connections.find((session) => session.launchError || session.ended);
+    assert.ok(!failed, `${label}: SSH ${failed?.label} ended; ${failed?.launchError || failed?.diagnostics || ''}`);
+    await pause(30);
+  }
+  assert.fail(`${label}; SSH state: ${JSON.stringify(connections.map((session) => ({ label: session.label, diagnostics: session.diagnostics, terminal: session.terminal.slice(-1500) })))}`);
+}
+
+function openRequests(session) {
+  return [...session.diagnostics.matchAll(/CBASSUAREZ_OPEN_URL\t([^\r\n]+)/g)].map((match) => match[1]);
+}
+
+async function joined(session) {
+  await until(() => session.terminal.includes('0 sent here'), `${session.label} joins the actual String room`);
+  await pause(150);
+  assert.deepEqual(openRequests(session), [], `${session.label}: entry does not auto-open a browser`);
+  assert.equal(session.terminal.includes('cmd/ctrl-click'), false, `${session.label}: entry has no fallback layer`);
+}
+
+async function participantFrame(page) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    for (const frame of page.frames()) if (await frame.$('#string-help-dialog')) return frame;
+    await pause(30);
+  }
+  assert.fail('The emitted URL did not open the existing String frontend');
+}
+
+async function nextSSHPluck(frame, after, expectedWho = null) {
+  await frame.waitForFunction((index, who) => window.__stringProbe.messages.slice(index).some((message) => (
+    message.type === 'pluck' && message.source === 'ssh' && /^[0-9a-f]{12}$/.test(message.who) && (!who || message.who === who)
+  )), {}, after, expectedWho);
+  return frame.evaluate((index, who) => window.__stringProbe.messages.slice(index).find((message) => (
+    message.type === 'pluck' && message.source === 'ssh' && /^[0-9a-f]{12}$/.test(message.who) && (!who || message.who === who)
+  )), after, expectedWho);
+}
+
+async function audioAfter(frame, message, label) {
+  await frame.waitForFunction((at) => (
+    window.__stringProbe.oscillatorStarts.some((note) => note.at >= at)
+    && window.__stringProbe.samples.some((sample) => sample.at >= at && sample.peak > 0.0001)
+  ), {}, message.at);
+  const audio = await frame.evaluate((at) => ({
+    contextStates: window.__stringProbe.contexts.map((context) => context.state),
+    peak: Math.max(0, ...window.__stringProbe.samples.filter((sample) => sample.at >= at).map((sample) => sample.peak)),
+    rms: Math.max(0, ...window.__stringProbe.samples.filter((sample) => sample.at >= at).map((sample) => sample.rms)),
+    notesAfterEvent: window.__stringProbe.oscillatorStarts.filter((note) => note.at >= at).length,
+    localCanvasPlucks: window.__stringProbe.localCanvasPlucks,
+    browserPlucksSent: window.__stringProbe.browserPlucksSent,
+  }), message.at);
+  assert.ok(audio.contextStates.length > 0 && audio.contextStates.every((state) => state === 'running'), `${label}: Web Audio runs after Play String`);
+  assert.ok(audio.peak > 0.0001 && audio.rms > 0, `${label}: actual compressor output is nonzero`);
+  assert.equal(audio.localCanvasPlucks, 0, `${label}: no local canvas pluck unlocked or supplied the sound`);
+  assert.equal(audio.browserPlucksSent, 0, `${label}: the browser did not originate a pluck`);
+  return audio;
+}
+
+try {
+  const first = connectSSH('first');
+  await joined(first);
+  first.child.stdin.write('\r');
+  await until(() => openRequests(first).length === 1, 'Enter explicitly requests the existing shared browser lobby');
+  assert.deepEqual(openRequests(first), [lobby]);
+  assert.equal(first.terminal.includes(lobby), false, 'Configure does not display a fallback URL screen');
+  assert.equal(first.terminal.includes('cmd/ctrl-click'), false, 'Configure adds no fallback layer');
+
+  browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(12000);
+  await page.setViewport({ width: 1280, height: 720 });
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.evaluateOnNewDocument(() => {
+    const probe = window.__stringProbe = { contexts: [], samples: [], oscillatorStarts: [], messages: [], localCanvasPlucks: 0, browserPlucksSent: 0, socketsOpened: 0 };
+    document.addEventListener('pointerdown', (event) => { if (event.target?.id === 'stage') probe.localCanvasPlucks++; }, true);
+    const NativeSocket = window.WebSocket;
+    window.WebSocket = class extends NativeSocket {
+      constructor(...args) {
+        super(...args);
+        this.addEventListener('open', () => { probe.socketsOpened++; });
+        this.addEventListener('message', (event) => {
+          try { probe.messages.push({ ...JSON.parse(event.data), at: performance.now() }); } catch {}
+        });
+      }
+      send(data) {
+        try { if (JSON.parse(data).type === 'pluck') probe.browserPlucksSent++; } catch {}
+        return super.send(data);
+      }
+    };
+    const NativeAudio = window.AudioContext || window.webkitAudioContext;
+    class ObservedContext extends NativeAudio {
+      constructor(...args) { super(...args); probe.contexts.push(this); }
+      createDynamicsCompressor() {
+        const compressor = super.createDynamicsCompressor();
+        const analyser = this.createAnalyser();
+        const silent = this.createGain();
+        analyser.fftSize = 2048;
+        silent.gain.value = 0;
+        // Observe the real compressor output through a silent branch. The
+        // application's existing audible connection remains untouched.
+        compressor.connect(analyser); analyser.connect(silent); silent.connect(this.destination);
+        const data = new Float32Array(analyser.fftSize);
+        setInterval(() => {
+          analyser.getFloatTimeDomainData(data);
+          let energy = 0, peak = 0;
+          for (const value of data) { energy += value * value; peak = Math.max(peak, Math.abs(value)); }
+          probe.samples.push({ at: performance.now(), peak, rms: Math.sqrt(energy / data.length) });
+          if (probe.samples.length > 2000) probe.samples.shift();
+        }, 20);
+        return compressor;
+      }
+      createOscillator() {
+        const oscillator = super.createOscillator();
+        const start = oscillator.start.bind(oscillator);
+        oscillator.start = (...args) => { probe.oscillatorStarts.push({ at: performance.now(), frequency: oscillator.frequency.value }); return start(...args); };
+        return oscillator;
+      }
+    }
+    window.AudioContext = ObservedContext;
+    if (window.webkitAudioContext) window.webkitAudioContext = ObservedContext;
+  });
+  await page.goto(lobby, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  const frame = await participantFrame(page);
+  await frame.waitForFunction(() => window.__stringProbe.socketsOpened > 0 && window.__stringProbe.messages.some((message) => message.type === 'hello'));
+  await frame.waitForSelector('#string-help-dialog[open] button[type="submit"][data-close-help]');
+  await frame.click('#string-help-dialog button[type="submit"][data-close-help]');
+  await frame.waitForFunction(() => !document.querySelector('#string-help-dialog').open && window.__stringProbe.contexts.some((context) => context.state === 'running'));
+  assert.equal(await frame.evaluate(() => window.__stringProbe.localCanvasPlucks), 0, 'Play String unlocks sound without a canvas gesture');
+
+  let before = await frame.evaluate(() => window.__stringProbe.messages.length);
+  first.child.stdin.write(' ');
+  const pluckOne = await nextSSHPluck(frame, before);
+  const firstAudio = await audioAfter(frame, pluckOne, 'First native SSH pluck');
+  await until(() => first.terminal.includes('1 sent here'), 'The original SSH visit remains interactive');
+
+  before = await frame.evaluate(() => window.__stringProbe.messages.length);
+  first.child.stdin.write('\x1b[C');
+  await pause(100);
+  first.child.stdin.write(' ');
+  const movedPluck = await nextSSHPluck(frame, before, pluckOne.who);
+  assert.ok(movedPluck.x > pluckOne.x + 0.01, 'Native Right-arrow movement changes the next shared pluck position');
+  const movedAudio = await audioAfter(frame, movedPluck, 'Moved native SSH pluck');
+
+  const beforeSecond = await frame.evaluate(() => window.__stringProbe.messages.length);
+  const second = connectSSH('second');
+  await joined(second);
+  await frame.waitForFunction((index, firstWho) => window.__stringProbe.messages.slice(index).some((message) => message.type === 'join' && message.source === 'ssh' && message.who !== firstWho), {}, beforeSecond, pluckOne.who);
+  const secondWho = await frame.evaluate((index, firstWho) => window.__stringProbe.messages.slice(index).find((message) => message.type === 'join' && message.source === 'ssh' && message.who !== firstWho).who, beforeSecond, pluckOne.who);
+  before = await frame.evaluate(() => window.__stringProbe.messages.length);
+  second.child.stdin.write(' ');
+  const secondPluck = await nextSSHPluck(frame, before, secondWho);
+  assert.notEqual(secondPluck.who, pluckOne.who, 'Two native SSH visits have distinct authoritative lobby identities');
+  const secondAudio = await audioAfter(frame, secondPluck, 'Second native SSH visitor');
+  assert.deepEqual(errors, [], 'The real shared browser frontend has no JavaScript errors');
+  assert.deepEqual(openRequests(second), [], 'Second SSH entry does not auto-open a second browser');
+
+  const result = {
+    ok: true, target, port, knownHosts, browserURL: lobby, explicitBrowserRequest: true,
+    fallbackLayer: false, localCanvasPlucks: 0, realSharedLobby: true,
+    nativePlucks: [pluckOne, movedPluck, secondPluck].map(({ who, source, x, y }) => ({ who, source, x, y })),
+    distinctNativeIdentities: true, audio: [firstAudio, movedAudio, secondAudio],
+    browserErrors: errors, boundary: 'Real SSH, shared live WebSocket and nonzero Web Audio graph output; physical speaker/headphone perception is not tested.',
+  };
+  await writeFile(join(visit, 'result.json'), JSON.stringify(result, null, 2) + '\n');
+  console.log(JSON.stringify(result, null, 2));
+} finally {
+  for (const session of connections) {
+    if (!session.ended && !session.child.stdin.destroyed) session.child.stdin.write('q');
+  }
+  await Promise.all(connections.map(async (session) => {
+    if (!session.ended) await Promise.race([session.exit, pause(1200)]);
+    if (!session.ended) session.child.kill('SIGTERM');
+    if (!session.ended) await Promise.race([session.exit, pause(800)]);
+    if (!session.ended) session.child.kill('SIGKILL');
+  }));
+  if (browser) await browser.close();
+}

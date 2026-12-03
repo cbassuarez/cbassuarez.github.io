@@ -12,9 +12,25 @@ func TestBrowserOpenerRequiresExplicitLauncherCapability(t *testing.T) {
 			t.Fatalf("browser capability unexpectedly enabled for %v", args)
 		}
 	}
-	for _, command := range []string{"tenney", "portfolio", "letter"} {
+	for _, command := range []string{"tenney", "string", "portfolio", "letter"} {
 		if !browserOpenerCommand([]string{command, "--browser-opener"}) {
 			t.Fatal("launcher capability was not recognized")
+		}
+	}
+}
+
+func TestStringBrowserRequestOpensOnlyTheSharedLobby(t *testing.T) {
+	var stderr bytes.Buffer
+	if err := writeBrowserOpenRequest(&stderr, stringLobbyURL); err != nil {
+		t.Fatal(err)
+	}
+	if stderr.String() != "CBASSUAREZ_OPEN_URL\t"+stringLobbyURL+"\n" {
+		t.Fatal("String must open the existing shared lobby")
+	}
+	for _, address := range []string{"https://cbassuarez.com.evil.example/labs/string/", "http://cbassuarez.com/labs/string/", stringLobbyURL + "?redirect=evil", stringLobbyURL + "#token", "https://user@cbassuarez.com/labs/string/", stringLobbyURL + "../tenney/"} {
+		stderr.Reset()
+		if err := writeBrowserOpenRequest(&stderr, address); err == nil || stderr.Len() != 0 {
+			t.Fatalf("invalid lobby request accepted: %q", address)
 		}
 	}
 }

@@ -41,7 +41,8 @@ browser action. To start directly in the instrument, use
 The launcher uses system SSH and the OS default-browser opener (`open` on
 macOS, `xdg-open` on Linux desktops). It installs nothing and changes no SSH
 settings. Only an explicit Configure action sends a request on SSH's separate
-stderr stream. The launcher accepts only this service's HTTPS sound URL and
+stderr stream. The launcher accepts only this service's HTTPS sound URL or the
+exact shared String lobby URL, and
 passes it as one quoted argument to the opener; it never evaluates commands
 from the server. Terminal input, rendering and resizing still use system SSH.
 
@@ -63,6 +64,20 @@ an SSH audio extension. The browser cannot issue terminal commands. Links are
 unguessable, temporary, limited to two sound tabs, and invalidated when the SSH
 visit ends (or after 30 minutes). Muting/closing the sound tab disconnects it.
 New notes replace old ones rather than accumulating a queue.
+
+## String: one shared lobby
+
+Start the same launcher with `bash -s -- string` to go directly to String.
+On its native String screen, **Enter** or **s** chooses Configure sound and
+opens `https://cbassuarez.com/labs/string/` in the default browser. It keeps the
+current SSH visit open and creates no separate sound page. Entering String
+itself does not open a tab.
+
+Use the existing **Play String** action (or tap the instrument) to enable browser
+audio, then return to the terminal: Space plucks and the arrows change position.
+SSH plucks, browser plucks and their audio all use the same room and existing
+String engine. Each SSH visit has a fresh string identity; the Worker tags
+verified SSH events with `source: "ssh"` for source-specific rendering.
 
 The existing Fly app also serves the sound tab on HTTPS port 443 through its
 internal HTTP port 8080. `TENNEY_PUBLIC_URL` is the public HTTPS origin;
