@@ -1,0 +1,182 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const base = new URL('../public/labs/string/', import.meta.url);
+const engine = fs.readFileSync(new URL('bow-engine.js', base), 'utf8');
+const controller = fs.readFileSync(new URL('bow-controller.js', base), 'utf8');
+const approved = JSON.parse(fs.readFileSync(new URL('./fixtures/string-bow-approved.json', import.meta.url), 'utf8'));
+
+test('integration preserves the approved sound through attacks, pressure changes and release', () => {
+  const scope = {}; vm.runInNewContext(engine, scope);
+  for (const vector of approved.vectors) {
+    const result = scope.GlassThreadV3.render({ frequency: vector.frequency, sampleRate: approved.sampleRate,
+      duration: approved.duration, events: approved.events });
+    let maximumError = 0;
+    for (const [frame, expected] of vector.samples) maximumError = Math.max(maximumError, Math.abs(result.samples[frame] - expected));
+    assert.ok(maximumError <= 1e-7, `${vector.frequency}Hz approved material error ${maximumError}`);
+  }
+});
+
+test('bow supports String identity octaves and remains finite across its pitch extremes', () => {
+  const scope = {}; vm.runInNewContext(engine, scope);
+  for (const frequency of [10.1, 41.2, 4186]) {
+    const result = scope.GlassThreadV3.render({ frequency, sampleRate: 44100, duration: .7,
+      events: [{ time: .01, type: 'start', pressure: .9 }, { time: .2, type: 'release' }] });
+    assert.equal(result.frequency, frequency);
+    assert.ok(result.samples.every(Number.isFinite));
+    assert.ok(result.samples.every(x => Math.abs(x) < 1));
+  }
+});
+
+test('a disposed Worklet stops processing rather than running a silent voice forever', () => {
+  let Processor;
+  const scope = { sampleRate: 44100, currentFrame: 0, registerProcessor: (_name, value) => { Processor = value; },
+    AudioWorkletProcessor: class { constructor() { this.port = { postMessage() {} }; } } };
+  vm.runInNewContext(engine, scope);
+  const processor = new Processor({ processorOptions: { frequency: 220 } });
+  assert.equal(processor.process([], [[new Float32Array(128)]]), true);
+  processor.port.onmessage({ data: { type: 'dispose' } });
+  assert.equal(processor.process([], [[new Float32Array(128)]]), false);
+});
+
+function fixture() {
+  let clock = 10000, timerId = 0;
+  const timers = new Map(), events = [], taps = [], voices = [], deferred = [];
+  const target = () => ({ addEventListener() {}, hasPointerCapture: () => true, setPointerCapture() {}, releasePointerCapture() {} });
+  const context = { state: 'running', currentTime: 0, createGain: () => ({ gain: { setTargetAtTime() {} }, connect() {}, disconnect() {} }) };
+  let available = context;
+  const w = target();
+  w.GlassThreadV3 = { createLive: () => new Promise((resolve, reject) => {
+    const finish = () => {
+    const voice = { sent: [], disconnected: false, node: { connect() {} },
+      send(event) { this.sent.push(event); }, release() { this.sent.push({ type: 'release' }); }, disconnect() { this.disconnected = true; } };
+      voices.push(voice); resolve(voice);
+    };
+    finish.reject = () => reject(new Error('old module load failed'));
+    deferred.push(finish);
+  }) };
+  const timeout = (callback, delay, interval = false) => { const id = ++timerId; timers.set(id, { callback, at: clock + delay, interval: interval ? delay : 0 }); return id; };
+  const scope = { window: w, document: { ...target(), hidden: false }, innerWidth: 1000, innerHeight: 800,
+    Date: { now: () => clock }, performance: { now: () => clock },
+    setTimeout: (f, ms) => timeout(f, ms), clearTimeout: id => timers.delete(id),
+    setInterval: (f, ms) => timeout(f, ms, true), clearInterval: id => timers.delete(id) };
+  vm.runInNewContext(controller, scope);
+  const c = new w.StringBowController({ canvas: target(), ensureAudio: () => available, context: () => available,
+    output: () => ({}), who: () => 'own', identity: () => ({ octaveShift: 0, detuneCents: 0 }),
+    send: message => events.push(message), tap: event => taps.push(event), cursor() {}, activity() {} });
+  const advance = ms => {
+    const end = clock + ms;
+    while (true) {
+      const next = [...timers.entries()].filter(([, t]) => t.at <= end).sort((a,b) => a[1].at - b[1].at)[0];
+      if (!next) break;
+      const [id, t] = next; clock = t.at;
+      if (t.interval) t.at += t.interval; else timers.delete(id);
+      t.callback();
+    }
+    clock = end;
+  };
+  const pointer = (extra = {}) => ({ pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 400,
+    pressure: .5, buttons: 1, button: 0, isPrimary: true, ...extra });
+  return { c, events, taps, voices, advance, pointer, context, deferred,
+    setAvailable: value => { available = value; }, async resolve() { deferred.splice(0).forEach(f => f()); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } };
+}
+
+test('short tap uses down pressure/position once; hold emits bow with no leading pluck', async () => {
+  const f = fixture(); f.c.network(true, 'owner');
+  f.c.pointerDown(f.pointer()); f.advance(100); f.c.finishPointer(f.pointer({ pressure: 0, buttons: 0 }), true);
+  assert.equal(f.taps.length, 1); assert.equal(f.taps[0].pressure, .5); assert.equal(f.events.length, 0);
+  f.c.pointerDown(f.pointer()); f.advance(180); await f.resolve();
+  assert.equal(f.taps.length, 1); assert.equal(f.events[0].state, 'start');
+  assert.equal(f.voices[0].sent[0].type, 'start');
+  f.c.pointerMove(f.pointer({ clientY: 320 }));
+  assert.ok(f.events.some(e => e.state === 'update' && e.pressure > .9));
+  f.c.finishPointer(f.pointer(), true);
+  assert.equal(f.events.at(-1).state, 'end'); assert.equal(f.taps.length, 1);
+});
+
+test('cancelled pending voice never connects or starts after pointer release', async () => {
+  const f = fixture(); f.c.network(true);
+  f.c.pointerDown(f.pointer()); f.advance(180); f.c.cancelGesture(); await f.resolve();
+  assert.equal(f.voices[0].disconnected, true); assert.equal(f.voices[0].sent.length, 0);
+  assert.equal(f.taps.length, 0);
+});
+
+test('pressure-sensitive pen and unrelated pointers preserve one contact owner', () => {
+  const f = fixture(); f.c.network(true);
+  f.c.pointerDown(f.pointer({ pointerType: 'pen', pressure: .72 })); f.advance(180);
+  f.c.pointerDown(f.pointer({ pointerId: 2 }));
+  f.c.finishPointer(f.pointer({ pointerId: 2 }), false);
+  assert.ok(f.c.gesture); assert.equal(f.events[0].pressure, .72);
+  f.c.cancelGesture();
+});
+
+test('room events require local audio enable; same-who connections release independently', async () => {
+  const f = fixture(); f.setAvailable(null);
+  const bow = id => ({ id, who: 'same', state: 'start', x: .4, y: .5, pressure: .6, t: 10000, source: 'web' });
+  f.c.receive(bow('a')); f.c.receive(bow('b'));
+  assert.equal(f.deferred.length, 0);
+  f.setAvailable(f.context); f.c.audioState(); await f.resolve();
+  assert.equal(f.voices.length, 2);
+  f.c.receive({ id: 'a', state: 'end', t: 10001 });
+  assert.equal(f.c.voices.get('remote:a').active, false); assert.equal(f.c.voices.get('remote:b').active, true);
+  f.advance(4000);
+  assert.equal(f.c.voices.get('remote:b')?.active, false);
+});
+
+test('disconnect cancels held intent; reconnect never replays its old bow', () => {
+  const f = fixture();
+  f.c.pointerDown(f.pointer()); f.advance(180); assert.equal(f.events.length, 0);
+  f.c.network(true); assert.equal(f.events[0].state, 'start');
+  f.c.network(false); const count = f.events.length;
+  f.c.network(true); f.advance(1500);
+  assert.equal(f.c.gesture, null); assert.equal(f.events.length, count);
+});
+
+test('a busy room keeps admitted bows continuous rather than restarting on heartbeats', async () => {
+  const f = fixture();
+  const bow = id => ({ id: String(id), who: 'person'+id, state: 'start', x: .4, pressure: .6, t: 10000 });
+  for (let id=0;id<17;id++) f.c.receive(bow(id));
+  await f.resolve();
+  assert.equal(f.voices.length, 16);
+  assert.equal(f.c.voices.size, 17, 'connection state remains current even when the audio budget is full');
+  for (let id=0;id<17;id++) f.c.receive({ ...bow(id), state: 'update', t: 10001 });
+  await f.resolve();
+  assert.equal(f.voices.length, 16);
+  assert.ok(f.voices.every(v => v.sent.filter(e => e.type === 'start').length === 1));
+  f.c.receive({ id: '0', state: 'end', t: 10002 });
+  f.c.receive({ ...bow(16), state: 'update', t: 10003 });
+  await f.resolve();
+  assert.equal(f.voices.length, 17, 'a waiting bow takes a released slot');
+  assert.equal(f.c.voices.has('remote:0'), false, 'evicted released metadata does not leak');
+});
+
+test('rejection from a closed context cannot cancel a new stroke in a fresh context', async () => {
+  const f = fixture(); f.c.network(true);
+  f.c.pointerDown(f.pointer()); f.advance(180);
+  const oldPending = f.deferred.shift();
+  f.context.state = 'closed'; f.c.audioState();
+  const fresh = { ...f.context, state: 'running' }; f.setAvailable(fresh);
+  f.c.pointerDown(f.pointer()); f.advance(180);
+  const current = f.c.gesture;
+  assert.equal(f.deferred.length, 1, 'fresh context receives its own module request immediately');
+  oldPending.reject(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+  assert.equal(f.c.gesture, current);
+  await f.resolve();
+  assert.equal(f.c.voices.get('local').context, fresh);
+  assert.equal(f.voices[0].sent[0].type, 'start');
+});
+
+test('burst replacements also bound the still-fading audio graphs', async () => {
+  const f = fixture();
+  const bow = id => ({ id: String(id), who: 'person'+id, state: 'start', x: .4, pressure: .6, t: 10000 });
+  for (let id=0;id<16;id++) f.c.receive(bow(id));
+  await f.resolve();
+  for (let id=0;id<16;id++) f.c.receive({ id: String(id), state: 'end', t: 10001 });
+  for (let id=16;id<32;id++) f.c.receive(bow(id));
+  await f.resolve();
+  assert.ok(f.voices.filter(v => !v.disconnected).length <= 20);
+  assert.ok(f.c.retiring.size + f.c.fading.size <= 4);
+  f.advance(40);
+  assert.ok(f.voices.filter(v => !v.disconnected).length <= 16);
+});

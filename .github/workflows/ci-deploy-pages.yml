@@ -54,6 +54,9 @@ jobs:
       - name: Test seb-feed Worker
         run: npm run test:seb-feed
 
+      - name: Test approved String bow material and control lifecycle
+        run: npm run test:string-bow
+
       - name: Dry-run seb-feed Worker deploy
         run: npm run dry-run:seb-feed
 

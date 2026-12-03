@@ -107,7 +107,8 @@
     // still needs this local gesture before it can hear SSH lobby plucks.
     helpDialog.addEventListener('submit', () => {
       const context = ensureAudio();
-      if (context?.state === 'suspended') context.resume().catch(() => {});
+      if (context?.state === 'suspended') context.resume().then(() => bowController?.audioState()).catch(() => {});
+      else bowController?.audioState();
     });
   }
 
@@ -205,6 +206,20 @@
 
   function stepSim(sim) {
     const { wL, wR, pos, prevPos, identity } = sim;
+    // A held contact keeps the existing wave simulation alive. This is a
+    // sub-audio visual drive; the approved wavetable engine produces the sound.
+    if (sim.bows?.size) {
+      for (const bow of sim.bows.values()) {
+        bow.phase = (bow.phase + .31 + bow.pressure * .07) % (Math.PI * 2);
+        const center = clamp(Math.round(bow.x * (N - 1)), 4, N - 5);
+        const drive = Math.sin(bow.phase) * (.006 + .025 * bow.pressure);
+        for (let k = -4; k <= 4; k++) {
+          const impulse = drive * Math.exp(-k * k / 8);
+          wL[center + k] = clamp(wL[center + k] + impulse, -2.8, 2.8);
+          wR[center + k] = clamp(wR[center + k] + impulse, -2.8, 2.8);
+        }
+      }
+    }
     const adv = identity.adv;
     const damp = identity.damping;
     const reflectAt0   = -wL[0]      * identity.reflectLoss;
@@ -327,6 +342,7 @@
   // ---------- audio ----------
   let audioCtx = null;
   let masterBus = null;
+  let bowController = null;
   const _bitcrushCurves = new Map();
 
   function getBitcrushCurve(bits) {
@@ -343,7 +359,7 @@
   }
 
   function ensureAudio() {
-    if (audioCtx) return audioCtx;
+    if (audioCtx && audioCtx.state !== 'closed') return audioCtx;
     const Ctor = window.AudioContext || window.webkitAudioContext;
     if (!Ctor) return null;
     audioCtx = new Ctor();
@@ -357,6 +373,7 @@
     masterBus.gain.value = 0.45;
     masterBus.connect(compressor);
     compressor.connect(audioCtx.destination);
+    audioCtx.addEventListener('statechange', () => bowController?.audioState());
     return audioCtx;
   }
 
@@ -573,6 +590,7 @@
   }
 
   function ingestHello(msg) {
+    bowController?.network(true, msg.bowId || null);
     if (Array.isArray(msg.members)) {
       for (const member of msg.members) {
         if (member?.who && member.who !== myWho) getSim(member.who, member.source);
@@ -599,6 +617,7 @@
         scheduleRemotePluck(p);
       }
     }
+    if (Array.isArray(msg.bows)) for (const bow of msg.bows) bowController?.receive(bow);
   }
 
   function handleSocketMessage(raw) {
@@ -611,6 +630,9 @@
         return;
       case 'pluck':
         if (msg.who && msg.who !== myWho) scheduleRemotePluck(msg);
+        return;
+      case 'bow':
+        bowController?.receive(msg);
         return;
       case 'cursor': {
         if (!msg.who || msg.who === myWho) return;
@@ -652,6 +674,7 @@
     ws.addEventListener('open', () => {
       if (ws !== socket) return;
       socketConnected = true;
+      bowController?.network(true);
       socketBackoffMs = SOCKET_INITIAL_BACKOFF_MS;
       flushPending();
       startPing();
@@ -665,6 +688,7 @@
     ws.addEventListener('close', () => {
       if (ws !== socket) return;
       socketConnected = false;
+      bowController?.network(false);
       stopPing();
       socket = null;
       scheduleReconnect();
@@ -685,6 +709,7 @@
   }
 
   function teardownSocket() {
+    bowController?.network(false);
     stopPing();
     if (socket) {
       try { socket.close(1000, 'page hidden'); } catch (_) {}
@@ -857,14 +882,34 @@
   }, { passive: true });
 
   canvas.addEventListener('pointermove', (e) => {
-    myCursorX = clamp01(e.clientX / viewW);
+    if (!bowController?.gesture) myCursorX = clamp01(e.clientX / viewW);
   }, { passive: true });
 
-  canvas.addEventListener('pointerdown', (e) => {
-    if (!ensureAudio()) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    pluckLocalTap(e);
-  }, { passive: true });
+  bowController = new window.StringBowController({
+    canvas,
+    ensureAudio,
+    context: () => audioCtx,
+    output: () => masterBus,
+    who: () => myWho,
+    identity: deriveIdentity,
+    tap: pluckLocalTap,
+    cursor: x => { myCursorX = x; },
+    send: payload => {
+      if (socketConnected && socket?.readyState === 1) {
+        try { socket.send(JSON.stringify(payload)); } catch (_) {}
+      }
+    },
+    activity: (entry, active) => {
+      const sim = getSim(entry.who, entry.source);
+      if (!sim) return;
+      if (!sim.bows) sim.bows = new Map();
+      if (active) {
+        const prior = sim.bows.get(entry.key);
+        sim.bows.set(entry.key, { x: entry.x, pressure: entry.pressure, phase: prior?.phase || 0 });
+        sim.cursorX = entry.x; sim.cursorAt = Date.now(); sim.lastActiveT = Date.now();
+      } else sim.bows.delete(entry.key);
+    },
+  });
 
   // ---------- render (cast shadow) ----------
   // Browser strings retain their solid stroke and cast shadow. SSH strings use

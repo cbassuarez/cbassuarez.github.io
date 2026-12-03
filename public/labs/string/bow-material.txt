@@ -1,0 +1,15 @@
+Glass Thread bow material — String
+
+Source: Montserrat Pàmies-Vilà (2024), Dataset to “A method for the reproduction of cello bow kinematics using a robotic arm and motion capture”, version v1, Zenodo. Contributors: Alexander Mayer, Ewa Matusiak and Vasileios Chatziioannou, University of Music and Performing Arts Vienna, Department of Music Acoustics.
+https://doi.org/10.5281/zenodo.10696680
+
+Licence: Creative Commons Attribution4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+
+Original file: sound_player.wav, 44.1kHz mono microphone recording.
+Original SHA256: 7148e1883105b782e3c311bd5c4987b4d46860df865645ba8fd966bf3a9e177a
+Selected human A3 bow interval:46.45–46.92seconds.
+
+Changes: twelve approximately six-cycle Hann-weighted harmonic fits; remove fitted DC and nonharmonic residual; reject weak/nonharmonic partial estimates; align only fundamental phase; preserve higher partials' measured relative phases; normalize per-frame periodic RMS. The engine transforms the mean spectral envelope into an authored hollow/glass weighting and traverses neighboring frames using an authored contact/travel rule. Two quiet inharmonic sine-wavetable partials use authored ratios2.731 and5.347; these are not measured cello resonances. No reference melody, room tail or source-audio residual is played back.
+
+The microphone's harmonic transfer includes instrument, microphone and room. This is not an isolated dry string, measured pressure model or endorsement by the source authors. Audio is synthesized locally from transformed coefficients. Tap/pluck synthesis is unchanged.

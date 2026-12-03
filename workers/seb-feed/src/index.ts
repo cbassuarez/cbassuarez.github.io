@@ -1010,6 +1010,7 @@ type StringPluck = {
   sign: 1 | -1;
 };
 type StringCursor = { x: number; t: number; who: string; source: StringSource };
+type StringBow = { id: string; x: number; y: number; pressure: number; t: number; who: string; source: StringSource };
 
 const STRING_PLUCK_WINDOW_MS = 90_000;
 const STRING_CURSOR_WINDOW_MS = 5_000;
@@ -1020,6 +1021,12 @@ const STRING_PLUCK_RATE_CAPACITY = 6;
 const STRING_PLUCK_RATE_REFILL_PER_SEC = 4;
 const STRING_CURSOR_RATE_CAPACITY = 30;
 const STRING_CURSOR_RATE_REFILL_PER_SEC = 30;
+// One ephemeral voice per connection. Stationary bows still send a heartbeat;
+// a missing release cannot keep a remote instrument sounding indefinitely.
+const STRING_BOW_MAX = 64;
+const STRING_BOW_STALE_MS = 3_000;
+const STRING_BOW_RATE_CAPACITY = 64;
+const STRING_BOW_RATE_REFILL_PER_SEC = 64;
 const STRING_PERSIST_DEBOUNCE_MS = 5_000;
 const STRING_ALARM_INTERVAL_MS = 30_000;
 const STRING_ROOM_NAME = "string:room-v1";
@@ -1055,17 +1062,21 @@ interface SocketAttachment {
   pluckLast: number;
   cursorTokens: number;
   cursorLast: number;
+  bowId: string;
+  bowTokens: number;
+  bowLast: number;
+  bow?: StringBow;
 }
 
 function consumeToken(
   attachment: SocketAttachment,
-  kind: "pluck" | "cursor",
+  kind: "pluck" | "cursor" | "bow",
   now: number,
   capacity: number,
   refillPerSec: number
 ): boolean {
-  const tokensField = kind === "pluck" ? "pluckTokens" : "cursorTokens";
-  const lastField = kind === "pluck" ? "pluckLast" : "cursorLast";
+  const tokensField = kind === "pluck" ? "pluckTokens" : kind === "cursor" ? "cursorTokens" : "bowTokens";
+  const lastField = kind === "pluck" ? "pluckLast" : kind === "cursor" ? "cursorLast" : "bowLast";
   const elapsedSec = Math.max(0, (now - attachment[lastField]) / 1000);
   const refilled = Math.min(capacity, attachment[tokensField] + elapsedSec * refillPerSec);
   attachment[lastField] = now;
@@ -1124,12 +1135,17 @@ export class StringRoom {
         att.pluckLast = now;
         att.cursorTokens = STRING_CURSOR_RATE_CAPACITY;
         att.cursorLast = now;
+        att.bowId ||= crypto.randomUUID();
+        att.bowTokens = STRING_BOW_RATE_CAPACITY;
+        att.bowLast = now;
         try {
           ws.serializeAttachment(att);
         } catch {
           // ignore: closed sockets get cleaned up by the runtime
         }
       }
+      this.pruneExpired(now);
+      if (this.activeBows().length > 0) void this.scheduleMaintenanceAlarm();
     });
   }
 
@@ -1180,6 +1196,9 @@ export class StringRoom {
       pluckLast: now,
       cursorTokens: STRING_CURSOR_RATE_CAPACITY,
       cursorLast: now,
+      bowId: crypto.randomUUID(),
+      bowTokens: STRING_BOW_RATE_CAPACITY,
+      bowLast: now,
     };
     server.serializeAttachment(attachment);
     this.state.acceptWebSocket(server);
@@ -1192,10 +1211,14 @@ export class StringRoom {
           type: "hello",
           who,
           source,
+          bowId: attachment.bowId,
           members: this.members(),
           serverNow: now,
           plucks: this.plucks,
           cursors: recentCursors,
+          // Native SSH renders plucks/cursors only and caps incoming frames at
+          // 64KiB. Keep its existing greeting bounded as browser bows grow.
+          ...(source === "web" ? { bows: this.activeBows().map((bow) => ({ ...bow, state: "start" })) } : {}),
         })
       );
     } catch {
@@ -1224,6 +1247,48 @@ export class StringRoom {
     const now = Date.now();
     att.lastSeenAt = now;
     const type = String(parsed.type || "");
+
+    if (type === "bow") {
+      // Preserve server-authored identity and source. Body-provided id/who/
+      // source/t cannot seize another socket's voice or claim the SSH marker.
+      this.pruneExpired(now);
+      // pruneExpired may have removed this socket's stale attachment voice.
+      att.bow = readAttachment(ws)?.bow;
+      if (parsed.state === "end") {
+        if (att.bow) this.endBow(ws, att, "release", now);
+        else ws.serializeAttachment(att);
+        return;
+      }
+      if (parsed.state !== "start" && parsed.state !== "update") return;
+      if (![parsed.x, parsed.y, parsed.pressure].every((value) => typeof value === "number" && Number.isFinite(value))) return;
+      if (!consumeToken(att, "bow", now, STRING_BOW_RATE_CAPACITY, STRING_BOW_RATE_REFILL_PER_SEC)) {
+        ws.serializeAttachment(att);
+        return;
+      }
+      if (parsed.state === "update" && !att.bow) {
+        ws.serializeAttachment(att);
+        return;
+      }
+      if (!att.bow && this.activeBows().length >= STRING_BOW_MAX) {
+        ws.serializeAttachment(att);
+        return;
+      }
+      const state = att.bow ? "update" : "start";
+      const bow: StringBow = {
+        id: att.bowId,
+        who: att.who,
+        source: att.source,
+        t: now,
+        x: clamp01(parsed.x),
+        y: clamp01(parsed.y),
+        pressure: clamp01(parsed.pressure),
+      };
+      att.bow = bow;
+      ws.serializeAttachment(att);
+      this.broadcast(JSON.stringify({ type: "bow", state, ...bow }), ws);
+      void this.scheduleMaintenanceAlarm();
+      return;
+    }
 
     if (type === "pluck") {
       if (!consumeToken(att, "pluck", now, STRING_PLUCK_RATE_CAPACITY, STRING_PLUCK_RATE_REFILL_PER_SEC)) {
@@ -1321,7 +1386,7 @@ export class StringRoom {
     }
     if (this.state.getWebSockets().length > 0 || this.persistDirty || this.cursors.size > 0) {
       try {
-        await this.state.storage.setAlarm(Date.now() + STRING_ALARM_INTERVAL_MS);
+        await this.state.storage.setAlarm(this.nextMaintenanceTime(Date.now(), STRING_ALARM_INTERVAL_MS));
       } catch {
         // ignore alarm scheduling failure
       }
@@ -1331,6 +1396,7 @@ export class StringRoom {
   private handleDeparture(ws: WebSocket): void {
     const att = readAttachment(ws);
     if (!att) return;
+    if (att.bow) this.endBow(ws, att, "disconnect", Date.now());
     const stillPresent = this.state.getWebSockets().some((other) => {
       if (other === ws) return false;
       const otherAtt = readAttachment(other);
@@ -1346,6 +1412,22 @@ export class StringRoom {
       const att = readAttachment(ws);
       return att ? [{ who: att.who, source: att.source }] : [];
     });
+  }
+
+  private activeBows(): StringBow[] {
+    return this.state.getWebSockets().flatMap((ws) => {
+      const bow = readAttachment(ws)?.bow;
+      return bow ? [bow] : [];
+    });
+  }
+
+  private endBow(ws: WebSocket, att: SocketAttachment, reason: "release" | "disconnect" | "stale", now: number): void {
+    const bow = att.bow;
+    if (!bow) return;
+    delete att.bow;
+    try { ws.serializeAttachment(att); } catch { /* closed socket */ }
+    // Stale ends include the owner so a resumed client can reacquire explicitly.
+    this.broadcast(JSON.stringify({ type: "bow", state: "end", ...bow, pressure: 0, t: now, reason }), reason === "stale" ? undefined : ws);
   }
 
   private broadcast(message: string, exclude?: WebSocket): void {
@@ -1370,13 +1452,21 @@ export class StringRoom {
     for (const [who, cursor] of this.cursors) {
       if (cursor.t < cursorCutoff) this.cursors.delete(who);
     }
+    for (const ws of this.state.getWebSockets()) {
+      const att = readAttachment(ws);
+      if (att?.bow && att.bow.t + STRING_BOW_STALE_MS <= now) this.endBow(ws, att, "stale", now);
+    }
+  }
+
+  private nextMaintenanceTime(now: number, ordinaryDelay: number): number {
+    return this.activeBows().reduce((target, bow) => Math.min(target, bow.t + STRING_BOW_STALE_MS), now + ordinaryDelay);
   }
 
   private async scheduleMaintenanceAlarm(): Promise<void> {
     try {
       const existing = await this.state.storage.getAlarm();
-      if (existing != null) return;
-      const target = Date.now() + STRING_PERSIST_DEBOUNCE_MS;
+      const target = this.nextMaintenanceTime(Date.now(), STRING_PERSIST_DEBOUNCE_MS);
+      if (existing != null && existing <= target) return;
       await this.state.storage.setAlarm(target);
     } catch {
       // ignore: best-effort scheduling
