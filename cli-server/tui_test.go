@@ -261,8 +261,8 @@ func TestMarksDevelop(t *testing.T) {
 	for _, size := range [][2]int{{64, 20}, {80, 24}, {120, 40}, {200, 60}} {
 		m := newTUIModel(p, c, size[0], size[1])
 		mk := m.theMarks()
-		if mk == nil || len(mk.frames) != 5 {
-			t.Fatalf("%v: want marks for nus, Tenney, dmosh, VPP and Dex", size)
+		if mk == nil || len(mk.frames) != len(m.doc.sections) {
+			t.Fatalf("%v: want artwork for all %d portfolio entries", size, len(m.doc.sections))
 		}
 		if text := m.contentW(); text < size[0]*6/10 {
 			t.Errorf("%v: the marks leave the text only %d columns", size, text)
