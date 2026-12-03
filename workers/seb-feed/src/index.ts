@@ -995,18 +995,21 @@ async function recordGuestbookSignature(env: Env, basis: string): Promise<void> 
   await kv.put(await guestbookSignerKey(env, basis), new Date().toISOString());
 }
 
+type StringSource = "web" | "ssh";
+type StringMember = { who: string; source: StringSource };
 type StringPluck = {
   x: number;
   y: number;
   t: number;
   who: string;
+  source: StringSource;
   force: number;
   pull: number;
   speed: number;
   width: number;
   sign: 1 | -1;
 };
-type StringCursor = { x: number; t: number; who: string };
+type StringCursor = { x: number; t: number; who: string; source: StringSource };
 
 const STRING_PLUCK_WINDOW_MS = 90_000;
 const STRING_CURSOR_WINDOW_MS = 5_000;
@@ -1021,6 +1024,10 @@ const STRING_PERSIST_DEBOUNCE_MS = 5_000;
 const STRING_ALARM_INTERVAL_MS = 30_000;
 const STRING_ROOM_NAME = "string:room-v1";
 const STRING_PERSISTED_PLUCKS_KEY = "plucks-v1";
+// Overwritten by the public worker after relay verification, before forwarding
+// to the private Durable Object. Query/body claims never select a surface.
+const STRING_SOURCE_HEADER = "x-string-source";
+const stringSource = (value: unknown): StringSource => value === "ssh" ? "ssh" : "web";
 
 const clamp01 = (value: unknown) => {
   const n = Number(value);
@@ -1041,6 +1048,7 @@ async function hashStringWho(ip: string): Promise<string> {
 
 interface SocketAttachment {
   who: string;
+  source: StringSource;
   joinedAt: number;
   lastSeenAt: number;
   pluckTokens: number;
@@ -1075,6 +1083,8 @@ function readAttachment(ws: WebSocket): SocketAttachment | null {
     if (!value || typeof value !== "object") return null;
     const att = value as SocketAttachment;
     if (typeof att.who !== "string" || att.who.length === 0) return null;
+    // Existing hibernating connections predate the source marker.
+    att.source = stringSource(att.source);
     return att;
   } catch {
     return null;
@@ -1098,7 +1108,8 @@ export class StringRoom {
           const cutoff = Date.now() - STRING_PLUCK_WINDOW_MS;
           this.plucks = persisted
             .filter((p) => p && Number.isFinite(p.t) && p.t >= cutoff)
-            .slice(-STRING_PLUCK_MAX);
+            .slice(-STRING_PLUCK_MAX)
+            .map((p) => ({ ...p, source: stringSource(p.source) }));
         }
       } catch {
         this.plucks = [];
@@ -1126,7 +1137,7 @@ export class StringRoom {
     const url = new URL(request.url);
     if (url.pathname.endsWith("/presence")) {
       return new Response(
-        JSON.stringify({ count: this.state.getWebSockets().length }),
+        JSON.stringify({ count: this.state.getWebSockets().length, members: this.members() }),
         {
           status: 200,
           headers: {
@@ -1153,6 +1164,7 @@ export class StringRoom {
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "anon";
     const who = /^[0-9a-f]{6,16}$/i.test(claimed) ? claimed : await hashStringWho(seed);
+    const source = stringSource(request.headers.get(STRING_SOURCE_HEADER));
 
     const pair = new WebSocketPair();
     const client = pair[0];
@@ -1161,6 +1173,7 @@ export class StringRoom {
     const now = Date.now();
     const attachment: SocketAttachment = {
       who,
+      source,
       joinedAt: now,
       lastSeenAt: now,
       pluckTokens: STRING_PLUCK_RATE_CAPACITY,
@@ -1178,6 +1191,8 @@ export class StringRoom {
         JSON.stringify({
           type: "hello",
           who,
+          source,
+          members: this.members(),
           serverNow: now,
           plucks: this.plucks,
           cursors: recentCursors,
@@ -1187,7 +1202,7 @@ export class StringRoom {
       // already disconnected; runtime cleans up
     }
 
-    this.broadcast(JSON.stringify({ type: "join", who, t: now }), server);
+    this.broadcast(JSON.stringify({ type: "join", who, source, t: now }), server);
     void this.scheduleMaintenanceAlarm();
 
     return new Response(null, { status: 101, webSocket: client });
@@ -1217,6 +1232,7 @@ export class StringRoom {
       }
       const pluck: StringPluck = {
         who: att.who,
+        source: att.source,
         t: now,
         x: clamp01(parsed.x),
         y: clamp01(parsed.y),
@@ -1245,6 +1261,7 @@ export class StringRoom {
       }
       const cursor: StringCursor = {
         who: att.who,
+        source: att.source,
         t: now,
         x: clamp01(parsed.x),
       };
@@ -1321,7 +1338,14 @@ export class StringRoom {
     });
     if (stillPresent) return;
     this.cursors.delete(att.who);
-    this.broadcast(JSON.stringify({ type: "leave", who: att.who, t: Date.now() }), ws);
+    this.broadcast(JSON.stringify({ type: "leave", who: att.who, source: att.source, t: Date.now() }), ws);
+  }
+
+  private members(): StringMember[] {
+    return this.state.getWebSockets().flatMap((ws) => {
+      const att = readAttachment(ws);
+      return att ? [{ who: att.who, source: att.source }] : [];
+    });
   }
 
   private broadcast(message: string, exclude?: WebSocket): void {
@@ -5064,7 +5088,9 @@ export default {
       }
       const id = env.STRING_ROOM.idFromName(STRING_ROOM_NAME);
       const stub = env.STRING_ROOM.get(id);
-      return stub.fetch(request);
+      const headers = new Headers(request.headers);
+      headers.set(STRING_SOURCE_HEADER, relay?.surface === "ssh" ? "ssh" : "web");
+      return stub.fetch(new Request(request, { headers }));
     }
 
     if (url.pathname === "/api/coroom/socket") {

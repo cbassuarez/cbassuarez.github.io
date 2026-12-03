@@ -88,7 +88,7 @@ const LAB_ENTRIES = [
     key: 'string',
     label: 'String',
     href: '/labs/string',
-    still: '/labs/stills/string.webp',
+    still: '/labs/stills/string.webp?v=433c5328d863',
     description: 'shared live string instrument'
   },
   {
@@ -1390,7 +1390,7 @@ function StringLabPage() {
   return (
     <iframe
       title="String Lab"
-      src="/labs/string/index.html?v=ecfa6b1444"
+      src="/labs/string/index.html?v=b7f422c57f"
       onLoad={(event) => wireIframeTopNavigation(event.currentTarget)}
       style={{ width: '100%', height: '100vh', border: 0, display: 'block' }}
     />

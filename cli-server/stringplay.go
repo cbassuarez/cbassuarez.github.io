@@ -1,9 +1,12 @@
 package main
 
 // String joins the existing browser room. The picture below follows actual
-// pluck events; an idle room stays still. This terminal does not make sound.
+// pluck events; an idle room stays still. Configure explicitly opens the same
+// shared browser lobby, whose existing String engine provides local sound.
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -24,6 +27,7 @@ const (
 type stringEvent struct {
 	Type    string        `json:"type"`
 	Who     string        `json:"who"`
+	Source  string        `json:"source,omitempty"`
 	T       int64         `json:"t"`
 	X       float64       `json:"x"`
 	Plucks  []stringEvent `json:"plucks"`
@@ -38,13 +42,14 @@ type stringPluck struct {
 }
 
 type stringState struct {
-	me        string
-	pos       float64
-	seen      map[string]time.Time
-	plucks    []stringPluck
-	joined    bool
-	localSent int
-	received  int
+	me          string
+	pos         float64
+	seen        map[string]time.Time
+	plucks      []stringPluck
+	joined      bool
+	localSent   int
+	received    int
+	soundStatus string
 }
 
 func stringPosition(x float64) float64 {
@@ -211,9 +216,9 @@ func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
 	}
 	put(0, "String")
 	if h < 9 {
-		put(1, "space plucks; q returns")
+		put(1, "space plucks; Enter sound; q returns")
 		if h > 3 {
-			put(2, "sound: enabled browsers")
+			put(2, "Configure sound · Enter/s")
 		}
 		if h > 4 {
 			put(h-1, stringWave(st.plucks, width, now, st.me)[2])
@@ -221,11 +226,18 @@ func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
 		return lines
 	}
 	if width < 58 || h < 18 {
-		put(1, "sound-enabled browsers hear you.")
-		put(2, "this terminal is silent.")
+		put(1, "Configure sound · Enter/s opens shared lobby")
+		put(2, "enable sound there, then play here.")
+		if st.soundStatus != "" {
+			put(2, st.soundStatus)
+		}
 	} else {
 		put(1, "one shared instrument. you are one string.")
-		put(2, "sound happens in browsers with sound enabled; this terminal is silent.")
+		put(2, "Configure sound · Enter/s opens the shared browser lobby")
+		put(3, "enable sound there, then play from this terminal.")
+		if st.soundStatus != "" {
+			put(3, st.soundStatus)
+		}
 	}
 	waveCount := min(5, max(1, h-8))
 	waveTop := 3 + max(0, (h-13)/2)
@@ -245,7 +257,7 @@ func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
 	}
 	put(h-4, state)
 	put(h-3, "* sent here; o received")
-	put(h-2, "space pluck · ←/→ position")
+	put(h-2, "space pluck · ←/→ position · Enter/s configure sound")
 	leave := "q/esc leave String"
 	if embedded {
 		leave = "q/esc return"
@@ -277,9 +289,35 @@ func playStringInLetter(s ssh.Session, c *Content, v Visitor, keys <-chan string
 	return playStringSession(s, c, v, keys, true)
 }
 
+func stringSocketHTTPURL(workerURL string) (*url.URL, error) {
+	httpURL, err := url.Parse(strings.TrimRight(workerURL, "/") + "/api/string/socket")
+	if err != nil || (httpURL.Scheme != "http" && httpURL.Scheme != "https") || httpURL.Host == "" || httpURL.User != nil {
+		return nil, fmt.Errorf("invalid String worker address")
+	}
+	var identity [6]byte
+	if _, err := rand.Read(identity[:]); err != nil {
+		return nil, err
+	}
+	query := httpURL.Query()
+	query.Set("who", hex.EncodeToString(identity[:]))
+	query.Set("source", "ssh") // A hint only; the Worker verifies the signed relay.
+	httpURL.RawQuery = query.Encode()
+	return httpURL, nil
+}
+
+func configureStringSound(s ssh.Session) string {
+	if !browserOpenerCommand(s.Command()) {
+		return "Configure needs the portfolio launcher: cbassuarez.com/access"
+	}
+	if err := writeBrowserOpenRequest(s.Stderr(), stringLobbyURL); err != nil {
+		return "could not open the shared lobby; try Configure again."
+	}
+	return "shared lobby opened; enable sound there, then play here."
+}
+
 func playStringSession(s ssh.Session, c *Content, v Visitor, keys <-chan string, embedded bool) string {
-	httpURL, err := url.Parse(c.WorkerURL + "/api/string/socket")
-	if err != nil || (httpURL.Scheme != "http" && httpURL.Scheme != "https") || httpURL.Host == "" {
+	httpURL, err := stringSocketHTTPURL(c.WorkerURL)
+	if err != nil {
 		return "the string is unreachable right now. return and try again."
 	}
 	wsURL := *httpURL
@@ -336,6 +374,10 @@ func playStringSession(s ssh.Session, c *Content, v Visitor, keys <-chan string,
 	}
 	ticker := time.NewTicker(80 * time.Millisecond)
 	defer ticker.Stop()
+	heartbeat := time.NewTicker(25 * time.Second)
+	defer heartbeat.Stop()
+	cursorHeartbeat := time.NewTicker(2500 * time.Millisecond)
+	defer cursorHeartbeat.Stop()
 	limit := time.NewTimer(stringSessionMax)
 	defer limit.Stop()
 	greeting := time.NewTimer(8 * time.Second)
@@ -348,6 +390,11 @@ func playStringSession(s ssh.Session, c *Content, v Visitor, keys <-chan string,
 			return "the string connection closed. return and try again."
 		case event := <-events:
 			st.note(event, time.Now())
+			if event.Type == "hello" {
+				if err := send(map[string]any{"type": "cursor", "x": st.pos}); err != nil {
+					return "the string connection closed. return and try again."
+				}
+			}
 			draw()
 		case in, ok := <-keys:
 			if !ok {
@@ -356,6 +403,8 @@ func playStringSession(s ssh.Session, c *Content, v Visitor, keys <-chan string,
 			switch in {
 			case "q", "\x1b", "\x03", "\x04":
 				return ""
+			case "\r", "\n", "s":
+				st.soundStatus = configureStringSound(s)
 			case " ":
 				if !st.joined {
 					continue
@@ -393,6 +442,18 @@ func playStringSession(s ssh.Session, c *Content, v Visitor, keys <-chan string,
 			}
 		case <-limit.C:
 			return "ten minutes: the string lets you go. come back any time."
+		case now := <-heartbeat.C:
+			if err := send(map[string]any{"type": "ping", "t": now.UnixMilli()}); err != nil {
+				return "the string connection closed. return and try again."
+			}
+		case <-cursorHeartbeat.C:
+			// The shared lobby expires cursors after five seconds. Match its
+			// browser heartbeat so an idle SSH visitor remains present there.
+			if st.joined {
+				if err := send(map[string]any{"type": "cursor", "x": st.pos}); err != nil {
+					return "the string connection closed. return and try again."
+				}
+			}
 		case <-ticker.C:
 			// Incremental screenWriter output stays silent while the room is
 			// idle, even though timers continue checking expiry and disconnect.

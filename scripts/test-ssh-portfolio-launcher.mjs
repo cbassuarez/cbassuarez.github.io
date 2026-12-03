@@ -12,6 +12,7 @@ assert.ok(process.platform !== 'darwin' || process.stdin.isTTY, 'On macOS run th
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'ssh-portfolio-test-'));
 const token = 'a'.repeat(64);
 const valid = `https://cbassuarez-cli.fly.dev/tenney/#080079df09dd38.${token}`;
+const stringLobby = 'https://cbassuarez.com/labs/string/';
 const event = (url) => `CBASSUAREZ_OPEN_URL\t${url}\n`;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const results = [];
@@ -82,6 +83,9 @@ try {
   assert.deepEqual(one.urls, [valid], `Configure sends the entire fragment to the default opener exactly once: ${JSON.stringify(one)}`);
   const duplicate = await run('held-enter', event(valid) + event(valid));
   assert.deepEqual(duplicate.urls, [valid], 'A burst of repeated Configure events must not flood tabs');
+  const shared = await run('string-configure', event(stringLobby) + event(stringLobby), { mode: 'string' });
+  assert.deepEqual(shared.urls, [stringLobby], 'String Configure opens the actual shared lobby once');
+  assert.deepEqual(shared.args, ['-t', 'portfolio@ssh.cbassuarez.com', 'string', '--browser-opener']);
 
   const marker = path.join(root, 'must-not-exist');
   const invalid = [
@@ -95,6 +99,11 @@ try {
     `${valid}${'b'.repeat(300)}`,
     `https://cbassuarez-cli.fly.dev/tenney/#080079df09dd38.\n${token}`,
     'file:///etc/passwd',
+    'https://cbassuarez.com.evil.example/labs/string/',
+    'http://cbassuarez.com/labs/string/',
+    `${stringLobby}?redirect=evil`,
+    `${stringLobby}#token`,
+    `${stringLobby}../tenney/`,
   ];
   const rejected = await run('invalid-browser-requests', invalid.map(event).join(''));
   assert.deepEqual(rejected.urls, []);

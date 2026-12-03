@@ -5,6 +5,7 @@
 #
 #   curl -fsSL https://cbassuarez.com/ssh-portfolio | bash
 #   curl -fsSL https://cbassuarez.com/ssh-portfolio | bash -s -- tenney
+#   curl -fsSL https://cbassuarez.com/ssh-portfolio | bash -s -- string
 
 set -u
 
@@ -12,11 +13,12 @@ read_browser_events() {
   local line url last_url='' last_open=-10
   local prefix=$'CBASSUAREZ_OPEN_URL\t'
   local allowed='^https://cbassuarez-cli[.]fly[.]dev/tenney/#[0-9a-f]{14,32}[.][0-9a-f]{64}$'
+  local string_lobby='https://cbassuarez.com/labs/string/'
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       "$prefix"*)
         url=${line#"$prefix"}
-        if [ "${#url}" -gt 180 ] || ! [[ "$url" =~ $allowed ]]; then
+        if [ "${#url}" -gt 180 ] || { [ "$url" != "$string_lobby" ] && ! [[ "$url" =~ $allowed ]]; }; then
           printf '%s\n' 'portfolio: refused an invalid browser request.' >&2
           continue
         fi
@@ -53,13 +55,13 @@ read_browser_events() {
 main() {
   local mode=${1:-portfolio}
   case "$mode" in
-    portfolio|tenney) ;;
+    portfolio|tenney|string) ;;
     --help|-h)
-      printf '%s\n' 'usage: curl -fsSL https://cbassuarez.com/ssh-portfolio | bash [-s -- tenney]' \
-        'Uses system SSH and the default browser. Configure sound opens the browser; entering Tenney does not.'
+      printf '%s\n' 'usage: curl -fsSL https://cbassuarez.com/ssh-portfolio | bash [-s -- tenney|string]' \
+        'Uses system SSH and the default browser. Configure sound opens the browser; entering an instrument does not. String opens its shared lobby.'
       return 0
       ;;
-    *) printf '%s\n' 'portfolio: choose portfolio or tenney (or --help).' >&2; return 2 ;;
+    *) printf '%s\n' 'portfolio: choose portfolio, tenney or string (or --help).' >&2; return 2 ;;
   esac
   if [ "$#" -gt 1 ]; then
     printf '%s\n' 'portfolio: only one optional mode is accepted.' >&2

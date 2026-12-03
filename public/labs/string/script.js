@@ -103,6 +103,12 @@
     helpDialog.addEventListener('cancel', markHelpSeen);
     const dismissHelpButton = helpDialog.querySelector('[data-close-help]');
     if (dismissHelpButton) dismissHelpButton.addEventListener('click', markHelpSeen);
+    // The existing Play String action also unlocks remote sound. A browser
+    // still needs this local gesture before it can hear SSH lobby plucks.
+    helpDialog.addEventListener('submit', () => {
+      const context = ensureAudio();
+      if (context?.state === 'suspended') context.resume().catch(() => {});
+    });
   }
 
   const forceHelp = params.get('help') === '1';

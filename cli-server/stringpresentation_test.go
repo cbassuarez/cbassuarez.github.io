@@ -39,7 +39,7 @@ func TestStringNativeFrameFitsResizeAndIdleIsSilent(t *testing.T) {
 		t.Fatalf("an idle frame transmitted decoration: %q", output.String())
 	}
 	body := strings.Join(st.frame(80, 24, now, true), "\n")
-	for _, want := range []string{"sound enabled", "terminal is silent", "does not confirm anyone heard", "q/esc return"} {
+	for _, want := range []string{"Configure sound", "shared browser lobby", "does not confirm anyone heard", "q/esc return"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("normal frame does not explain %q", want)
 		}
@@ -137,7 +137,7 @@ func TestStringLiveTransportPluckResizeAndReturn(t *testing.T) {
 	if err := session.WindowChange(12, 40); err != nil {
 		t.Fatal(err)
 	}
-	expect("this terminal is silent.")
+	expect("Configure sound")
 	_, _ = io.WriteString(in, "q")
 	expect("\x1b[?25h\x1b[?1049l")
 	select {
