@@ -12,11 +12,13 @@ package main
 import (
 	"context"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/cbassuarez/cbassuarez.github.io/cli-server/repl"
 )
@@ -35,6 +37,9 @@ type Config struct {
 	PortfolioURL    string
 	RelaySecret     string // Fly secret; same value as the worker's RELAY_SECRET
 	ReplManifestURL string
+	TenneyHTTP      bool
+	TenneyAddr      string
+	TenneyPublicURL string
 }
 
 func loadConfig() Config {
@@ -52,6 +57,9 @@ func loadConfig() Config {
 		PortfolioURL:    envStr("PORTFOLIO_URL", "https://cbassuarez.com/.well-known"),
 		RelaySecret:     os.Getenv("RELAY_SECRET"),
 		ReplManifestURL: envStr("REPL_MANIFEST_URL", "https://cbassuarez.com/labs/repl/samples/manifest.json"),
+		TenneyHTTP:      envBool("TENNEY_HTTP_ENABLED", true),
+		TenneyAddr:      envStr("TENNEY_HTTP_ADDR", "127.0.0.1:8080"),
+		TenneyPublicURL: envStr("TENNEY_PUBLIC_URL", "http://127.0.0.1:8080"),
 	}
 }
 
@@ -67,6 +75,18 @@ func main() {
 	defer cancel()
 
 	var wg sync.WaitGroup
+	if cfg.TenneyHTTP {
+		hub := newTenneySoundHub(cfg.TenneyPublicURL, envStr("FLY_MACHINE_ID", "local"))
+		defer hub.Close()
+		content.tenneySound = hub
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := startTenneySoundServer(ctx, cfg.TenneyAddr, hub); err != nil {
+				log.Printf("Tenney sound server: %v", err)
+			}
+		}()
+	}
 
 	if cfg.SSHEnabled {
 		wg.Add(1)
@@ -94,6 +114,21 @@ func main() {
 	log.Println("shutdown signal received")
 	cancel()
 	wg.Wait()
+}
+
+func startTenneySoundServer(ctx context.Context, addr string, hub *tenneySoundHub) error {
+	srv := &http.Server{Addr: addr, Handler: hub, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute}
+	go func() {
+		<-ctx.Done()
+		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shutdown)
+	}()
+	log.Printf("Tenney sound: listening on %s", addr)
+	if err := srv.ListenAndServe(); err != http.ErrServerClosed {
+		return err
+	}
+	return nil
 }
 
 func envStr(key, fallback string) string {

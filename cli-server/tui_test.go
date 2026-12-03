@@ -183,9 +183,11 @@ func TestNavigation(t *testing.T) {
 	if s.kind != "list" || !s.page || s.proj != tenney+1 {
 		t.Fatalf("enter on Tenney opens its menu; got %s page=%v proj=%d", s.kind, s.page, s.proj)
 	}
-	m.handle("\x1b[B")
-	if s.sel != 1 {
-		t.Fatalf("down moves through the menu, got %d", s.sel)
+	for s.items[s.sel].link == nil || s.items[s.sel].link.target != "https://tenney.app" {
+		m.handle("\x1b[B")
+		if s.sel == len(s.items)-1 && (s.items[s.sel].link == nil || s.items[s.sel].link.target != "https://tenney.app") {
+			t.Fatal("Tenney's menu needs its app link")
+		}
 	}
 	m.handle("\r") // tenney.app: a link out
 	if m.top().kind != "info" {

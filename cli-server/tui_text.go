@@ -13,6 +13,7 @@ package main
 // link's label is the row's description. What a row does depends on the link:
 //   ssh://portfolio@ssh.cbassuarez.com/dmosh         → run dmosh here
 //   ssh://portfolio@ssh.cbassuarez.com/tenney/scales → Tenney's scale library
+//   ssh://portfolio@ssh.cbassuarez.com/tenney        → playable Tenney lattice
 //   ssh://portfolio@ssh.cbassuarez.com/vpp           → the VPP runtime
 //   ssh://portfolio@ssh.cbassuarez.com/dex           → the Dex catalog
 //   https://github.com/owner/repo                    → browse the source here

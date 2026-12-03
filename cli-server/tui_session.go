@@ -71,7 +71,7 @@ func runPortfolioTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
 func runLetterTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
 	runTUI(s, c, v, keys, true)
 }
-func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter bool) {
+func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter bool, tool ...string) {
 	pty, winCh, _ := s.Pty()
 	if letter && (pty.Term == "dumb" || pty.Window.Width < 24 || pty.Window.Height < 10) {
 		fmt.Fprint(crlfWriter{s}, c.Letter()+"\nplain reading edition. interactive reading needs an ANSI terminal, at least 24 columns and 10 rows.\n")
@@ -91,6 +91,14 @@ func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter boo
 		m = newTUIModel(c.Portfolio("portfolio"), c.Portfolio("portfolio-nus"), pty.Window.Width, pty.Window.Height)
 	}
 	m.c, m.v = c, v
+	defer func() {
+		if m.tenneyRoom != nil {
+			m.tenneyRoom.Close()
+		}
+	}()
+	if len(tool) > 0 && tool[0] == "tenney" {
+		openTenneyDemo(m)
+	}
 	m.clock = time.Now
 	m.later = make(chan func(), 16)
 	m.done = make(chan struct{})

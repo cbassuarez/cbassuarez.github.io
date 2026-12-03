@@ -92,6 +92,7 @@ type tuiModel struct {
 	railFocus         bool
 	railSel           int
 	portfolioVisit    []*screen
+	tenneyRoom        *tenneySoundRoom
 }
 
 // doublePress is how soon after a page appears an enter is taken to be the
