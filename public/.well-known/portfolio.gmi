@@ -27,7 +27,8 @@ curl https://cbassuarez.com/cli/portfolio/nus    the case study, as text
 
 ## Tenney · 2025–2026
 A just-intonation tuner, lattice and scale builder for performers. Pitch ratios up to the 31-limit sit on a lattice you can touch and hear. iOS and macOS today; the Android app is being built against the same test fixtures, so both have to give the same answers.
-=> ssh://portfolio@ssh.cbassuarez.com/tenney play a small Tenney — Move through the 3·5 lattice and hear Tenney's own tone engine. Open the temporary listen tab once; nothing to install. Compare pure intervals with equal temperament.
+=> ssh://portfolio@ssh.cbassuarez.com/tenney play a small Tenney — Move through the 3·5 lattice and hear Tenney's own tone engine. Use configure sound when you want browser audio. Compare pure intervals with equal temperament.
+=> ssh://portfolio@ssh.cbassuarez.com/tenney/configure configure sound — Show the temporary sound link. Cmd/ctrl-click it to open your default browser, enable sound, then return to the instrument. Nothing opens when you enter Tenney.
 => ssh://portfolio@ssh.cbassuarez.com/tenney/scales the scale library, in the SSH portfolio — Tenney's own scale packs: pick a scale, walk its ratios, see where each sits on the 3·5 lattice.
 => https://tenney.app tenney.app — The app, for iOS and macOS.
 => https://github.com/stagedevices/Tenney browse the source — The Swift app, read here: README, recent commits, every file.
