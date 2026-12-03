@@ -773,8 +773,12 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      stopHeartbeat();
-      teardownSocket();
+      // An enabled lobby is also the SSH sound companion. Keep its connection
+      // while listening in another tab or app; leaving the page still closes it.
+      if (audioCtx?.state !== 'running') {
+        stopHeartbeat();
+        teardownSocket();
+      }
     } else {
       connectSocket();
       startHeartbeat();

@@ -11,6 +11,13 @@ import puppeteer from 'puppeteer-core';
 const target = process.env.STRING_SSH_TARGET || 'visitor@127.0.0.1';
 const port = process.env.STRING_SSH_PORT || '2238';
 const lobby = 'https://cbassuarez.com/labs/string/';
+const preview = process.env.STRING_TEST_PREVIEW_URL;
+if (preview) {
+  const address = new URL(preview);
+  assert.ok(address.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(address.hostname)
+    && !address.username && !address.password, 'Preview URL must be an HTTP loopback address without credentials');
+}
+const browserURL = preview || lobby;
 const marker = 'CBASSUAREZ_OPEN_URL\t';
 const work = resolve(process.env.STRING_TEST_WORK_DIR || fileURLToPath(new URL('../../string-ssh-qa/', import.meta.url)));
 await mkdir(work, { recursive: true });
@@ -26,8 +33,10 @@ assert.ok(!target.startsWith('-') && /^\d+$/.test(port), 'Use an SSH target and 
 function connectSSH(label) {
   const args = [
     '-F', '/dev/null', '-tt', '-p', port,
-    '-o', 'BatchMode=yes', '-o', 'PreferredAuthentications=keyboard-interactive',
-    '-o', 'KbdInteractiveAuthentication=yes', '-o', 'PubkeyAuthentication=no',
+    // The public server accepts keyboard-interactive with no questions.
+    // BatchMode would disable that anonymous authentication path.
+    '-o', 'PreferredAuthentications=keyboard-interactive',
+    '-o', 'KbdInteractiveAuthentication=yes', '-o', 'PubkeyAuthentication=no', '-o', 'PasswordAuthentication=no',
     '-o', `UserKnownHostsFile=${knownHosts}`, '-o', 'GlobalKnownHostsFile=/dev/null',
     '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=10',
     '-o', 'ServerAliveInterval=5', '-o', 'ServerAliveCountMax=2',
@@ -75,9 +84,20 @@ async function participantFrame(page) {
 }
 
 async function nextSSHPluck(frame, after, expectedWho = null) {
-  await frame.waitForFunction((index, who) => window.__stringProbe.messages.slice(index).some((message) => (
-    message.type === 'pluck' && message.source === 'ssh' && /^[0-9a-f]{12}$/.test(message.who) && (!who || message.who === who)
-  )), {}, after, expectedWho);
+  try {
+    await frame.waitForFunction((index, who) => window.__stringProbe.messages.slice(index).some((message) => (
+      message.type === 'pluck' && message.source === 'ssh' && /^[0-9a-f]{12}$/.test(message.who) && (!who || message.who === who)
+    )), { polling: 100 }, after, expectedWho);
+  } catch (error) {
+    const observed = await frame.evaluate(() => ({
+      recentEvents: window.__stringProbe.messages.slice(-25).map(({ type, source, who, x }) => ({ type, source, who, x })),
+      contextStates: window.__stringProbe.contexts.map((context) => context.state),
+      browserPlucksSent: window.__stringProbe.browserPlucksSent,
+    }));
+    const failure = { error: String(error), observed, ssh: connections.map((session) => ({ label: session.label, terminal: session.terminal.slice(-6000), diagnostics: session.diagnostics })) };
+    await writeFile(join(visit, 'failure.json'), JSON.stringify(failure, null, 2) + '\n');
+    throw new Error(`No authoritative SSH pluck observed; diagnostics: ${join(visit, 'failure.json')}; browser: ${JSON.stringify(observed)}`, { cause: error });
+  }
   return frame.evaluate((index, who) => window.__stringProbe.messages.slice(index).find((message) => (
     message.type === 'pluck' && message.source === 'ssh' && /^[0-9a-f]{12}$/.test(message.who) && (!who || message.who === who)
   )), after, expectedWho);
@@ -87,7 +107,7 @@ async function audioAfter(frame, message, label) {
   await frame.waitForFunction((at) => (
     window.__stringProbe.oscillatorStarts.some((note) => note.at >= at)
     && window.__stringProbe.samples.some((sample) => sample.at >= at && sample.peak > 0.0001)
-  ), {}, message.at);
+  ), { polling: 100 }, message.at);
   const audio = await frame.evaluate((at) => ({
     contextStates: window.__stringProbe.contexts.map((context) => context.state),
     peak: Math.max(0, ...window.__stringProbe.samples.filter((sample) => sample.at >= at).map((sample) => sample.peak)),
@@ -95,6 +115,7 @@ async function audioAfter(frame, message, label) {
     notesAfterEvent: window.__stringProbe.oscillatorStarts.filter((note) => note.at >= at).length,
     localCanvasPlucks: window.__stringProbe.localCanvasPlucks,
     browserPlucksSent: window.__stringProbe.browserPlucksSent,
+    documentHidden: document.hidden,
   }), message.at);
   assert.ok(audio.contextStates.length > 0 && audio.contextStates.every((state) => state === 'running'), `${label}: Web Audio runs after Play String`);
   assert.ok(audio.peak > 0.0001 && audio.rms > 0, `${label}: actual compressor output is nonzero`);
@@ -166,7 +187,7 @@ try {
     window.AudioContext = ObservedContext;
     if (window.webkitAudioContext) window.webkitAudioContext = ObservedContext;
   });
-  await page.goto(lobby, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(browserURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
   const frame = await participantFrame(page);
   await frame.waitForFunction(() => window.__stringProbe.socketsOpened > 0 && window.__stringProbe.messages.some((message) => message.type === 'hello'));
   await frame.waitForSelector('#string-help-dialog[open] button[type="submit"][data-close-help]');
@@ -180,13 +201,23 @@ try {
   const firstAudio = await audioAfter(frame, pluckOne, 'First native SSH pluck');
   await until(() => first.terminal.includes('1 sent here'), 'The original SSH visit remains interactive');
 
+  const socketsBeforeBackground = await frame.evaluate(() => window.__stringProbe.socketsOpened);
+  const blank = await browser.newPage();
+  await blank.goto('about:blank');
+  await blank.bringToFront();
+  await frame.waitForFunction(() => document.hidden, { polling: 100 });
   before = await frame.evaluate(() => window.__stringProbe.messages.length);
   first.child.stdin.write('\x1b[C');
   await pause(100);
   first.child.stdin.write(' ');
   const movedPluck = await nextSSHPluck(frame, before, pluckOne.who);
   assert.ok(movedPluck.x > pluckOne.x + 0.01, 'Native Right-arrow movement changes the next shared pluck position');
-  const movedAudio = await audioAfter(frame, movedPluck, 'Moved native SSH pluck');
+  const movedAudio = await audioAfter(frame, movedPluck, 'Background companion native SSH pluck');
+  assert.equal(movedAudio.documentHidden, true, 'SSH produces nonzero graph output while the shared lobby tab is genuinely hidden');
+  assert.equal(await frame.evaluate(() => window.__stringProbe.socketsOpened), socketsBeforeBackground, 'Unlocked background lobby keeps its existing real socket');
+  await page.bringToFront();
+  await frame.waitForFunction(() => !document.hidden, { polling: 100 });
+  await blank.close();
 
   const beforeSecond = await frame.evaluate(() => window.__stringProbe.messages.length);
   const second = connectSSH('second');
@@ -202,11 +233,13 @@ try {
   assert.deepEqual(openRequests(second), [], 'Second SSH entry does not auto-open a second browser');
 
   const result = {
-    ok: true, target, port, knownHosts, browserURL: lobby, explicitBrowserRequest: true,
+    ok: true, target, port, knownHosts, browserURL, emittedLobbyURL: lobby, explicitBrowserRequest: true,
     fallbackLayer: false, localCanvasPlucks: 0, realSharedLobby: true,
     nativePlucks: [pluckOne, movedPluck, secondPluck].map(({ who, source, x, y }) => ({ who, source, x, y })),
-    distinctNativeIdentities: true, audio: [firstAudio, movedAudio, secondAudio],
-    browserErrors: errors, boundary: 'Real SSH, shared live WebSocket and nonzero Web Audio graph output; physical speaker/headphone perception is not tested.',
+    distinctNativeIdentities: true, backgroundCompanionAudio: true, audio: [firstAudio, movedAudio, secondAudio],
+    browserErrors: errors,
+    controller: preview ? 'Loopback controller preview with real production SSH and lobby backend' : 'Deployed public String controller',
+    boundary: `${preview ? 'Local controller only; live frontend deployment is not verified. ' : ''}Real SSH, shared live WebSocket and nonzero Web Audio graph output; physical speaker/headphone perception is not tested.`,
   };
   await writeFile(join(visit, 'result.json'), JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result, null, 2));
