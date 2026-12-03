@@ -633,7 +633,8 @@ func (m *tuiModel) handle(key string) {
 		}
 		return
 	}
-	if isEnter(key) && m.clock != nil && m.clock().Sub(s.shownAt) < doublePress {
+	configureSelected := s.kind == "list" && s.sel >= 0 && s.sel < len(s.items) && s.items[s.sel].link != nil && s.items[s.sel].link.target == "tool:tenney/configure"
+	if isEnter(key) && !configureSelected && m.clock != nil && m.clock().Sub(s.shownAt) < doublePress {
 		return
 	}
 	if (!m.letterMode || s.portfolio) && s.kind != "home" {

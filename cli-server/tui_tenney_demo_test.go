@@ -21,6 +21,7 @@ func TestTenneyDemoKeysReachBrowserAsRealAudio(t *testing.T) {
 	p, c := loadPortfolio(t)
 	m := newTUIModel(p, c, 100, 36)
 	m.c = &Content{tenneySound: hub}
+	m.browserOpener = true
 	m.openProject(sectionIndex(m, "Tenney"))
 	m.handle("\r")
 	if m.top().kind != "tenney-demo" || m.tenneyRoom != nil {
@@ -34,18 +35,10 @@ func TestTenneyDemoKeysReachBrowserAsRealAudio(t *testing.T) {
 		t.Fatalf("a silent connection needs an explicit next step: %q", m.status)
 	}
 	m.handle("s")
-	if m.top().kind != "tenney-config" || m.tenneyRoom == nil {
-		t.Fatal("the explicit configure action must create and show its sound link")
-	}
-	if !strings.Contains(strings.Join(m.frame(), "\n"), m.tenneyRoom.URL()) {
-		t.Fatal("configuration must contain a clickable browser link")
-	}
-	m.handle("y")
-	if m.intent == nil || m.intent.kind != "copy" || m.intent.text != m.tenneyRoom.URL() {
-		t.Fatal("the copy fallback must contain the complete sound URL")
+	if m.top().kind != "tenney-demo" || m.tenneyRoom == nil || m.intent == nil || m.intent.kind != "open-browser" {
+		t.Fatal("Configure must request the browser without adding a terminal screen")
 	}
 	m.intent = nil
-	m.handle("\x1b")
 	address := "ws" + strings.TrimPrefix(server.URL, "http") + "/tenney/listen/local." + m.tenneyRoom.token
 	conn, _, err := websocket.DefaultDialer.Dial(address, http.Header{"Origin": []string{server.URL}})
 	if err != nil {
@@ -94,6 +87,7 @@ func TestTenneyDemoGeometryAndBounds(t *testing.T) {
 	for _, size := range [][2]int{{24, 10}, {60, 20}, {80, 24}, {120, 40}, {200, 60}} {
 		m := newTUIModel(p, c, size[0], size[1])
 		m.c = &Content{tenneySound: hub}
+		m.browserOpener = true
 		m.openProject(sectionIndex(m, "Tenney"))
 		if m.tenneyRoom != nil {
 			t.Fatal("opening the Tenney object must not configure sound")
@@ -102,12 +96,10 @@ func TestTenneyDemoGeometryAndBounds(t *testing.T) {
 		m.handle("s")
 		checkFrame(t, m, "Tenney sound configuration")
 		room := m.tenneyRoom
-		m.handle("\x1b")
 		m.handle("s")
 		if m.tenneyRoom != room {
 			t.Fatal("reopening configuration must preserve the current paired tab")
 		}
-		m.handle("\x1b")
 		for _, key := range []string{"\x1b[C", "\x1b[A", "+", "c", "e", " ", "r"} {
 			m.handle(key)
 			checkFrame(t, m, "Tenney demo")
@@ -134,17 +126,37 @@ func TestTenneyObjectHasSelectableSoundConfiguration(t *testing.T) {
 	defer hub.Close()
 	m := newTUIModel(p, c, 100, 36)
 	m.c = &Content{tenneySound: hub}
+	m.browserOpener = true
 	m.openProject(sectionIndex(m, "Tenney"))
 	s := m.top()
+	now := time.Now()
+	m.clock = func() time.Time { return now }
+	s.shownAt = now
 	for i, item := range s.items {
 		if item.link != nil && item.link.target == "tool:tenney/configure" {
-			s.sel = i
+			for s.sel < i {
+				m.handle("\x1b[B")
+			}
 			m.handle("\r")
-			if m.top().kind != "tenney-config" || m.tenneyRoom == nil || m.intent != nil {
-				t.Fatal("configure selection must show its link without copying or opening anything automatically")
+			if m.top() != s || m.tenneyRoom == nil || m.intent == nil || m.intent.kind != "open-browser" || len(m.stack) != 2 {
+				t.Fatal("Enter on Configure must request the browser and remain on Tenney's existing menu")
 			}
 			return
 		}
 	}
 	t.Fatal("Tenney needs its own configure sound menu selection")
+}
+
+func TestTenneyHasNoFallbackConfigurationLayer(t *testing.T) {
+	p, c := loadPortfolio(t)
+	m := newTUIModel(p, c, 100, 36)
+	m.openProject(sectionIndex(m, "Tenney"))
+	menu := m.top()
+	openTenneySoundConfig(m)
+	if m.top() != menu || len(m.stack) != 2 || m.tenneyRoom != nil || m.intent != nil {
+		t.Fatal("an unsupported plain SSH connection must not open a fallback menu or create a sound room")
+	}
+	if toolFrames["tenney-config"] != nil || keyHandlers["tenney-config"] != nil {
+		t.Fatal("the old fallback configuration layer must not be registered")
+	}
 }

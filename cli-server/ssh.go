@@ -142,7 +142,7 @@ func handleSSHSession(s ssh.Session, content *Content) {
 			runTUI(s, content, visitor, startKeys(s, s.Context().Done()), false, "tenney")
 			return
 		}
-		fmt.Fprint(out, "Tenney · a small just-intonation instrument.\n\nFor Configure to open your default browser directly:\ncurl -fsSL https://cbassuarez.com/ssh-portfolio | bash -s -- tenney\n\nPress s to configure sound, then enable sound in the browser.\nNothing opens when you enter Tenney. Nothing is installed.\nOrdinary SSH also works: ssh -t ssh.cbassuarez.com tenney\nWithout the launcher, Configure provides a clickable link instead.\nPlay with arrows, space, c (interval) and e (compare equal temperament).\nThe sound tab closes its connection when the SSH visit ends.\n")
+		fmt.Fprint(out, "Tenney · a small just-intonation instrument.\n\nFor Configure to open your default browser directly:\ncurl -fsSL https://cbassuarez.com/ssh-portfolio | bash -s -- tenney\n\nPress s to configure sound, then enable sound in the browser.\nNothing opens when you enter Tenney. Nothing is installed.\nConfigure stays on the current terminal screen; there is no nested configuration menu.\nPlay with arrows, space, c (interval) and e (compare equal temperament).\nThe sound tab closes its connection when the SSH visit ends.\n")
 	case "string":
 		if isPty {
 			playString(s, content, visitor, startKeys(s, s.Context().Done()))
