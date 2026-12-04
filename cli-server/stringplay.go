@@ -19,10 +19,48 @@ import (
 )
 
 const (
-	stringSessionMax = 10 * time.Minute
-	stringShowFor    = 2500 * time.Millisecond
-	stringPluckMax   = 32
+	stringSessionMax     = 10 * time.Minute
+	stringShowFor        = 2500 * time.Millisecond
+	stringPluckMax       = 32
+	stringArrowFineCents = 5.0
+	stringArrowMaxCents  = 200.0
+	stringArrowRise      = 1500 * time.Millisecond
+	stringArrowPause     = 350 * time.Millisecond
+	stringArrowMaxGap    = 100 * time.Millisecond
 )
+
+// Terminals report repeat key presses rather than key-up. Infer a held arrow
+// from cadence, using time.Time's monotonic clock in the live session. A slow
+// arrival contributes at most100ms, so lag cannot jump the acceleration curve.
+type stringArrowMotion struct {
+	direction int
+	last      time.Time
+	held      time.Duration
+}
+
+func (motion *stringArrowMotion) stepCents(direction int, now time.Time) float64 {
+	if direction != -1 && direction != 1 {
+		*motion = stringArrowMotion{}
+		return 0
+	}
+	gap := now.Sub(motion.last)
+	if motion.last.IsZero() || direction != motion.direction || gap <= 0 || gap > stringArrowPause {
+		motion.held = 0
+	} else {
+		motion.held = min(motion.held+min(gap, stringArrowMaxGap), stringArrowRise)
+	}
+	motion.direction, motion.last = direction, now
+	u := float64(motion.held) / float64(stringArrowRise)
+	curve := u * u * (3 - 2*u) // smooth slope at both the fine and wide ends
+	return float64(direction) * (stringArrowFineCents + (stringArrowMaxCents-stringArrowFineCents)*curve)
+}
+
+func stringPositionWithCents(position, cents float64) float64 {
+	// Match the shared browser's logarithmic41.2..1046.5Hz position mapping.
+	// Identity octave/detune offsets cancel when measuring a relative interval.
+	spanCents := 1200 * math.Log2(1046.5/41.2)
+	return stringPosition(position + cents/spanCents)
+}
 
 type stringEvent struct {
 	Type    string        `json:"type"`
@@ -223,6 +261,9 @@ func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
 		if h > 4 {
 			put(h-1, stringWave(st.plucks, width, now, st.me)[2])
 		}
+		if h > 5 {
+			put(h-2, fmt.Sprintf("%.2f%% position", st.pos*100))
+		}
 		return lines
 	}
 	if width < 58 || h < 18 {
@@ -256,8 +297,8 @@ func (st *stringState) frame(w, h int, now time.Time, embedded bool) []string {
 		put(h-5, "a sent mark does not confirm anyone heard it.")
 	}
 	put(h-4, state)
-	put(h-3, "* sent here; o received")
-	put(h-2, "space pluck · ←/→ position · Enter/s configure sound")
+	put(h-3, fmt.Sprintf("%.2f%% position · * sent here; o received", st.pos*100))
+	put(h-2, "space pluck · ←/→ tune (hold widens) · Enter/s sound")
 	leave := "q/esc leave String"
 	if embedded {
 		leave = "q/esc return"
@@ -337,6 +378,7 @@ func playStringSession(s ssh.Session, c *Content, v Visitor, keys <-chan string,
 	conn.SetReadLimit(64 << 10)
 
 	st := &stringState{pos: 0.5, seen: map[string]time.Time{}}
+	var arrowMotion stringArrowMotion
 	if v.Credential != "" {
 		st.pos = float64(int(v.Credential[0])%40+5) / 50
 	}
@@ -416,11 +458,11 @@ func playStringSession(s ssh.Session, c *Content, v Visitor, keys <-chan string,
 				st.localSent++
 				st.addPluck(x, time.Now(), true)
 			case "\x1b[C", "\x1bOC", "l", "\x1b[D", "\x1bOD", "h":
-				direction := 0.04
+				direction := 1
 				if in == "\x1b[D" || in == "\x1bOD" || in == "h" {
 					direction = -direction
 				}
-				st.pos = stringPosition(st.pos + direction)
+				st.pos = stringPositionWithCents(st.pos, arrowMotion.stepCents(direction, time.Now()))
 				if st.joined {
 					if err := send(map[string]any{"type": "cursor", "x": st.pos}); err != nil {
 						return "the string connection closed. return and try again."

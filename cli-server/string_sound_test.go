@@ -143,6 +143,11 @@ func TestStringConfigureOpensSharedLobbyOnlyOnEnterAndKeepsSocket(t *testing.T) 
 		if message["type"] != "pluck" || message["x"] != 0.5 {
 			t.Fatalf("Configure replaced native String controls: %v", message)
 		}
+		for field, want := range map[string]float64{"y": .5, "force": .7, "pull": .5, "speed": .5, "width": .5, "sign": 1} {
+			if message[field] != want {
+				t.Errorf("Configure/arrow changes altered space-pluck %s: got%v, want%v", field, message[field], want)
+			}
+		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("native pluck stopped working after Configure")
 	}

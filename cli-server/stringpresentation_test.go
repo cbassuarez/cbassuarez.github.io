@@ -50,6 +50,7 @@ func TestStringNativeFrameFitsResizeAndIdleIsSilent(t *testing.T) {
 // events, independently of the pure frame tests above.
 func TestStringLiveTransportPluckResizeAndReturn(t *testing.T) {
 	upgrader := websocket.Upgrader{}
+	messages := make(chan stringEvent, 16)
 	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
@@ -62,6 +63,7 @@ func TestStringLiveTransportPluckResizeAndReturn(t *testing.T) {
 			if conn.ReadJSON(&event) != nil {
 				return
 			}
+			messages <- event
 			if event.Type == "pluck" {
 				_ = conn.WriteJSON(stringEvent{Type: "pluck", Who: "another-connection", X: .8})
 			}
@@ -131,6 +133,33 @@ func TestStringLiveTransportPluckResizeAndReturn(t *testing.T) {
 		}
 	}
 	expect("0 sent here · 0 received")
+	select {
+	case event := <-messages:
+		if event.Type != "cursor" || event.X != .5 {
+			t.Fatalf("initial shared cursor: %+v", event)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("String did not send its initial cursor")
+	}
+	_, _ = io.WriteString(in, "\x1b[C")
+	select {
+	case event := <-messages:
+		if event.Type != "cursor" {
+			t.Fatalf("arrow triggered a note instead of cursor movement: %+v", event)
+		}
+		interval := 1200 * math.Log2(math.Pow(1046.5/41.2, event.X-.5))
+		if math.Abs(interval-5) > 1e-8 {
+			t.Fatalf("first native SSH arrow moved%.9fcents instead of5", interval)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("native SSH arrow did not reach the shared lobby")
+	}
+	expect("50.09% position")
+	select {
+	case event := <-messages:
+		t.Fatalf("arrow emitted an extra event: %+v", event)
+	case <-time.After(40 * time.Millisecond):
+	}
 	_, _ = io.WriteString(in, " ")
 	expect("1 sent here · 1 received")
 	seen.Reset()
