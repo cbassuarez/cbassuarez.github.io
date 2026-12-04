@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:site-navigation": "node scripts/test-site-navigation.mjs",
     "test:string-pluck": "node scripts/test-string-pluck.mjs",
+    "test:string-glissando": "node --test scripts/test-string-glissando.mjs",
+    "test:string-audio-focus": "node --test scripts/test-string-audio-focus.mjs",
     "test:string-bow": "node --test scripts/test-string-bow.mjs",
     "test:string-bow-browser": "node scripts/test-string-bow-browser.mjs",
     "test:microwear": "node --test scripts/test-microwear.mjs scripts/test-microwear-meter.mjs scripts/test-microwear-wear.mjs",

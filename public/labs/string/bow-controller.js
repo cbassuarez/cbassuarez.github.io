@@ -89,10 +89,11 @@
     pointerMove(event) {
       const g = this.gesture;
       if (!g || event.pointerId !== g.pointerId) return;
+      g.x = clamp(event.clientX / innerWidth, 0, 1);
       g.pressure = this.pressure(event, g);
       g.y = clamp(event.clientY / innerHeight, 0, 1);
-      // Pitch is the contact position at the beginning of this stroke. Vertical
-      // travel controls pressure without restarting the material's phase.
+      // Horizontal travel glides pitch; vertical travel controls pressure.
+      // Both update the held material without restarting its contact or phase.
       this.options.cursor(g.x);
       if (!g.bowing) return;
       this.start('local', { who: this.options.who(), source: 'web', x: g.x, y: g.y, pressure: g.pressure });
@@ -125,7 +126,7 @@
       if (!event?.who || !Number.isFinite(event.x) || !Number.isFinite(event.pressure)) return;
       const frequency = this.frequency(event.who, clamp(event.x, 0, 1));
       let entry = this.voices.get(key);
-      if (entry && (entry.who !== event.who || Math.abs(entry.frequency - frequency) > .001)) {
+      if (entry && entry.who !== event.who) {
         this.voices.delete(key); this.retire(entry); entry = null;
       }
       if (!entry) {
@@ -133,6 +134,7 @@
         this.voices.set(key, entry);
       }
       clearTimeout(entry.disposal);
+      entry.frequency = frequency;
       entry.active = true; entry.at = Date.now(); entry.x = clamp(event.x, 0, 1);
       entry.y = clamp(Number.isFinite(event.y) ? event.y : .5, 0, 1);
       entry.pressure = clamp(event.pressure, .03, 1); entry.source = event.source;
@@ -151,7 +153,12 @@
         entry.pending = null; entry.pendingContext = null;
       }
       if (entry.voice) {
-        entry.voice.send({ type: entry.audioHeld ? 'pressure' : 'start', pressure: entry.pressure });
+        entry.voice.send({ type: entry.audioHeld ? 'pressure' : 'start', pressure: entry.pressure, frequency: entry.frequency });
+        const pan = (entry.x - .5) * 1.4;
+        if (entry.pan && entry.panTarget !== pan) {
+          entry.pan.pan.setTargetAtTime(pan, context.currentTime, .015);
+          entry.panTarget = pan;
+        }
         entry.audioHeld = true;
         return;
       }
@@ -184,11 +191,12 @@
         let destination = entry.gain;
         if (context.createStereoPanner) {
           entry.pan = context.createStereoPanner();
-          entry.pan.pan.value = (entry.x - .5) * 1.4;
+          entry.panTarget = (entry.x - .5) * 1.4;
+          entry.pan.pan.value = entry.panTarget;
           voice.node.connect(entry.pan); entry.pan.connect(destination);
         } else voice.node.connect(destination);
         destination.connect(this.options.output());
-        voice.send({ type: 'start', pressure: entry.pressure }); entry.audioHeld = true;
+        voice.send({ type: 'start', pressure: entry.pressure, frequency: entry.frequency }); entry.audioHeld = true;
       }).catch(() => {
         // A failed audio module never creates an unowned lasting network bow.
         if (entry.key === 'local' && this.voices.get('local') === entry && entry.pending === pending

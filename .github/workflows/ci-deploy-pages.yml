@@ -55,7 +55,7 @@ jobs:
         run: npm run test:seb-feed
 
       - name: Test approved String bow material and control lifecycle
-        run: npm run test:string-bow
+        run: npm run test:string-bow && npm run test:string-glissando && npm run test:string-audio-focus
 
       - name: Dry-run seb-feed Worker deploy
         run: npm run dry-run:seb-feed

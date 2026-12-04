@@ -71,8 +71,9 @@ async function setup({ persisted = [], sockets = [] } = {}) {
   };
 }
 
-async function upgrade(ctx, who, { signed = false, source = "ssh", tamper = false } = {}) {
+async function upgrade(ctx, who, { signed = false, source = "ssh", tamper = false, listen } = {}) {
   const url = new URL(`https://worker.example/api/string/socket?who=${who}&source=ssh`);
+  if (listen !== undefined) url.searchParams.set("listen", listen);
   const headers = new Headers({ upgrade: "websocket", "cf-connecting-ip": "203.0.113.7", "x-string-source": "ssh", "x-relay-surface": "ssh" });
   if (signed) {
     const fields = {
@@ -342,5 +343,151 @@ test("full browser snapshot includes bows while verified SSH greeting keeps lega
     assert.ok(bytes < 64 * 1024, `SSH greeting ${bytes} bytes exceeds Go read limit`);
     assert.ok(Buffer.byteLength(JSON.stringify(webHello)) > bytes, "browser retains the full bow snapshot");
     t.diagnostic(`Full SSH greeting: ${bytes} bytes; browser with64 bows: ${Buffer.byteLength(JSON.stringify(webHello))} bytes`);
+  });
+});
+
+const listenA = "0123456789abcdef".repeat(2), listenB = "fedcba9876543210".repeat(2);
+const focus = (state, extra = {}) => JSON.stringify({ type: "audio-focus", state, ...extra });
+const focusMessages = (socket) => socket.messages.filter((event) => event.type === "audio-focus");
+
+test("paired audio focus preempts only its explicit group; silence/blur does not release background SSH listening", async () => {
+  await withClock(async (advance) => {
+    const ctx = await setup();
+    const { socket: first } = await upgrade(ctx, "111111111111", { listen: listenA });
+    const { socket: second } = await upgrade(ctx, "222222222222", { listen: listenA.toUpperCase() });
+    const { socket: unrelated } = await upgrade(ctx, "333333333333", { listen: listenB });
+    const { socket: terminal } = await upgrade(ctx, "444444444444", { signed: true });
+    assert.equal(message(first, "hello").audioActive, false);
+    assert.equal(message(second, "hello").audioActive, false);
+    assert.equal(Object.hasOwn(message(terminal, "hello"), "audioActive"), false);
+    await ctx.room.webSocketMessage(first, focus("claim"));
+    assert.deepEqual(message(first, "audio-focus"), { type: "audio-focus", active: true });
+    assert.deepEqual(message(second, "audio-focus"), { type: "audio-focus", active: false });
+    await ctx.room.webSocketMessage(second, focus("claim"));
+    assert.equal(message(first, "audio-focus").active, false);
+    assert.equal(message(second, "audio-focus").active, true);
+    assert.equal(focusMessages(unrelated).length, 0);
+    assert.equal(focusMessages(terminal).length, 0);
+    const count = focusMessages(second).length;
+    // Background has no protocol event. Invalid blur states, inactivity,
+    // maintenance, presence and SSH plucks cannot silently surrender its claim.
+    await ctx.room.webSocketMessage(second, focus("blur"));
+    advance(90_000); await ctx.room.alarm();
+    await ctx.room.webSocketMessage(second, '{"type":"ping"}');
+    await ctx.room.webSocketMessage(terminal, '{"type":"pluck","x":0.5}');
+    assert.equal(message(second, "pluck").source, "ssh");
+    assert.equal(focusMessages(second).length, count);
+    assert.equal(message(second, "audio-focus").active, true);
+    await ctx.room.webSocketMessage(unrelated, focus("claim"));
+    assert.equal(message(unrelated, "audio-focus").active, true);
+    assert.equal(focusMessages(second).length, count);
+  });
+});
+
+test("release and disconnect fallback use only connected previously claimed listeners and survive hibernation", async () => {
+  const ctx = await setup();
+  const { socket: first } = await upgrade(ctx, "111111111111", { listen: listenA });
+  const { socket: second } = await upgrade(ctx, "222222222222", { listen: listenA });
+  const { socket: idle } = await upgrade(ctx, "333333333333", { listen: listenA });
+  await ctx.room.webSocketMessage(first, focus("claim"));
+  await ctx.room.webSocketMessage(second, focus("claim"));
+  await ctx.hibernate();
+  ctx.room.webSocketClose(second, 1000, "left", true);
+  assert.equal(message(first, "audio-focus").active, true);
+  assert.equal(message(idle, "audio-focus").active, false);
+  await ctx.room.webSocketMessage(first, focus("release"));
+  assert.equal(message(first, "audio-focus").active, false);
+  assert.equal(message(idle, "audio-focus").active, false, "joining alone creates no fallback eligibility");
+  const count = focusMessages(first).length;
+  ctx.room.webSocketError(second, new Error("duplicate callback"));
+  assert.equal(focusMessages(first).length, count);
+  await ctx.room.webSocketMessage(first, focus("claim"));
+  await ctx.room.webSocketMessage(idle, focus("claim"));
+  ctx.room.webSocketError(idle, new Error("lost"));
+  assert.equal(message(first, "audio-focus").active, true);
+});
+
+test("background resume restores eligibility without preempting an owner, including a fallback-rank owner", async () => {
+  const ctx = await setup();
+  const { socket: first } = await upgrade(ctx, "111111111111", { listen: listenA });
+  const { socket: second } = await upgrade(ctx, "222222222222", { listen: listenA });
+  const { socket: third } = await upgrade(ctx, "333333333333", { listen: listenA });
+  await ctx.room.webSocketMessage(first, focus("resume"));
+  assert.equal(message(first, "audio-focus").active, true, "resume may own when nobody claimed");
+  await ctx.room.webSocketMessage(second, focus("claim"));
+  await ctx.room.webSocketMessage(first, focus("resume"));
+  assert.equal(message(first, "audio-focus").active, false, "duplicate resume cannot take back focus");
+  await ctx.room.webSocketMessage(third, focus("resume"));
+  assert.equal(message(second, "audio-focus").active, true);
+  assert.equal(message(third, "audio-focus").active, false);
+  await ctx.room.webSocketMessage(second, focus("release"));
+  assert.equal(message(first, "audio-focus").active, true);
+  await ctx.room.webSocketMessage(first, focus("release"));
+  assert.equal(message(third, "audio-focus").active, true, "resumed fallback inherits ownership");
+  const { socket: fourth } = await upgrade(ctx, "444444444444", { listen: listenA });
+  // Force the newcomer to win the UUID lexical tie if both stayed at rank.5.
+  const attachment = fourth.deserializeAttachment(); attachment.bowId = "00000000-0000-0000-0000-000000000000";
+  fourth.serializeAttachment(attachment);
+  await ctx.room.webSocketMessage(fourth, focus("resume"));
+  assert.equal(message(third, "audio-focus").active, true, "resume never displaces a rank.5 owner");
+  assert.equal(message(fourth, "audio-focus").active, false);
+  await ctx.hibernate();
+  ctx.room.webSocketClose(third, 1000, "left", true);
+  assert.equal(message(fourth, "audio-focus").active, true);
+});
+
+test("invalid pairing/control claims cannot cross groups; tokens and group hashes stay out of public messages/storage", async () => {
+  const ctx = await setup();
+  for (const listen of ["", "short", "g".repeat(32), "0".repeat(33)]) {
+    assert.equal((await upgrade(ctx, "111111111111", { listen })).response.status, 400);
+  }
+  assert.equal(ctx.state.sockets.length, 0);
+  const { socket: first } = await upgrade(ctx, "111111111111", { listen: listenA });
+  const { socket: second } = await upgrade(ctx, "222222222222", { listen: listenB });
+  const { socket: legacy } = await upgrade(ctx, "333333333333");
+  const group = first.deserializeAttachment().listenGroup;
+  assert.match(group, /^[0-9a-f]{64}$/);
+  assert.equal(JSON.stringify(first.deserializeAttachment()).includes(listenA), false);
+  await ctx.room.webSocketMessage(first, focus("claim"));
+  for (const state of ["invalid", "blur", null, { state: "claim" }]) await ctx.room.webSocketMessage(second, focus(state, { listen: listenA, group, who: "111111111111" }));
+  await ctx.room.webSocketMessage(legacy, focus("claim", { listen: listenA, group }));
+  assert.equal(focusMessages(first).length, 1);
+  assert.equal(focusMessages(second).length, 0);
+  assert.equal(focusMessages(legacy).length, 0);
+  await ctx.room.webSocketMessage(second, focus("claim", { listen: listenA, group, who: "111111111111" }));
+  assert.equal(message(first, "audio-focus").active, true);
+  assert.equal(message(second, "audio-focus").active, true, "body cannot move the attached member into a different group");
+  const presence = await (await ctx.room.fetch(new Request("https://room/presence"))).json();
+  await ctx.room.alarm();
+  const publicData = JSON.stringify([first.messages, second.messages, legacy.messages, presence, [...ctx.values]]);
+  for (const secret of [listenA, listenB, group, second.deserializeAttachment().listenGroup]) assert.equal(publicData.includes(secret), false);
+  for (const event of [...focusMessages(first), ...focusMessages(second)]) assert.deepEqual(Object.keys(event).sort(), ["active", "type"]);
+});
+
+test("focus claims are rate-bounded across hibernation and release bypasses an exhausted claim bucket", async () => {
+  await withClock(async (advance) => {
+    const ctx = await setup();
+    const { socket: first } = await upgrade(ctx, "111111111111", { listen: listenA });
+    const { socket: second } = await upgrade(ctx, "222222222222", { listen: listenA });
+    for (let i = 0; i < 20; i++) await ctx.room.webSocketMessage(first, focus("claim"));
+    assert.equal(focusMessages(first).length, 20, "each rejected optimistic claim still receives its authoritative grant");
+    assert.equal(focusMessages(second).length, 6, "rejected claims do not amplify into the group");
+    const rank = first.deserializeAttachment().focusClaim;
+    await ctx.hibernate();
+    await ctx.room.webSocketMessage(first, focus("resume"));
+    assert.equal(focusMessages(first).length, 21);
+    assert.equal(first.deserializeAttachment().focusClaim, rank, "hibernation does not reset the focus budget");
+    await ctx.room.webSocketMessage(second, focus("claim"));
+    const peerCount = focusMessages(second).length;
+    await ctx.room.webSocketMessage(first, focus("claim"));
+    assert.equal(message(first, "audio-focus").active, false, "rate-limited optimistic claimant must mute against the current owner");
+    assert.equal(message(second, "audio-focus").active, true);
+    assert.equal(focusMessages(second).length, peerCount);
+    await ctx.room.webSocketMessage(first, focus("release"));
+    await ctx.room.webSocketMessage(second, focus("release"));
+    assert.equal(message(first, "audio-focus").active, false);
+    advance(500);
+    await ctx.room.webSocketMessage(first, focus("claim"));
+    assert.equal(message(first, "audio-focus").active, true);
   });
 });
