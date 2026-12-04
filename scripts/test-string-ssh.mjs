@@ -265,7 +265,8 @@ try {
   await pause(100);
   first.child.stdin.write(' ');
   const movedPluck = await nextSSHPluck(frame, before, pluckOne.who);
-  assert.ok(movedPluck.x > pluckOne.x + 0.01, 'Native Right-arrow movement changes the next shared pluck position');
+  const firstArrowCents = (movedPluck.x - pluckOne.x) * 1200 * Math.log2(1046.5 / 41.2);
+  assert.ok(Math.abs(firstArrowCents - 5) < 1e-6, 'First native Right-arrow tunes the next shared pluck by five cents');
   const movedAudio = await audioAfter(frame, movedPluck, 'Background companion native SSH pluck');
   assert.equal(movedAudio.documentHidden, true, 'SSH produces nonzero graph output while the shared lobby tab is genuinely hidden');
   assert.equal(await frame.evaluate(() => window.__stringProbe.socketsOpened), socketsBeforeBackground, 'Unlocked background lobby keeps its existing real socket');
@@ -291,6 +292,7 @@ try {
     ok: true, target, port, knownHosts, browserURL, emittedLobbyURL: lobby, explicitBrowserRequest: true,
     fallbackLayer: false, localCanvasPlucks: 0, realSharedLobby: true,
     nativePlucks: [pluckOne, movedPluck, secondPluck].map(({ who, source, x, y }) => ({ who, source, x, y })),
+    firstArrowCents,
     distinctNativeIdentities: true, backgroundCompanionAudio: true, audio: [firstAudio, movedAudio, secondAudio],
     rendering: { firstSSH: firstStroke, browser: browserStroke, secondSSH: secondStroke, screenshot },
     browserErrors: errors,
