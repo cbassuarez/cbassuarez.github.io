@@ -42,14 +42,18 @@ test('a disposed Worklet stops processing rather than running a silent voice for
 
 function fixture() {
   let clock = 10000, timerId = 0;
-  const timers = new Map(), events = [], taps = [], voices = [], deferred = [];
+  const timers = new Map(), events = [], taps = [], voices = [], deferred = [], cursors = [], panners = [];
   const target = () => ({ addEventListener() {}, hasPointerCapture: () => true, setPointerCapture() {}, releasePointerCapture() {} });
   const context = { state: 'running', currentTime: 0, createGain: () => ({ gain: { setTargetAtTime() {} }, connect() {}, disconnect() {} }) };
+  context.createStereoPanner = () => {
+    const pan = { value: 0, targets: [], setTargetAtTime(value, time, constant) { this.targets.push({ value, time, constant }); } };
+    const node = { pan, connect() {}, disconnect() {} };panners.push(node);return node;
+  };
   let available = context;
   const w = target();
-  w.GlassThreadV3 = { createLive: () => new Promise((resolve, reject) => {
+  w.GlassThreadV3 = { createLive: (_context, options) => new Promise((resolve, reject) => {
     const finish = () => {
-    const voice = { sent: [], disconnected: false, node: { connect() {} },
+    const voice = { sent: [], disconnected: false, createdFrequency: options.frequency, node: { connect() {} },
       send(event) { this.sent.push(event); }, release() { this.sent.push({ type: 'release' }); }, disconnect() { this.disconnected = true; } };
       voices.push(voice); resolve(voice);
     };
@@ -64,7 +68,7 @@ function fixture() {
   vm.runInNewContext(controller, scope);
   const c = new w.StringBowController({ canvas: target(), ensureAudio: () => available, context: () => available,
     output: () => ({}), who: () => 'own', identity: () => ({ octaveShift: 0, detuneCents: 0 }),
-    send: message => events.push(message), tap: event => taps.push(event), cursor() {}, activity() {} });
+    send: message => events.push(message), tap: event => taps.push(event), cursor: x => cursors.push(x), activity() {} });
   const advance = ms => {
     const end = clock + ms;
     while (true) {
@@ -78,7 +82,7 @@ function fixture() {
   };
   const pointer = (extra = {}) => ({ pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 400,
     pressure: .5, buttons: 1, button: 0, isPrimary: true, ...extra });
-  return { c, events, taps, voices, advance, pointer, context, deferred,
+  return { c, events, taps, voices, advance, pointer, context, deferred, cursors, panners,
     setAvailable: value => { available = value; }, async resolve() { deferred.splice(0).forEach(f => f()); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } };
 }
 
@@ -97,6 +101,80 @@ test('original pluck fires immediately on pointer-down; hold adds bow without a 
   assert.ok(f.events.some(e => e.state === 'update' && e.pressure > .9));
   f.c.finishPointer(f.pointer());
   assert.equal(f.events.at(-1).state, 'end'); assert.equal(f.taps.length, 2);
+});
+
+test('held horizontal glides keep one local voice/contact and pressure stays independent', async () => {
+  const f = fixture();f.c.network(true,'owner');
+  f.c.pointerDown(f.pointer());f.advance(180);await f.resolve();
+  const entry=f.c.voices.get('local'),voice=entry.voice,initialFrequency=entry.frequency;
+  const at=x=>41.2*Math.pow(1046.5/41.2,x);
+  f.advance(50);f.c.pointerMove(f.pointer({clientX:800}));
+  assert.equal(f.c.gesture.x,.8);assert.equal(f.c.voices.get('local'),entry);assert.equal(entry.voice,voice);
+  assert.equal(entry.frequency,at(.8));assert.ok(entry.frequency>initialFrequency);assert.equal(entry.pressure,.45);
+  assert.equal(f.cursors.at(-1),.8);assert.equal(f.events.at(-1).x,.8);
+  f.advance(50);f.c.pointerMove(f.pointer({clientX:100}));
+  assert.equal(entry.frequency,at(.1));assert.ok(entry.frequency<initialFrequency);
+  assert.equal(voice.sent.at(-1).type,'pressure');assert.equal(voice.sent.at(-1).frequency,at(.1));
+  f.advance(50);f.c.pointerMove(f.pointer({clientX:100,clientY:320}));
+  assert.equal(entry.frequency,at(.1),'vertical pressure movement does not change pitch');
+  assert.equal(entry.pressure,.95);assert.equal(voice.sent.at(-1).pressure,.95);
+  assert.equal(f.voices.length,1);assert.equal(f.c.retiring.size,0);assert.equal(f.c.fading.size,0);
+  assert.equal(voice.sent.filter(e=>e.type==='start').length,1);
+  assert.equal(voice.sent.filter(e=>e.type==='release').length,0);assert.equal(f.taps.length,1);
+  assert.equal(f.events.filter(e=>e.state==='start').length,1);
+  const panTargets=f.panners[0].pan.targets;
+  assert.equal(panTargets.length,2);
+  assert.ok(Math.abs(panTargets[0].value-.42)<1e-12&&Math.abs(panTargets[1].value+.56)<1e-12);
+  assert.ok(f.panners[0].pan.targets.every(target=>target.constant>0),'panning changes are smoothed');
+  f.c.finishPointer(f.pointer());assert.equal(f.taps.length,1);
+  assert.equal(voice.sent.at(-1).type,'release');
+});
+
+test('remote glides keep the same voice and only a changed identity replaces it', async () => {
+  const f=fixture();
+  const event={id:'remote-stroke',who:'player',source:'web',state:'start',x:.2,y:.5,pressure:.6,t:10000};
+  f.c.receive(event);await f.resolve();
+  const entry=f.c.voices.get('remote:remote-stroke'),voice=entry.voice;
+  for(const [index,x]of [.85,.1,.6].entries()) {
+    f.c.receive({...event,state:'update',x,pressure:.4+index*.1,t:10001+index});
+    assert.equal(f.c.voices.get('remote:remote-stroke'),entry);assert.equal(entry.voice,voice);
+    assert.equal(entry.frequency,41.2*Math.pow(1046.5/41.2,x));
+    assert.equal(voice.sent.at(-1).frequency,entry.frequency);assert.equal(voice.sent.at(-1).type,'pressure');
+  }
+  assert.equal(f.voices.length,1);assert.equal(f.c.retiring.size,0);assert.equal(f.taps.length,0);
+  assert.equal(voice.sent.filter(e=>e.type==='start').length,1);
+  f.c.receive({...event,who:'different-player',state:'update',x:.6,t:10005});await f.resolve();
+  assert.notEqual(f.c.voices.get('remote:remote-stroke'),entry);assert.equal(f.voices.length,2);
+  assert.equal(voice.sent.at(-1).type,'release','identity replacement still releases its old voice');
+});
+
+test('pitch changes while a local candidate loads start once at the latest held position', async () => {
+  const f=fixture();f.c.network(true,'owner');
+  f.c.pointerDown(f.pointer());f.advance(180);
+  const entry=f.c.voices.get('local'),requestedFrequency=entry.frequency;
+  f.c.pointerMove(f.pointer({clientX:900,clientY:360}));
+  f.c.pointerMove(f.pointer({clientX:200,clientY:400}));
+  assert.equal(f.deferred.length,1,'moving does not request replacement audio modules');
+  assert.equal(f.c.voices.get('local'),entry);assert.equal(f.c.retiring.size,0);
+  await f.resolve();
+  const voice=entry.voice;
+  assert.equal(voice.createdFrequency,requestedFrequency,'candidate was requested before the glide');
+  assert.equal(voice.sent.length,1);assert.equal(voice.sent[0].type,'start');
+  assert.equal(voice.sent[0].frequency,41.2*Math.pow(1046.5/41.2,.2));
+  assert.equal(voice.sent[0].pressure,.45);assert.equal(f.panners[0].pan.value,(.2-.5)*1.4);
+  assert.equal(f.taps.length,1);
+});
+
+test('release then a new press keeps the original pluck and starts a fresh contact at its current pitch', async () => {
+  const f=fixture();f.c.network(true,'owner');
+  f.c.pointerDown(f.pointer());f.advance(180);await f.resolve();
+  const voice=f.c.voices.get('local').voice;
+  f.c.finishPointer(f.pointer());
+  f.c.pointerDown(f.pointer({clientX:700}));f.advance(180);await f.resolve();
+  assert.equal(f.taps.length,2);assert.equal(f.voices.length,1);
+  assert.equal(voice.sent.filter(e=>e.type==='start').length,2);
+  assert.equal(voice.sent.filter(e=>e.type==='release').length,1);
+  assert.equal(voice.sent.at(-1).frequency,41.2*Math.pow(1046.5/41.2,.7));
 });
 
 test('cancelled pending voice never connects or starts after pointer release', async () => {

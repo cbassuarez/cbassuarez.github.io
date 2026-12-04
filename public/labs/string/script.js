@@ -343,6 +343,7 @@
   let audioCtx = null;
   let masterBus = null;
   let bowController = null;
+  let audioFocus = null;
   const _bitcrushCurves = new Map();
   // The existing clean-sounding voice selected in the app, shared across all
   // browser identities. Preserve its envelope/partials/filter and subtle 10-bit
@@ -381,7 +382,10 @@
     masterBus = audioCtx.createGain();
     masterBus.gain.value = 0.45;
     masterBus.connect(compressor);
-    compressor.connect(audioCtx.destination);
+    const focusGain = audioCtx.createGain();
+    compressor.connect(focusGain);
+    focusGain.connect(audioCtx.destination);
+    audioFocus.attach(audioCtx, focusGain);
     audioCtx.addEventListener('statechange', () => bowController?.audioState());
     return audioCtx;
   }
@@ -519,7 +523,8 @@
     } catch (_) {
       base = API_BASE.replace(/^http(s?):\/\//i, (_, s) => (s ? 'wss://' : 'ws://'));
     }
-    return base + '/api/string/socket?who=' + encodeURIComponent(myWho);
+    return base + '/api/string/socket?who=' + encodeURIComponent(myWho)
+      + '&listen=' + encodeURIComponent(window.StringAudioFocus.session());
   })();
 
   let socket = null;
@@ -529,6 +534,11 @@
   let pingTimer = null;
   let heartbeatTimer = null;
   const pendingMessages = [];
+  // audio-focus.js loads before this script; focus messages are never queued.
+  audioFocus = new window.StringAudioFocus({ send: payload => {
+    if (!socketConnected || socket?.readyState !== 1) return false;
+    try { socket.send(JSON.stringify(payload)); return true; } catch (_) { return false; }
+  } });
 
   function enqueue(message) {
     if (pendingMessages.length >= SOCKET_SEND_QUEUE_MAX) {
@@ -600,6 +610,7 @@
   }
 
   function ingestHello(msg) {
+    audioFocus.hello(msg.audioActive);
     bowController?.network(true, msg.bowId || null);
     if (Array.isArray(msg.members)) {
       for (const member of msg.members) {
@@ -644,6 +655,9 @@
       case 'bow':
         bowController?.receive(msg);
         return;
+      case 'audio-focus':
+        audioFocus.receive(msg);
+        return;
       case 'cursor': {
         if (!msg.who || msg.who === myWho) return;
         const sim = getSim(msg.who, msg.source);
@@ -684,6 +698,7 @@
     ws.addEventListener('open', () => {
       if (ws !== socket) return;
       socketConnected = true;
+      audioFocus.network(true);
       bowController?.network(true);
       socketBackoffMs = SOCKET_INITIAL_BACKOFF_MS;
       flushPending();
@@ -698,6 +713,7 @@
     ws.addEventListener('close', () => {
       if (ws !== socket) return;
       socketConnected = false;
+      audioFocus.network(false);
       bowController?.network(false);
       stopPing();
       socket = null;
@@ -719,6 +735,7 @@
   }
 
   function teardownSocket() {
+    audioFocus.network(false);
     bowController?.network(false);
     stopPing();
     if (socket) {

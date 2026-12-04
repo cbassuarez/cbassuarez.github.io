@@ -1027,6 +1027,8 @@ const STRING_BOW_MAX = 64;
 const STRING_BOW_STALE_MS = 3_000;
 const STRING_BOW_RATE_CAPACITY = 64;
 const STRING_BOW_RATE_REFILL_PER_SEC = 64;
+const STRING_AUDIO_FOCUS_RATE_CAPACITY = 6;
+const STRING_AUDIO_FOCUS_RATE_REFILL_PER_SEC = 2;
 const STRING_PERSIST_DEBOUNCE_MS = 5_000;
 const STRING_ALARM_INTERVAL_MS = 30_000;
 const STRING_ROOM_NAME = "string:room-v1";
@@ -1053,6 +1055,12 @@ async function hashStringWho(ip: string): Promise<string> {
     .join("");
 }
 
+async function hashStringListeningSession(token: string): Promise<string> {
+  const bytes = new TextEncoder().encode(`string-listening-session-v1:${token.toLowerCase()}`);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 interface SocketAttachment {
   who: string;
   source: StringSource;
@@ -1066,17 +1074,23 @@ interface SocketAttachment {
   bowTokens: number;
   bowLast: number;
   bow?: StringBow;
+  // Explicit anonymous pairing only: no IP/device inference, raw token, KV,
+  // public presence field or application log. Claims survive hibernation.
+  listenGroup?: string;
+  focusClaim?: number;
+  focusTokens: number;
+  focusLast: number;
 }
 
 function consumeToken(
   attachment: SocketAttachment,
-  kind: "pluck" | "cursor" | "bow",
+  kind: "pluck" | "cursor" | "bow" | "focus",
   now: number,
   capacity: number,
   refillPerSec: number
 ): boolean {
-  const tokensField = kind === "pluck" ? "pluckTokens" : kind === "cursor" ? "cursorTokens" : "bowTokens";
-  const lastField = kind === "pluck" ? "pluckLast" : kind === "cursor" ? "cursorLast" : "bowLast";
+  const tokensField = kind === "pluck" ? "pluckTokens" : kind === "cursor" ? "cursorTokens" : kind === "bow" ? "bowTokens" : "focusTokens";
+  const lastField = kind === "pluck" ? "pluckLast" : kind === "cursor" ? "cursorLast" : kind === "bow" ? "bowLast" : "focusLast";
   const elapsedSec = Math.max(0, (now - attachment[lastField]) / 1000);
   const refilled = Math.min(capacity, attachment[tokensField] + elapsedSec * refillPerSec);
   attachment[lastField] = now;
@@ -1138,6 +1152,10 @@ export class StringRoom {
         att.bowId ||= crypto.randomUUID();
         att.bowTokens = STRING_BOW_RATE_CAPACITY;
         att.bowLast = now;
+        if (!Number.isFinite(att.focusTokens) || !Number.isFinite(att.focusLast)) {
+          att.focusTokens = STRING_AUDIO_FOCUS_RATE_CAPACITY;
+          att.focusLast = now;
+        }
         try {
           ws.serializeAttachment(att);
         } catch {
@@ -1173,6 +1191,11 @@ export class StringRoom {
     if (upgrade.toLowerCase() !== "websocket") {
       return new Response("expected websocket upgrade", { status: 426 });
     }
+    const listen = url.searchParams.get("listen");
+    if (listen !== null && !/^[0-9a-f]{32}$/i.test(listen)) {
+      return new Response("invalid listening session", { status: 400 });
+    }
+    const listenGroup = listen === null ? undefined : await hashStringListeningSession(listen);
 
     const claimed = clean(url.searchParams.get("who")).toLowerCase();
     const seed =
@@ -1199,6 +1222,9 @@ export class StringRoom {
       bowId: crypto.randomUUID(),
       bowTokens: STRING_BOW_RATE_CAPACITY,
       bowLast: now,
+      focusTokens: STRING_AUDIO_FOCUS_RATE_CAPACITY,
+      focusLast: now,
+      ...(listenGroup ? { listenGroup } : {}),
     };
     server.serializeAttachment(attachment);
     this.state.acceptWebSocket(server);
@@ -1212,6 +1238,8 @@ export class StringRoom {
           who,
           source,
           bowId: attachment.bowId,
+          // Joining does not seize focus from an already enabled listener.
+          ...(listenGroup ? { audioActive: false } : {}),
           members: this.members(),
           serverNow: now,
           plucks: this.plucks,
@@ -1247,6 +1275,48 @@ export class StringRoom {
     const now = Date.now();
     att.lastSeenAt = now;
     const type = String(parsed.type || "");
+
+    if (type === "audio-focus") {
+      const group = att.listenGroup;
+      if (!group || !["claim", "resume", "release"].includes(parsed.state)) return;
+      if (parsed.state === "release") {
+        if (!att.focusClaim) return;
+        delete att.focusClaim;
+      } else {
+        if (!consumeToken(att, "focus", now, STRING_AUDIO_FOCUS_RATE_CAPACITY, STRING_AUDIO_FOCUS_RATE_REFILL_PER_SEC)) {
+          ws.serializeAttachment(att);
+          // The client may have optimistically opened its local gain. Reject
+          // with the authoritative grant; silence would leave two listeners
+          // audible. Reply only to the requester to avoid group amplification.
+          try { ws.send(JSON.stringify({ type: "audio-focus", active: this.audioFocusOwner(group) === ws })); } catch { /* closed socket */ }
+          return;
+        }
+        if (parsed.state === "resume") {
+          if (!att.focusClaim) {
+            const owner = this.audioFocusOwner(group);
+            if (owner) {
+              const ownerAtt = readAttachment(owner)!;
+              // A fallback can itself own at rank.5. Promote it before adding
+              // another fallback so reconnect never wins a stable-ID tie.
+              if ((ownerAtt.focusClaim || 0) < 1) {
+                ownerAtt.focusClaim = 1;
+                owner.serializeAttachment(ownerAtt);
+              }
+            }
+            att.focusClaim = owner ? .5 : 1;
+          }
+        } else {
+          // Recover monotonic order (including same-millisecond claims) from
+          // attachments, without persisting or inferring it from wall clocks.
+          let order = 0;
+          for (const member of this.state.getWebSockets()) order = Math.max(order, readAttachment(member)?.focusClaim || 0);
+          att.focusClaim = Math.max(1, order + 1);
+        }
+      }
+      ws.serializeAttachment(att);
+      this.publishAudioFocus(group);
+      return;
+    }
 
     if (type === "bow") {
       // Preserve server-authored identity and source. Body-provided id/who/
@@ -1396,6 +1466,11 @@ export class StringRoom {
   private handleDeparture(ws: WebSocket): void {
     const att = readAttachment(ws);
     if (!att) return;
+    if (att.listenGroup && att.focusClaim) {
+      delete att.focusClaim;
+      try { ws.serializeAttachment(att); } catch { /* closed socket */ }
+      this.publishAudioFocus(att.listenGroup, ws);
+    }
     if (att.bow) this.endBow(ws, att, "disconnect", Date.now());
     const stillPresent = this.state.getWebSockets().some((other) => {
       if (other === ws) return false;
@@ -1419,6 +1494,28 @@ export class StringRoom {
       const bow = readAttachment(ws)?.bow;
       return bow ? [bow] : [];
     });
+  }
+
+  private audioFocusOwner(group: string, departing?: WebSocket): WebSocket | null {
+    let owner: { ws: WebSocket; order: number; id: string } | null = null;
+    for (const ws of this.state.getWebSockets()) {
+      const att = ws === departing ? null : readAttachment(ws);
+      if (att?.listenGroup !== group || !att.focusClaim) continue;
+      const order = att.focusClaim, id = att.bowId;
+      if (!owner || order > owner.order || (order === owner.order && id < owner.id)) owner = { ws, order, id };
+    }
+    return owner?.ws || null;
+  }
+
+  private publishAudioFocus(group: string, departing?: WebSocket): void {
+    const owner = this.audioFocusOwner(group, departing);
+    const members = this.state.getWebSockets().flatMap((ws) => {
+      const att = ws === departing ? null : readAttachment(ws);
+      return att?.listenGroup === group ? [ws] : [];
+    });
+    for (const member of members) {
+      try { member.send(JSON.stringify({ type: "audio-focus", active: member === owner })); } catch { /* runtime reaps dead socket */ }
+    }
   }
 
   private endBow(ws: WebSocket, att: SocketAttachment, reason: "release" | "disconnect" | "stale", now: number): void {

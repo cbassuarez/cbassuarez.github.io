@@ -9,10 +9,12 @@ const address = new URL(testUrl);
 const api = new URL(address.searchParams.get('api'));
 assert.ok([address, api].every(url => url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname)), 'Use local preview and local Worker only');
 const output = resolve(process.env.STRING_BOW_EVIDENCE_DIR || '../string-bow-integration');
+const checkLimit = process.env.STRING_BOW_CHECK_LIMIT === undefined ? Infinity : Number(process.env.STRING_BOW_CHECK_LIMIT);
+assert.ok(checkLimit === Infinity || Number.isInteger(checkLimit) && checkLimit > 0, 'STRING_BOW_CHECK_LIMIT must be a positive integer');
 await mkdir(output, { recursive: true });
-const sourceNames = ['script.js', 'bow-controller.js', 'bow-engine.js', 'index.html'];
+const sourceNames = ['script.js', 'bow-controller.js', 'bow-engine.js', 'audio-focus.js', 'index.html'];
 const hashes = async () => Object.fromEntries(await Promise.all(sourceNames.map(async name => [name, createHash('sha256').update(await readFile(new URL('../public/labs/string/' + name, import.meta.url))).digest('hex')])));
-const evidence = { startedUtc: new Date().toISOString(), testUrl, workerUrl: api.origin, scope: 'Two isolated desktop Chrome processes/profiles, native WebSocket connections to real local Worker, real AudioContext/AudioWorklet. Observer wrappers record native objects/messages; explicit pen/deferred-candidate/heartbeat-loss fixtures are labelled. No production requests, physical pen/iPhone or acoustic listening claim.', sourceBefore: await hashes(), checks: [], errors: [], consoleErrors: [], pass: false };
+const evidence = { startedUtc: new Date().toISOString(), testUrl, workerUrl: api.origin, scope: 'Two isolated desktop Chrome processes/profiles, native WebSocket connections to real local Worker, real AudioContext/AudioWorklet. Observer wrappers record native objects/messages; explicit pen/deferred-candidate/heartbeat-loss fixtures are labelled. No production requests, physical pen/iPhone or acoustic listening claim.', selectedCheckLimit: Number.isFinite(checkLimit) ? checkLimit : null, skippedChecks: [], sourceBefore: await hashes(), checks: [], errors: [], consoleErrors: [], pass: false };
 const clients = [];
 const whoA = '0008004070a0', whoB = '0009009070a0';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -157,6 +159,7 @@ async function remote(client, id, active = true) {
   }, client.name + ' remote ' + id + ' active=' + active);
 }
 async function check(name, run) {
+  if (evidence.checks.length >= checkLimit) { evidence.skippedChecks.push(name); return; }
   const row = { name, startedUtc: new Date().toISOString(), pass: false }; evidence.checks.push(row);
   row.detail = await run(); row.pass = true; console.log('PASS ' + name);
 }
@@ -180,22 +183,56 @@ try {
     const received = (await snapshot(B)).received.filter(event => event.type === 'pluck' && event.who === whoA);
     assert.ok(received.length); return { pointerDownPlucks: 1, additionalReleasePlucks: 0, sentBows: 0, remoteSource: received.at(-1).source };
   });
-  await check('hold preserves one immediate original pluck then bows; remote worklet preserves owner pitch and drag pressure', async () => {
+  await check('held left/right gliss reaches local and remote worklets without retriggering; vertical drag still controls pressure', async () => {
     const before = await counters(A); const id = (await snapshot(A)).ownBowId;
     await hold(A); await remote(B, id);
-    await A.page.mouse.move(A.point.x, A.point.y - 48, { steps: 8 });
-    await until(async () => (await snapshot(B)).voices.some(entry => entry.key === 'remote:' + id && entry.trace?.pressure > .7), 'remote pressure update');
-    const local = (await snapshot(A)).voices.find(entry => entry.key === 'local');
-    const peer = (await snapshot(B)).voices.find(entry => entry.key === 'remote:' + id);
-    // Native PointerEvent clientX is a float32; use the observed normalized
-    // coordinate while independently checking the documented identity mapping.
-    const frequency = expectedHz(whoA, local.x);
-    assert.ok(Math.abs(local.frequency - frequency) < 1e-8 && Math.abs(peer.frequency - frequency) < 1e-8);
-    assert.ok(local.trace.held && peer.trace.held); assert.equal((await counters(A)).plucks, before.plucks + 1);
-    assert.equal(peer.who, whoA); assert.equal(peer.source, 'web');
+    let stateA = await snapshot(A), stateB = await snapshot(B);
+    const localNode = stateA.voices.find(entry => entry.key === 'local').nodeIndex;
+    const remoteNode = stateB.voices.find(entry => entry.key === 'remote:' + id).nodeIndex;
+    assert.ok(localNode >= 0 && remoteNode >= 0);
+    const noteEvents = (state, index, type) => state.nodes[index].posted.filter(event => event.type === type).length;
+    const startsA = noteEvents(stateA, localNode, 'start'), startsB = noteEvents(stateB, remoteNode, 'start');
+    assert.equal(startsA, 1); assert.equal(startsB, 1);
+    const samples = [];
+    async function settled(label) {
+      await until(async () => {
+        stateA = await snapshot(A); stateB = await snapshot(B);
+        const local = stateA.voices.find(entry => entry.key === 'local');
+        const peer = stateB.voices.find(entry => entry.key === 'remote:' + id);
+        if (!local?.trace?.held || !peer?.trace?.held || !(local.trace.frequency > 0) || !(peer.trace.frequency > 0)) return false;
+        const target = expectedHz(whoA, local.x);
+        return Math.abs(local.frequency - target) < 1e-8 && Math.abs(peer.frequency - target) < 1e-8
+          && Math.abs(1200 * Math.log2(local.trace.frequency / target)) < .5
+          && Math.abs(1200 * Math.log2(peer.trace.frequency / target)) < .5;
+      }, label + ' settles in both actual worklets');
+      const local = stateA.voices.find(entry => entry.key === 'local');
+      const peer = stateB.voices.find(entry => entry.key === 'remote:' + id);
+      assert.equal(local.nodeIndex, localNode, 'horizontal movement keeps the local native node');
+      assert.equal(peer.nodeIndex, remoteNode, 'horizontal movement keeps the remote native node');
+      assert.equal(noteEvents(stateA, localNode, 'start'), startsA);
+      assert.equal(noteEvents(stateB, remoteNode, 'start'), startsB);
+      assert.equal(noteEvents(stateA, localNode, 'release'), 0);
+      assert.equal(noteEvents(stateB, remoteNode, 'release'), 0);
+      assert.equal(peer.who, whoA); assert.equal(peer.source, 'web');
+      assert.equal((await counters(A)).plucks, before.plucks + 1, 'drag adds no pluck');
+      const sample = { label, x: local.x, targetHz: expectedHz(whoA, local.x), localHz: local.trace.frequency,
+        remoteHz: peer.trace.frequency, localNode, remoteNode, localPressure: local.pressure, remotePressure: peer.pressure };
+      samples.push(sample); return sample;
+    }
+    const initial = await settled('initial held pitch');
+    await A.page.mouse.move(.32 * 980, A.point.y, { steps: 10 });
+    const left = await settled('leftward gliss');
+    await A.page.mouse.move(.72 * 980, A.point.y, { steps: 14 });
+    const right = await settled('rightward gliss');
+    assert.ok(left.targetHz < initial.targetHz * .7, 'left drag lowers actual pitch materially');
+    assert.ok(right.targetHz > initial.targetHz * 1.5, 'right drag raises actual pitch materially');
+    await A.page.mouse.move(.72 * 980, A.point.y - 48, { steps: 8 });
+    await until(async () => (await snapshot(B)).voices.some(entry => entry.key === 'remote:' + id && entry.trace?.pressure > .7), 'vertical pressure update reaches remote');
+    await settled('vertical pressure keeps slid pitch');
     await releasePointer(A); await remote(B, id, false);
     assert.equal((await counters(A)).plucks, before.plucks + 1, 'bow release adds no second pluck');
-    return { id, pointerDownPlucks: 1, additionalReleasePlucks: 0, frequencyHz: frequency, localPressure: local.pressure, remotePressure: peer.pressure, nativeLocal: local.nodeIndex >= 0, nativeRemote: peer.nodeIndex >= 0 };
+    return { id, pointerDownPlucks: 1, additionalDragOrReleasePlucks: 0, allowedSettledErrorCents: .5,
+      samples, sameLocalNode: true, sameRemoteNode: true, localStartEvents: startsA, remoteStartEvents: startsB };
   });
   await check('late join receives current bow and only starts sound after local enable', async () => {
     await hold(A, .58); const id = (await snapshot(A)).ownBowId;
@@ -304,9 +341,10 @@ evidence.pass &&= evidence.sourceUnchanged;
 evidence.finishedUtc = new Date().toISOString();
 await writeFile(resolve(output, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
 await writeFile(resolve(output, 'evidence.md'), ['# Shared String bow integration', '', `Result: **${evidence.pass ? 'PASS' : 'FAIL'}**.`, '', evidence.scope, '',
+  `Executed checks: ${evidence.checks.length}. Skipped checks: ${evidence.skippedChecks.length}. Selected limit: ${evidence.selectedCheckLimit ?? 'full suite'}.`, '',
   ...evidence.checks.map(check => `- ${check.pass ? 'PASS' : 'FAIL'} — ${check.name}`), '',
   `Source unchanged during this run: ${evidence.sourceUnchanged}. JavaScript errors: ${evidence.errors.length}. Console errors: ${evidence.consoleErrors.length}.`, '',
   'Native graph/control evidence does not establish physical iPhone/pen behavior or acoustic/music acceptance. SSH marker/pluck regression is covered by the separate existing source and native-SSH suites.',
   ...(evidence.failure ? ['', 'Failure:', '```', evidence.failure, '```'] : [])].join('\n') + '\n');
-console.log(JSON.stringify({ pass: evidence.pass, checks: evidence.checks.map(({name,pass}) => ({name,pass})), errors: evidence.errors, consoleErrors: evidence.consoleErrors, sourceUnchanged: evidence.sourceUnchanged, failure: evidence.failure, evidence: resolve(output, 'evidence.json') }, null, 2));
+console.log(JSON.stringify({ pass: evidence.pass, selectedCheckLimit: evidence.selectedCheckLimit, skippedChecks: evidence.skippedChecks.length, checks: evidence.checks.map(({name,pass}) => ({name,pass})), errors: evidence.errors, consoleErrors: evidence.consoleErrors, sourceUnchanged: evidence.sourceUnchanged, failure: evidence.failure, evidence: resolve(output, 'evidence.json') }, null, 2));
 if (!evidence.pass) process.exitCode = 1;
