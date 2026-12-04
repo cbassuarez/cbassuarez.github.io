@@ -38,7 +38,7 @@ test.after(() => {
   else globalThis.WebSocketPair = oldPair;
 });
 
-async function setup({ persisted = [], sockets = [] } = {}) {
+async function setup({ persisted = [], sockets = [], freshSocketWrappers = false } = {}) {
   const values = new Map([["plucks-v1", persisted]]);
   let alarm = null;
   const state = {
@@ -50,7 +50,11 @@ async function setup({ persisted = [], sockets = [] } = {}) {
       async getAlarm() { return alarm; },
       async setAlarm(value) { alarm = value; },
     },
-    getWebSockets() { return this.sockets; },
+    getWebSockets() {
+      return freshSocketWrappers ? this.sockets.map(socket => new Proxy(socket, {
+        get(target, key) { const value = Reflect.get(target, key, target); return typeof value === "function" ? value.bind(target) : value; },
+      })) : this.sockets;
+    },
     acceptWebSocket(socket) { this.sockets.push(socket); },
     blockConcurrencyWhile(callback) { this.ready = callback(); return this.ready; },
   };
@@ -489,5 +493,35 @@ test("focus claims are rate-bounded across hibernation and release bypasses an e
     advance(500);
     await ctx.room.webSocketMessage(first, focus("claim"));
     assert.equal(message(first, "audio-focus").active, true);
+  });
+});
+
+test("focus grants, resume promotion, rate rejection and departure use stable IDs across fresh runtime socket wrappers", async () => {
+  await withClock(async () => {
+    const ctx = await setup({ freshSocketWrappers: true });
+    const { socket: first } = await upgrade(ctx, "111111111111", { listen: listenA });
+    const { socket: second } = await upgrade(ctx, "222222222222", { listen: listenA });
+    const { socket: third } = await upgrade(ctx, "333333333333", { listen: listenA });
+    assert.notEqual(ctx.state.getWebSockets()[0], ctx.state.getWebSockets()[0]);
+    await ctx.room.webSocketMessage(first, focus("claim"));
+    assert.equal(message(first, "audio-focus").active, true);
+    assert.equal(message(second, "audio-focus").active, false);
+    await ctx.room.webSocketMessage(second, focus("resume"));
+    await ctx.room.webSocketMessage(first, focus("release"));
+    assert.equal(message(second, "audio-focus").active, true);
+    await ctx.room.webSocketMessage(third, focus("resume"));
+    assert.equal(message(second, "audio-focus").active, true, "promotion writes through the enumerated owner wrapper");
+    assert.equal(second.deserializeAttachment().focusClaim, 1);
+    for (let i = 0; i < 20; i++) await ctx.room.webSocketMessage(first, focus("claim"));
+    assert.equal(message(first, "audio-focus").active, true, "quota replies recognize handler/enumeration wrappers as one owner");
+    await ctx.room.webSocketMessage(third, focus("claim"));
+    await ctx.room.webSocketMessage(first, focus("claim"));
+    assert.equal(message(first, "audio-focus").active, false);
+    assert.equal(message(third, "audio-focus").active, true);
+    ctx.room.webSocketClose(third, 1000, "left", true);
+    assert.equal(message(first, "audio-focus").active, true, "departing handler wrapper is excluded by stable ID");
+    await ctx.hibernate();
+    await ctx.room.webSocketMessage(first, focus("release"));
+    assert.equal(message(second, "audio-focus").active, true);
   });
 });
