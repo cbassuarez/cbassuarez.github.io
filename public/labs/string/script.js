@@ -344,6 +344,15 @@
   let masterBus = null;
   let bowController = null;
   const _bitcrushCurves = new Map();
+  // The existing clean-sounding voice selected in the app, shared across all
+  // browser identities. Preserve its envelope/partials/filter and subtle 10-bit
+  // quantizer; do not randomly assign the much rougher 4/6-bit voices.
+  const PLUCK_TIMBRE = Object.freeze({
+    toneBright: 1,
+    decaySec: 2.1 + (17 / 31) * 4.2,
+    harmonicMode: 2,
+    bitcrushBits: 10,
+  });
 
   function getBitcrushCurve(bits) {
     if (_bitcrushCurves.has(bits)) return _bitcrushCurves.get(bits);
@@ -385,15 +394,16 @@
     const force01 = clamp01(pluck?.force01);
     const speed01 = clamp01(pluck?.speed01);
     const id = deriveIdentity(who);
+    const toneProfile = PLUCK_TIMBRE;
     const baseFreq = PITCH_LOW_HZ * Math.pow(PITCH_HIGH_HZ / PITCH_LOW_HZ, x01);
     const freq = baseFreq * Math.pow(2, id.octaveShift) * Math.pow(2, id.detuneCents / 1200);
     const now = audioCtx.currentTime;
     const edgeGain = edgeExcitationGain(x01);
     const pickBrightness = clamp(0.45 + Math.abs(x01 - 0.5) * 1.2 + force01 * 0.35, 0.2, 1.55);
 
-    const decaySec = id.decaySec;
+    const decaySec = toneProfile.decaySec;
     const env = audioCtx.createGain();
-    const attackSec = VOICE_ATTACK_S * (1.48 - id.toneBright * 0.75 - speed01 * 0.35);
+    const attackSec = VOICE_ATTACK_S * (1.48 - toneProfile.toneBright * 0.75 - speed01 * 0.35);
     const gainScale = clamp(gain * (0.68 + edgeGain * 0.42 + force01 * 0.26 + speed01 * 0.20), 0, 1.25);
     env.gain.setValueAtTime(0, now);
     env.gain.linearRampToValueAtTime(gainScale * 0.40, now + Math.max(0.003, attackSec));
@@ -411,23 +421,23 @@
       osc.stop(now + decaySec + 0.05);
     }
     addPartial(freq, 1, 1);
-    if (id.harmonicMode >= 1) addPartial(freq * 2, 0.12 + pickBrightness * 0.22, 2);
-    if (id.harmonicMode >= 2) addPartial(freq * 3, 0.04 + pickBrightness * 0.18, 3);
-    if (id.harmonicMode >= 3) addPartial(freq * 4, 0.02 + pickBrightness * 0.14, 4);
-    if (id.harmonicMode >= 4) addPartial(freq * 5, 0.01 + pickBrightness * 0.10, 5);
+    if (toneProfile.harmonicMode >= 1) addPartial(freq * 2, 0.12 + pickBrightness * 0.22, 2);
+    if (toneProfile.harmonicMode >= 2) addPartial(freq * 3, 0.04 + pickBrightness * 0.18, 3);
+    if (toneProfile.harmonicMode >= 3) addPartial(freq * 4, 0.02 + pickBrightness * 0.14, 4);
+    if (toneProfile.harmonicMode >= 4) addPartial(freq * 5, 0.01 + pickBrightness * 0.10, 5);
 
     let signal = env;
-    if (id.bitcrushBits > 0) {
+    if (toneProfile.bitcrushBits > 0) {
       const shaper = audioCtx.createWaveShaper();
-      shaper.curve = getBitcrushCurve(id.bitcrushBits);
+      shaper.curve = getBitcrushCurve(toneProfile.bitcrushBits);
       env.connect(shaper);
       signal = shaper;
     }
 
     const tone = audioCtx.createBiquadFilter();
     tone.type = 'lowpass';
-    tone.frequency.setValueAtTime(900 + (id.toneBright * 6200 + pickBrightness * 2500), now);
-    tone.Q.setValueAtTime(0.65 + id.toneBright * 1.8 + force01 * 0.8, now);
+    tone.frequency.setValueAtTime(900 + (toneProfile.toneBright * 6200 + pickBrightness * 2500), now);
+    tone.Q.setValueAtTime(0.65 + toneProfile.toneBright * 1.8 + force01 * 0.8, now);
     signal.connect(tone);
     signal = tone;
 
@@ -482,7 +492,7 @@
     const sim = getSim(who);
     if (sim) exciteSim(sim, pluck);
     playPluck(pluck.x01, pluck.y01, who, gain, pluck);
-    triggerSympathetic(who, pluck.x01, pluck.y01, pluck);
+    triggerSympathetic(who, pluck.x01, pluck);
   }
 
   function scheduleRemotePluck(p) {
@@ -718,16 +728,11 @@
     socketConnected = false;
   }
 
-  // ---------- audible sympathetic echo ----------
-  // When any string is plucked, fire a low-amplitude voice on every other
-  // recently-active string in *that* string's identity. The whisper of the
-  // room's tonal palette tracks the visual coupling — what you see ringing
-  // sympathetically also sounds.
-  const SYMPATHETIC_GAIN = 0.14;
+  // ---------- sympathetic motion ----------
+  // Keep the bridge motion/threads without synthesizing another note after
+  // every pluck. Real remote plucks still arrive through the shared room.
   const SYMPATHETIC_MAX = 6;
   const SYMPATHETIC_RECENT_MS = 30_000;
-  const SYMPATHETIC_DELAY_MIN = 60;
-  const SYMPATHETIC_DELAY_JITTER = 90;
   const SYMPATHETIC_VISUAL_DELAY_MIN = 20;
   const SYMPATHETIC_VISUAL_DELAY_JITTER = 130;
 
@@ -752,7 +757,7 @@
     sim.lastActiveT = Date.now();
   }
 
-  function triggerSympathetic(sourceWho, x01, y01, pluck) {
+  function triggerSympathetic(sourceWho, x01, pluck) {
     const now = Date.now();
     const sourceSim = sims.get(sourceWho);
     const sourceLane = sourceSim ? sourceSim.identity.yOffset : 0;
@@ -795,17 +800,6 @@
         life: 900 + 400 * weight,
         weight,
       });
-
-      const sympatheticPluck = createPluckModel(x01, y01, {
-        force01: 0.12 + clamp01(pluck?.force01) * 0.22,
-        pull01: 0.08 + clamp01(pluck?.pull01) * 0.18,
-        speed01: 0.06 + clamp01(pluck?.speed01) * 0.12,
-        width01: 0.22 + clamp01(pluck?.width01) * 0.26,
-        sign: pluck?.sign || 1,
-      });
-      const delay = SYMPATHETIC_DELAY_MIN + Math.random() * SYMPATHETIC_DELAY_JITTER;
-      const gain = SYMPATHETIC_GAIN * (0.35 + 0.65 * weight);
-      setTimeout(() => playPluck(x01, y01, w, gain, sympatheticPluck), delay);
     }
   }
 
