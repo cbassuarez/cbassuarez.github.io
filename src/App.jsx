@@ -78,6 +78,13 @@ const SOFTWARE_ENTRIES = [
 
 const LAB_ENTRIES = [
   {
+    key: 'word-drift',
+    label: 'Word Drift',
+    href: '/labs/word-drift/',
+    still: '/labs/stills/word-drift.webp',
+    description: 'two word cards, thirty seconds. land on today’s target when the buzzer sounds.'
+  },
+  {
     key: 'to-complete',
     label: '(to)complete',
     href: '/labs/corpus',
