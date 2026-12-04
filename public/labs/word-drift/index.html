@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4230bb">
+  <meta name="description" content="Two choices and thirty seconds. Steer today’s word pair and beat the buzzer.">
+  <meta name="word-drift-api-base" content="">
+  <title>Word Drift — Beat the buzzer.</title>
+  <!-- Word Drift-only social preview. Replace URL tokens server-side at this game's mount. -->
+  <link rel="canonical" href="https://cbassuarez.com/labs/word-drift/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Word Drift">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Word Drift — Beat the buzzer.">
+  <meta property="og:description" content="Start with 30 seconds. Your picks buy time. Be on the target word when the clock hits zero.">
+  <meta property="og:url" content="https://cbassuarez.com/labs/word-drift/">
+  <meta property="og:image" content="https://cbassuarez.com/labs/word-drift/social/word-drift-share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Word Drift in hand-drawn lettering on a cream card. 30 seconds. Two choices. Beat the buzzer.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Word Drift — Beat the buzzer.">
+  <meta name="twitter:description" content="Start with 30 seconds. Your picks buy time. Be on the target word when the clock hits zero.">
+  <meta name="twitter:image" content="https://cbassuarez.com/labs/word-drift/social/word-drift-share.png">
+  <meta name="twitter:image:alt" content="Word Drift in hand-drawn lettering on a cream card. 30 seconds. Two choices. Beat the buzzer.">
+  <link rel="stylesheet" href="./daily.css">
+  <link rel="stylesheet" href="./daily-lettering.css">
+  <link rel="stylesheet" href="./round.css">
+  <script type="module" src="./round.mjs"></script>
+</head>
+<body class="local-round" data-ink-frame="A">
+<a class="game-skip-link" href="#round-shell">Skip to the game</a>
+<main class="landing-page">
+  <header class="game-header">
+    <a class="wordmark" href="./" aria-label="Word Drift home"><span class="wordmark-first" data-lettering>WORD</span><span data-lettering>DRIFT</span><i aria-hidden="true">✳</i></a>
+    <nav class="header-actions" aria-label="Game controls">
+      <button class="secondary-button round-restart" id="restart-button" type="button" data-lettering hidden disabled>START AGAIN</button>
+      <button class="help-button" id="streak-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="streak-dialog">Streak</button>
+      <button class="help-button" id="help-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-dialog">How to play</button>
+      <a class="help-button" href="./about/">About</a>
+    </nav>
+  </header>
+  <section class="game-shell" id="round-shell" aria-label="Word Drift round" tabindex="-1">
+    <div class="topline round-tallies" id="clock-panel" hidden>
+      <div class="round-tag step-counter">
+        <strong class="step-value" id="live-steps" data-lettering>0</strong><span class="step-unit">STEPS</span>
+      </div>
+      <div class="timer" id="timer" role="timer" aria-label="30 seconds remaining">
+        <span class="clock-bonus" id="clock-bonus" aria-hidden="true" hidden></span>
+        <strong class="timer-value" id="clock" data-lettering>30</strong><span class="timer-unit">SEC</span>
+      </div>
+    </div>
+    <div class="timer-track" id="clock-track" aria-hidden="true" hidden><div class="timer-fill" id="time-fill"></div></div>
+    <div class="brief" id="round-brief" hidden>
+      <span class="start-tag">GIVEN <strong id="start-word" data-lettering>…</strong></span>
+      <div class="target-card"><span class="target-label">AT ZERO</span><strong class="target-word" id="target-word" data-lettering>…</strong><span class="target-star" aria-hidden="true">✧</span></div>
+    </div>
+    <section class="round-intro" id="intro-panel" aria-labelledby="intro-title">
+      <span class="badge">30 SECONDS. TWO CHOICES.</span>
+      <h1 id="intro-title" data-lettering data-fit-lettering>BEAT THE BUZZER.</h1>
+      <div class="challenge-picker">
+        <label for="challenge-select" id="challenge-label">TODAY’S WORD PAIR</label>
+        <select id="challenge-select" disabled><option value="">Loading word pairs…</option></select>
+        <p class="replay-note" id="replay-note" hidden>Same draw. Start when you’re ready.</p>
+        <p class="daily-trials" id="intro-trials" hidden></p>
+      </div>
+      <p class="intro-goal">Start at <strong id="intro-seed">the given word</strong>. Be on <strong id="intro-target">the target</strong> when the clock hits zero. Get there early and you keep playing.</p>
+      <p class="intro-rules">Pick either card to move. Faster picks buy time. If you wait, the filling card picks for you. You have five skips. Fewest steps wins.</p>
+      <div class="intro-actions">
+        <button class="start-button" id="start-button" type="button" data-lettering disabled>START ROUND</button>
+        <button class="secondary-button fresh-start" id="start-fresh-button" type="button" data-lettering hidden disabled>START FRESH DRAW</button>
+      </div>
+      <p class="intro-clock-note" id="intro-clock-note">Your clock starts when you press Start.</p>
+    </section>
+    <div class="game-stage" id="stage" hidden>
+      <svg class="scribble" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true"><path d="M -30 230 C 150 40 140 290 300 170 S 520 80 560 160 S 760 300 840 50" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="8 12"/></svg>
+      <div class="word-card round-word-card" id="word-panel">
+        <span class="word-kicker" id="current-label">CURRENT WORD</span>
+        <strong class="main-word current-word" id="current-word" data-lettering data-fit-lettering>…</strong>
+        <span class="cue-feedback" id="cue-feedback" aria-hidden="true" hidden></span>
+        <span class="cue-announcement" id="cue-announcement" role="status" aria-live="polite"></span>
+        <div class="round-verdict" id="round-verdict" hidden>
+          <span class="result-kicker">THE BUZZER SAYS</span>
+          <strong class="result-title" id="verdict-title" data-lettering data-fit-lettering>ANNOYINGLY CORRECT.</strong>
+          <p class="result-details" id="verdict-copy"></p>
+          <dl class="race-stats" id="finish-stats" hidden>
+            <div><dt>Steps</dt><dd id="finish-steps">—</dd></div>
+            <div><dt>Time</dt><dd id="finish-time">—</dd></div>
+            <div><dt>Skips used</dt><dd id="finish-skips">—</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <section class="finish-actions" id="finish-actions" aria-label="Round actions" hidden>
+      <div class="offer-grid">
+        <button class="word-choice finish-card" id="play-again" type="button" aria-label="PLAY AGAIN" aria-describedby="fresh-draw">
+          <span class="cue-face"><strong class="finish-card-title" data-lettering data-fit-lettering>PLAY AGAIN</strong><span id="fresh-draw">Fresh draw</span></span>
+        </button>
+        <button class="word-choice finish-card" id="share-result" type="button" aria-label="SHARE RESULT" aria-describedby="share-caption" aria-haspopup="dialog" aria-controls="share-dialog">
+          <span class="cue-face"><strong class="finish-card-title" data-lettering data-fit-lettering>SHARE RESULT</strong><span id="share-caption">Challenge a friend</span></span>
+        </button>
+      </div>
+      <p class="daily-trials" id="finish-trials" hidden></p>
+    </section>
+    <section class="thought-panel" id="thought-panel" aria-label="Choose the next word" hidden>
+      <p class="thought-label" id="thought-label">WHICH WAY?</p>
+      <div class="offer-grid" id="offer-grid">
+        <button class="word-choice" id="choice-0" type="button" disabled><span class="cue-face"><span class="choice-progress" aria-hidden="true"></span><strong class="choice-word" id="choice-word-0" data-lettering data-fit-lettering>…</strong></span></button>
+        <button class="word-choice" id="choice-1" type="button" disabled><span class="cue-face"><span class="choice-progress" aria-hidden="true"></span><strong class="choice-word" id="choice-word-1" data-lettering data-fit-lettering>…</strong></span></button>
+      </div>
+      <p class="auto-note" id="auto-note" aria-live="polite" aria-atomic="true"></p>
+      <div class="skip-controls">
+        <button class="secondary-button thought-button" id="another-thought" type="button" data-lettering aria-describedby="skip-count" disabled>ANOTHER THOUGHT</button>
+        <span class="skip-count" id="skip-count" aria-live="polite" aria-atomic="true">5 skips left</span>
+      </div>
+    </section>
+    <div class="round-controls" id="round-controls" hidden>
+      <button class="secondary-button" id="check-button" type="button" data-lettering hidden>CHECK THE BUZZER</button>
+      <p class="round-instruction" id="round-instruction">Be on the target when the clock hits zero.</p>
+    </div>
+    <p class="round-status" id="round-status" role="status" aria-live="polite">Getting today’s draw ready…</p>
+  </section>
+  <footer class="landing-footer"><span>WORD DRIFT · A <a href="https://cbassuarez.com/labs/">/LABS</a> FIELD TEST</span><a href="./about/">About Word Drift</a></footer>
+</main>
+<dialog class="paper-dialog" id="help-dialog" aria-labelledby="help-title">
+  <button class="dialog-close" id="help-close" type="button" aria-label="Close instructions" autofocus>×</button>
+  <h2 id="help-title" data-lettering>HOW TO PLAY</h2>
+  <ol>
+    <li>Start at <strong id="help-seed">the start</strong>. Win by being on <strong id="help-target">the target</strong> when the clock hits zero. Aim for the fewest steps.</li>
+    <li>Click either mustard word to move there. Faster picks that keep the round going earn more time, from 0.5 to 2 seconds in half-second steps. You can earn up to twenty bonus seconds per round.</li>
+    <li>Picking a card teaches the game which associations you favor at that word. It remembers across fresh rounds in this browser. If you wait, the filling card moves you one step.</li>
+    <li><strong>ANOTHER THOUGHT</strong> replaces one choice without adding a step. You get five skips for the round and three trials per day.</li>
+  </ol>
+  <p>Land on the target early and play continues. Watch the filling card. It can carry you away again before zero.</p>
+</dialog>
+<dialog class="paper-dialog streak-dialog" id="streak-dialog" aria-labelledby="streak-title">
+  <button class="dialog-close" id="streak-close" type="button" aria-label="Close streak" autofocus>×</button>
+  <h2 id="streak-title" data-lettering>YOUR STREAK</h2>
+  <p id="streak-date"></p>
+  <div id="streak-stats" hidden>
+    <dl class="streak-numbers">
+      <div><dt>Winning streak</dt><dd id="streak-count"></dd></div>
+      <div><dt>Trials left today</dt><dd id="streak-remaining"></dd></div>
+    </dl>
+    <dl class="streak-bests">
+      <div><dt>Today’s best at the buzzer</dt><dd id="streak-best"></dd></div>
+      <div id="streak-earlier-row" hidden><dt>Today’s best under the earlier rules</dt><dd id="streak-earlier"></dd></div>
+    </dl>
+    <p class="streak-note">Win on consecutive days to build your streak. The next pair arrives at midnight UTC.</p>
+  </div>
+</dialog>
+<dialog class="paper-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
+  <header class="share-header">
+    <h2 id="share-title" data-lettering>SHARE RESULT</h2>
+    <button id="share-copy" class="share-copy-icon" type="button" title="Copy score and link" aria-label="Copy score and link"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15.5 8V5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2H8"/></svg></button>
+    <button class="dialog-close" id="share-close" type="button" aria-label="Close share result">×</button>
+  </header>
+  <div id="share-overview">
+  <a class="share-board" id="share-play" target="_blank" rel="noopener">
+    <span class="board-pair">
+      <span class="board-given">GIVEN <strong id="share-seed" data-lettering data-fit-lettering></strong></span>
+      <span class="board-target"><span id="share-rule">AT ZERO</span><strong id="share-target" data-lettering data-fit-lettering></strong></span>
+    </span>
+    <span class="score-ticket" id="score-ticket">
+      <span class="ticket-verdict" id="share-verdict"></span>
+      <strong class="ticket-word" id="share-final" data-lettering data-fit-lettering></strong>
+      <span class="ticket-quip" id="share-quip" data-lettering data-fit-lettering></span>
+      <span class="ticket-stats">
+        <span><strong id="share-count"></strong> Steps</span>
+        <span><strong id="share-time"></strong> Time</span>
+        <span><strong id="share-skips"></strong> Skips used</span>
+      </span>
+    </span>
+    <span class="ticket-play"><span id="share-play-label" data-lettering>PLAY THIS DRAW</span><span aria-hidden="true">↗</span></span>
+  </a>
+  <p class="ticket-link-note" id="share-link-note"></p>
+  <div class="share-actions" role="group" aria-label="Choose where to share">
+    <button id="share-tiktok" type="button" autofocus><svg aria-hidden="true"><use href="./social/share-icons.svg#tiktok"/></svg>TikTok</button>
+    <button id="share-instagram" type="button"><svg aria-hidden="true"><use href="./social/share-icons.svg#instagram"/></svg>Instagram</button>
+    <a id="share-x" target="_blank" rel="noopener noreferrer" aria-label="Compose a post on X"><svg aria-hidden="true"><use href="./social/share-icons.svg#x"/></svg>Post</a>
+  </div>
+  </div>
+  <section id="share-editor" aria-labelledby="share-platform" hidden>
+    <div class="share-editor-head"><button id="share-back" type="button" aria-label="Back to share options">← Back</button><h3 id="share-platform"></h3></div>
+    <div id="media-formats" class="media-formats" role="group" aria-label="Post format">
+      <button type="button" data-format="mp4" aria-pressed="false">Clip</button>
+      <button type="button" data-format="png" aria-pressed="false">Card</button>
+      <button type="button" data-format="carousel" aria-pressed="false">Slides</button>
+    </div>
+    <div class="media-preview" id="media-preview" hidden>
+      <img id="media-image" alt="Portrait Word Drift result card" hidden>
+      <video id="media-video" controls playsinline preload="metadata" aria-label="Word Drift result video" hidden></video>
+    </div>
+    <div id="media-slides" class="media-slides" hidden></div>
+    <p id="media-status" role="status"></p>
+    <button id="media-retry" type="button" hidden>Try again</button>
+    <div class="media-buttons">
+      <a id="media-save" class="save-chip" hidden></a>
+      <button id="media-send" type="button" hidden>Share file…</button>
+      <a id="media-open" target="_blank" rel="noopener noreferrer"></a>
+    </div>
+    <label for="media-caption">Caption</label>
+    <textarea id="media-caption" rows="3" spellcheck="false"></textarea>
+    <div class="caption-tools"><button id="copy-caption" type="button">Copy caption</button><button id="copy-replay-link" type="button">Copy draw link</button></div>
+  </section>
+  <p id="share-feedback" role="status"></p>
+  <textarea id="share-manual" aria-label="Result to copy" rows="4" readonly hidden></textarea>
+</dialog>
+<noscript><p class="no-script">Enable JavaScript to play Word Drift.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,20 @@
+.about-page .landing-page{width:min(1000px,calc(100% - 48px));padding-bottom:22px}
+.about-page .about-sheet{width:100%;padding:clamp(23px,5vw,58px);border:3px solid var(--ink);border-radius:13px 22px 15px 19px;background:var(--paper);box-shadow:7px 8px 0 var(--ink);color:var(--ink)}
+.about-page .about-sheet>section,.about-page .about-intro{width:min(100%,43rem);margin-inline:auto}
+.about-page .about-sheet>section+section{margin-top:37px;padding-top:26px;border-top:1px solid #cbbba1}
+.about-page .about-intro{margin-bottom:32px}
+.about-page h1,.about-page h2{margin:15px 0 13px;font-family:"Amatic SC",cursive;font-weight:400;line-height:1.15;color:var(--cobalt)}
+.about-page h1{font-size:clamp(3rem,8vw,5rem)}.about-page h2{font-size:clamp(2.2rem,5vw,3rem)}
+.about-page p,.about-page li,.about-page dd{font-family:var(--body);font-size:17px;line-height:1.7}
+.about-page p{margin:0 0 15px}.about-page .about-lede{font-size:21px;line-height:1.5;font-weight:700;margin-bottom:13px}
+.about-page ol{margin:0 0 17px;padding-left:24px}.about-page li+li{margin-top:10px}
+.about-page .research-link{font-size:15px;line-height:1.6}
+.about-page .about-sheet a:not(.start-button){color:var(--deep-cobalt);text-decoration-thickness:1px;text-underline-offset:3px}
+.about-page .about-sheet a:focus-visible{outline:3px solid var(--cobalt);outline-offset:4px}
+.about-page .count-explanation{margin:20px 0}.about-page .count-explanation>div{display:grid;grid-template-columns:105px 1fr;gap:15px;padding:13px 0;border-top:1px solid #cbbba1}
+.about-page dt{font-size:16px;font-weight:800;line-height:1.7}.about-page dd{margin:0}
+.about-page .about-footer{margin-top:36px;text-align:center}.about-page .about-footer .start-button{font-size:2rem;line-height:1.15}
+.about-page .about-bottom{padding-top:20px;font-size:14px;gap:12px;flex-wrap:wrap}
+.about-page .wordmark .handwritten-visual,.about-page .wordmark .handwritten-glyph,.about-page .wordmark .handwritten-ink{color:inherit}
+.about-page .skip-link{position:fixed;z-index:10;top:8px;left:12px;padding:8px 12px;background:var(--paper);color:var(--ink);font-size:16px;translate:0 -180%}.about-page .skip-link:focus{translate:0 0}
+@media(max-width:600px){.about-page .landing-page{width:calc(100% - 28px);padding-top:15px}.about-page .game-header{gap:14px;padding-inline:2px}.about-page .about-sheet{padding:23px 20px;border-width:2px;box-shadow:4px 5px 0 var(--ink)}.about-page p,.about-page li,.about-page dd{font-size:16px}.about-page .about-lede{font-size:19px}.about-page .count-explanation>div{grid-template-columns:1fr;gap:3px}.about-page .about-sheet>section+section{margin-top:29px;padding-top:22px}}

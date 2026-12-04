@@ -1,0 +1,19 @@
+name = "labs-word-drift"
+main = "worker.mjs"
+compatibility_date = "2026-12-04"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "cbassuarez.com/labs/word-drift", zone_name = "cbassuarez.com" },
+  { pattern = "cbassuarez.com/labs/word-drift/*", zone_name = "cbassuarez.com" },
+]
+
+[[vpc_services]]
+binding = "GAME"
+service_id = "01a240bb-608c-7db3-83d4-50e5327b0c7b"
+
+[assets]
+directory = "../../public/labs/word-drift"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"

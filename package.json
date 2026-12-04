@@ -26,6 +26,7 @@
     "build:this-person": "node scripts/build-this-person.mjs",
     "test:this-person": "node scripts/test-this-person.mjs",
     "test:seb-feed": "node --test workers/seb-feed/test/*.test.js",
+    "test:word-drift": "node --test workers/word-drift/worker.test.mjs",
     "dry-run:seb-feed": "WRANGLER_LOG_PATH=.wrangler/logs ./workers/tmayd-api/node_modules/.bin/wrangler deploy --dry-run --config workers/seb-feed/wrangler.toml",
     "test:tmayd-api": "npm --prefix workers/tmayd-api test",
     "typecheck:tmayd-api": "npm --prefix workers/tmayd-api run typecheck",

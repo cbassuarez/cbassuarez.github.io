@@ -54,6 +54,9 @@ jobs:
       - name: Test seb-feed Worker
         run: npm run test:seb-feed
 
+      - name: Test Word Drift Worker
+        run: npm run test:word-drift
+
       - name: Test approved String bow material and control lifecycle
         run: npm run test:string-bow && npm run test:string-glissando && npm run test:string-audio-focus
 

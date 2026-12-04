@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4230bb">
+  <meta name="description" content="Word Drift starts at thirty seconds. Steer the cards so your word matches the target when the clock hits zero.">
+  <title>About Word Drift</title>
+  <link rel="stylesheet" href="../daily.css">
+  <link rel="stylesheet" href="../daily-lettering.css">
+  <link rel="stylesheet" href="./about.css">
+  <script type="module" src="./about.mjs"></script>
+</head>
+<body class="about-page" data-ink-frame="A">
+<a class="skip-link" href="#about-main">Skip to explanation</a>
+<main class="landing-page" id="about-main">
+  <header class="game-header">
+    <a class="wordmark" href="../" aria-label="Word Drift home"><span class="wordmark-first" data-lettering>WORD</span><span data-lettering>DRIFT</span><i aria-hidden="true">✳</i></a>
+    <nav class="header-actions" aria-label="Main navigation"><a class="help-button" href="../">Back to the game</a></nav>
+  </header>
+
+  <article class="about-sheet">
+    <header class="about-intro">
+      <span class="badge">A /LABS LANGUAGE TOY</span>
+      <h1 data-lettering>ABOUT WORD DRIFT</h1>
+      <p class="about-lede">Steer a chain of real words. Be on the target when the clock hits zero.</p>
+      <p>Two cue cards, one current word and thirty seconds to start. Find a short route or take another step to buy time.</p>
+    </header>
+
+    <section aria-labelledby="how-to-play">
+      <h2 id="how-to-play" data-lettering>HOW TO PLAY</h2>
+      <ol>
+        <li>Play today’s word pair. You have three trials each day. Choose a Start button when you’re ready to begin the clock.</li>
+        <li>The biggest word is where you are now. Tap either mustard card to move there. A pick that keeps the round going earns 0.5 to 2 seconds in half-second steps. Faster picks earn more, up to twenty bonus seconds in total.</li>
+        <li>If you wait, the filling card becomes the next word automatically. The bar shows which direction it will take.</li>
+        <li><strong>ANOTHER THOUGHT</strong> replaces one offered card and keeps the other. Your current word stays put. You get <strong>five replacements for the whole round</strong>. Picking words doesn’t refill them.</li>
+        <li>The buzzer checks your current word at zero. If it matches the target, you win. Reach it early and the round continues, including automatic moves.</li>
+      </ol>
+      <p>The speed bonus starts when the first two cards are ready for the current word. Replacing a card keeps that timing. The round clock keeps running while the model thinks and while you read instructions. Names can appear alongside common words.</p>
+    </section>
+
+    <section aria-labelledby="one-chain">
+      <h2 id="one-chain" data-lettering>ONE CONTINUING CHAIN</h2>
+      <p>Qwen, a language model, is asked to continue a chain of related English words. The cards come from its predictions, filtered through a reviewed vocabulary and the game’s one-word format. That vocabulary includes common words and proper names. Everything is displayed in uppercase.</p>
+      <p>Each committed word joins the same history. Later suggestions are conditioned on the words already taken, so choosing a card changes what can follow. The engine checks possible continuations from that context and keeps the chosen branch.</p>
+      <p>Every manual pick teaches a small preference model for this browser. When you choose to land on SKY, it remembers the next words Qwen predicted down that branch. At SKY, choosing CLOUD over STAR strengthens CLOUD and other cards whose branches predict similar words. Later picks can reverse that preference. Skips and automatic moves supply no lesson.</p>
+      <p>Qwen’s trained weights stay fixed. Your preferences change how the game samples Qwen’s own suggestions when you return to a word, including in future daily rounds.</p>
+    </section>
+
+    <section aria-labelledby="j-space">
+      <h2 id="j-space" data-lettering>WHAT IS J-SPACE?</h2>
+      <p>The <a href="https://transformer-circuits.pub/2026/workspace/">Jacobian lens</a> is a research technique that turns internal model activity into a word readout. Word Drift uses a J-space readout from Qwen alongside its ordinary next-token scores to select eligible cards.</p>
+      <p>The cards are filtered readout labels. “Thought” is the game’s playful shorthand for a surfaced option. Vocabulary, sampling and presentation rules all help determine what you see.</p>
+      <p class="research-link">Read <a href="https://www.anthropic.com/research/global-workspace">Anthropic’s overview</a> and the <a href="https://transformer-circuits.pub/2026/workspace/">full paper</a> for the original research.</p>
+    </section>
+
+    <section aria-labelledby="where-next">
+      <h2 id="where-next" data-lettering>WHO PICKS THE DIRECTION?</h2>
+      <p>The destination is used to check a win and to qualify which pairs and draws the game offers. Qualification checks a route through actual model suggestions. The live prompt and offer ranking continue from the word history independently of those checks.</p>
+      <p>For an automatic move, the game samples one of the visible cards using Qwen’s own ranking. The bar previews that choice before the server commits it. Choosing the other card changes the continuing history.</p>
+      <p>When two cards predict different continuations, you’re more likely to see them together. Your past choices at the current word also weigh into the draw.</p>
+      <p>A checked route gives the draw a way through. Your own route can detour or repeat until the buzzer.</p>
+    </section>
+
+    <section aria-labelledby="draws-results">
+      <h2 id="draws-results" data-lettering>DRAWS AND RESULTS</h2>
+      <p><strong>PLAY AGAIN</strong> takes you back to the start screen for a fresh draw. <strong>SHARE RESULT</strong> gives a friend your score and a link to try your draw. You can share a win or a miss, even after your last trial. Open a draft for X, save a clip or carousel for TikTok, or make a Story card for Instagram. A replay shows the two cards you actually faced and the one you took. The small copy icon sends the challenge to your clipboard for a chat. The friend’s clock starts when they press Start.</p>
+      <p>A shared draw starts with the preferences saved when that round began. A fresh draw uses what this browser has learned since. Your choices and timing still shape the chain.</p>
+      <dl class="count-explanation">
+        <div><dt>Steps</dt><dd>Every word you land on after the given word, including automatic picks.</dd></div>
+        <div><dt>Time</dt><dd>The time you played through the buzzer, including bonus seconds earned along the way.</dd></div>
+        <div><dt>Skips used</dt><dd>The replacements spent out of the round’s five. A replacement leaves the step count where it is.</dd></div>
+      </dl>
+      <p>Fewer steps rank first, then faster time, then fewer skips. A new word pair and three fresh trials arrive at midnight UTC. Your trials and streak stay with this browser.</p>
+    </section>
+
+    <footer class="about-footer"><a class="start-button" href="../" data-lettering>BACK TO THE GAME</a></footer>
+  </article>
+  <footer class="landing-footer about-bottom"><span>WORD DRIFT · A /LABS FIELD TEST</span><a href="../">Play Word Drift</a></footer>
+</main>
+</body>
+</html>
