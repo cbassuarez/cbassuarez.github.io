@@ -215,8 +215,12 @@ try {
     const noteEvents = (state, index, type) => state.nodes[index].posted.filter(event => event.type === type).length;
     const startsA = noteEvents(stateA, localNode, 'start'), startsB = noteEvents(stateB, remoteNode, 'start');
     assert.equal(startsA, 1); assert.equal(startsB, 1);
+    const anchorPitchX = stateA.voices.find(entry => entry.key === 'local').x;
+    const fullRangeSemitones = 12 * Math.log2(1046.5 / 41.2);
+    const expectedPitchX = physicalX => Math.max(0, Math.min(1,
+      anchorPitchX + (physicalX - .53) * 12 / fullRangeSemitones));
     const samples = [];
-    async function settled(label) {
+    async function settled(label, physicalX) {
       await until(async () => {
         stateA = await snapshot(A); stateB = await snapshot(B);
         const local = stateA.voices.find(entry => entry.key === 'local');
@@ -229,6 +233,9 @@ try {
       }, label + ' settles in both actual worklets');
       const local = stateA.voices.find(entry => entry.key === 'local');
       const peer = stateB.voices.find(entry => entry.key === 'remote:' + id);
+      assert.ok(Math.abs(local.x - expectedPitchX(physicalX)) < 2e-7,
+        'wire pitch uses the anchored 12-semitone viewport map');
+      assert.ok(Math.abs(peer.x - local.x) < 1e-12, 'peer retains the effective pitch coordinate');
       assert.equal(local.nodeIndex, localNode, 'horizontal movement keeps the local native node');
       assert.equal(peer.nodeIndex, remoteNode, 'horizontal movement keeps the remote native node');
       assert.equal(noteEvents(stateA, localNode, 'start'), startsA);
@@ -237,24 +244,26 @@ try {
       assert.equal(noteEvents(stateB, remoteNode, 'release'), 0);
       assert.equal(peer.who, whoA); assert.equal(peer.source, 'web');
       assert.equal((await counters(A)).plucks, before.plucks + 1, 'drag adds no pluck');
-      const sample = { label, x: local.x, targetHz: expectedHz(whoA, local.x), localHz: local.trace.frequency,
+      const sample = { label, physicalX, expectedPitchX: expectedPitchX(physicalX), x: local.x, targetHz: expectedHz(whoA, local.x), localHz: local.trace.frequency,
         remoteHz: peer.trace.frequency, localNode, remoteNode, localPressure: local.pressure, remotePressure: peer.pressure };
       samples.push(sample); return sample;
     }
-    const initial = await settled('initial held pitch');
+    const initial = await settled('initial held pitch', .53);
     await A.page.mouse.move(.32 * 980, A.point.y, { steps: 10 });
-    const left = await settled('leftward gliss');
+    const left = await settled('leftward gliss', .32);
     await A.page.mouse.move(.72 * 980, A.point.y, { steps: 14 });
-    const right = await settled('rightward gliss');
-    assert.ok(left.targetHz < initial.targetHz * .7, 'left drag lowers actual pitch materially');
-    assert.ok(right.targetHz > initial.targetHz * 1.5, 'right drag raises actual pitch materially');
+    const right = await settled('rightward gliss', .72);
+    assert.ok(Math.abs(12 * Math.log2(left.targetHz / initial.targetHz) - (.32 - .53) * 12) < 1e-4,
+      'left drag follows the reduced continuous pitch sensitivity');
+    assert.ok(Math.abs(12 * Math.log2(right.targetHz / initial.targetHz) - (.72 - .53) * 12) < 1e-4,
+      'right drag follows the reduced continuous pitch sensitivity');
     await A.page.mouse.move(.72 * 980, A.point.y - 48, { steps: 8 });
     await until(async () => (await snapshot(B)).voices.some(entry => entry.key === 'remote:' + id && entry.trace?.pressure > .7), 'vertical pressure update reaches remote');
-    await settled('vertical pressure keeps slid pitch');
+    await settled('vertical pressure keeps slid pitch', .72);
     await releasePointer(A); await remote(B, id, false);
     assert.equal((await counters(A)).plucks, before.plucks + 1, 'bow release adds no second pluck');
     return { id, pointerDownPlucks: 1, additionalDragOrReleasePlucks: 0, allowedSettledErrorCents: .5,
-      samples, sameLocalNode: true, sameRemoteNode: true, localStartEvents: startsA, remoteStartEvents: startsB };
+      semitonesPerViewport: 12, samples, sameLocalNode: true, sameRemoteNode: true, localStartEvents: startsA, remoteStartEvents: startsB };
   });
   await check('late join receives current bow and only starts sound after local enable', async () => {
     await hold(A, .58); const id = (await snapshot(A)).ownBowId;

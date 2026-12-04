@@ -7,6 +7,9 @@
   const REMOTE_LEASE_MS = 3500;
   const RELEASE_MS = 2200;
   const MAX_VOICES = 16;
+  // One octave per viewport of held travel, relative to the original note.
+  // Initial plucks still use String's full position-to-pitch range.
+  const BEND_POSITION_GAIN = Math.log(2) / Math.log(1046.5 / 41.2);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v)));
 
   class StringBowController {
@@ -60,6 +63,7 @@
       if (this.gesture || event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
       const x = clamp(event.clientX / innerWidth, 0, 1), y = clamp(event.clientY / innerHeight, 0, 1);
       const g = { id: ++this.sequence, pointerId: event.pointerId, x, y, startY: event.clientY,
+        startX: x, startClientX: event.clientX, viewportWidth: Math.max(1, innerWidth),
         pressure: this.pressure(event, null), bowing: false, lastSent: 0 };
       this.gesture = g;
       this.options.cursor(x);
@@ -89,10 +93,10 @@
     pointerMove(event) {
       const g = this.gesture;
       if (!g || event.pointerId !== g.pointerId) return;
-      g.x = clamp(event.clientX / innerWidth, 0, 1);
+      g.x = clamp(g.startX + (event.clientX - g.startClientX) / g.viewportWidth * BEND_POSITION_GAIN, 0, 1);
       g.pressure = this.pressure(event, g);
       g.y = clamp(event.clientY / innerHeight, 0, 1);
-      // Horizontal travel glides pitch; vertical travel controls pressure.
+      // Horizontal travel bends the starting note; vertical travel controls pressure.
       // Both update the held material without restarting its contact or phase.
       this.options.cursor(g.x);
       if (!g.bowing) return;
