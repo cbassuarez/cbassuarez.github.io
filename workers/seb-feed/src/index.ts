@@ -1288,19 +1288,19 @@ export class StringRoom {
           // The client may have optimistically opened its local gain. Reject
           // with the authoritative grant; silence would leave two listeners
           // audible. Reply only to the requester to avoid group amplification.
-          try { ws.send(JSON.stringify({ type: "audio-focus", active: this.audioFocusOwner(group) === ws })); } catch { /* closed socket */ }
+          try { ws.send(JSON.stringify({ type: "audio-focus", active: this.audioFocusOwner(group)?.id === att.bowId })); } catch { /* closed socket */ }
           return;
         }
         if (parsed.state === "resume") {
           if (!att.focusClaim) {
             const owner = this.audioFocusOwner(group);
             if (owner) {
-              const ownerAtt = readAttachment(owner)!;
+              const ownerAtt = readAttachment(owner.ws)!;
               // A fallback can itself own at rank.5. Promote it before adding
               // another fallback so reconnect never wins a stable-ID tie.
               if ((ownerAtt.focusClaim || 0) < 1) {
                 ownerAtt.focusClaim = 1;
-                owner.serializeAttachment(ownerAtt);
+                owner.ws.serializeAttachment(ownerAtt);
               }
             }
             att.focusClaim = owner ? .5 : 1;
@@ -1469,7 +1469,7 @@ export class StringRoom {
     if (att.listenGroup && att.focusClaim) {
       delete att.focusClaim;
       try { ws.serializeAttachment(att); } catch { /* closed socket */ }
-      this.publishAudioFocus(att.listenGroup, ws);
+      this.publishAudioFocus(att.listenGroup, att.bowId);
     }
     if (att.bow) this.endBow(ws, att, "disconnect", Date.now());
     const stillPresent = this.state.getWebSockets().some((other) => {
@@ -1496,25 +1496,26 @@ export class StringRoom {
     });
   }
 
-  private audioFocusOwner(group: string, departing?: WebSocket): WebSocket | null {
+  private audioFocusOwner(group: string, departingId?: string): { ws: WebSocket; order: number; id: string } | null {
     let owner: { ws: WebSocket; order: number; id: string } | null = null;
     for (const ws of this.state.getWebSockets()) {
-      const att = ws === departing ? null : readAttachment(ws);
-      if (att?.listenGroup !== group || !att.focusClaim) continue;
+      const att = readAttachment(ws);
+      if (att?.listenGroup !== group || att.bowId === departingId || !att.focusClaim) continue;
       const order = att.focusClaim, id = att.bowId;
       if (!owner || order > owner.order || (order === owner.order && id < owner.id)) owner = { ws, order, id };
     }
-    return owner?.ws || null;
+    return owner;
   }
 
-  private publishAudioFocus(group: string, departing?: WebSocket): void {
-    const owner = this.audioFocusOwner(group, departing);
+  private publishAudioFocus(group: string, departingId?: string): void {
+    const owner = this.audioFocusOwner(group, departingId);
     const members = this.state.getWebSockets().flatMap((ws) => {
-      const att = ws === departing ? null : readAttachment(ws);
-      return att?.listenGroup === group ? [ws] : [];
+      const att = readAttachment(ws);
+      return att?.listenGroup === group && att.bowId !== departingId ? [{ ws, id: att.bowId }] : [];
     });
     for (const member of members) {
-      try { member.send(JSON.stringify({ type: "audio-focus", active: member === owner })); } catch { /* runtime reaps dead socket */ }
+      // Runtime enumeration/handler calls need not share JS wrapper identity.
+      try { member.ws.send(JSON.stringify({ type: "audio-focus", active: member.id === owner?.id })); } catch { /* runtime reaps dead socket */ }
     }
   }
 
