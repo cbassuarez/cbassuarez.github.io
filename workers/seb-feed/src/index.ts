@@ -40,6 +40,8 @@ import {
   SerialQueue as BfvSerialQueue,
 } from "./body-for-visits/idempotency.js";
 import { ThisPersonRoom } from "./this-person/room";
+import { PresentRoom } from "./present/room";
+import { isRoomId as isPresentRoomId, isToken as isPresentToken, networkKey as presentNetworkKey, roomName as presentRoomName } from "./present/core.js";
 import {
   LIMITS as TP_LIMITS,
   parseAppendRequest as parseTpAppendRequest,
@@ -72,6 +74,7 @@ import {
 
 // Re-exported so the Cloudflare runtime registers the Durable Object class.
 export { ThisPersonRoom };
+export { PresentRoom };
 
 type FeedItem = {
   source: string;
@@ -167,6 +170,8 @@ type Env = {
   AI?: { run: (model: string, input: unknown) => Promise<unknown> };
   THIS_PERSON_ROOM?: DurableObjectNamespace;
   RATE_LIMIT_THIS_PERSON?: RateLimitBinding;
+  PRESENT_ROOM?: DurableObjectNamespace;
+  RATE_LIMIT_PRESENT?: RateLimitBinding;
   THIS_PERSON_ADMIN_TOKEN?: string;
   THIS_PERSON_SHOW_TIME?: string;
   GOOGLE_DP_CLIENT_ID?: string;
@@ -5279,6 +5284,71 @@ export default {
       const headers = new Headers(request.headers);
       headers.set(STRING_SOURCE_HEADER, relay?.surface === "ssh" ? "ssh" : "web");
       return stub.fetch(new Request(request, { headers }));
+    }
+
+    // present — one room per network. The worker turns the visitor's address
+    // into a room name and forwards; the room itself never sees the address.
+    if (url.pathname === "/api/present/socket" || url.pathname === "/api/present/bye") {
+      if (!env.PRESENT_ROOM) {
+        return new Response(JSON.stringify({ error: "present_unconfigured" }), {
+          status: 503,
+          headers: jsonHeaders(allowOrigin),
+        });
+      }
+      const isSocket = url.pathname === "/api/present/socket";
+      if (isSocket) {
+        if ((request.headers.get("upgrade") || "").toLowerCase() !== "websocket") {
+          return new Response(JSON.stringify({ error: "expected_websocket_upgrade" }), {
+            status: 426,
+            headers: jsonHeaders(allowOrigin),
+          });
+        }
+      } else if (request.method !== "POST") {
+        return new Response(JSON.stringify({ error: "method_not_allowed" }), {
+          status: 405,
+          headers: jsonHeaders(allowOrigin),
+        });
+      }
+      // A classroom's phones share one address, so the cap is per address but
+      // sized for a full room reconnecting at once.
+      if (!(await checkRateLimit(env.RATE_LIMIT_PRESENT, clientKey(request)))) {
+        return tooManyRequests(allowOrigin);
+      }
+      const key = presentNetworkKey(clientKey(request));
+      if (!key) {
+        return new Response(JSON.stringify({ error: "no_network" }), {
+          status: 400,
+          headers: jsonHeaders(allowOrigin),
+        });
+      }
+      const roomId = env.PRESENT_ROOM.idFromName(await presentRoomName(key));
+      const stub = env.PRESENT_ROOM.get(roomId);
+      if (!isSocket) {
+        const forwarded = new URL(request.url);
+        forwarded.pathname = "/bye";
+        const body = (await request.text()).slice(0, 256);
+        await stub.fetch(new Request(forwarded.toString(), { method: "POST", body }));
+        return new Response(null, { status: 204, headers: jsonHeaders(allowOrigin) });
+      }
+      // The browser was last counted in a different room: it has left that one.
+      const prev = String(url.searchParams.get("prev") || "").toLowerCase();
+      const token = String(url.searchParams.get("token") || "").toLowerCase();
+      if (isPresentRoomId(prev) && isPresentToken(token) && prev !== roomId.toString()) {
+        try {
+          const prevStub = env.PRESENT_ROOM.get(env.PRESENT_ROOM.idFromString(prev));
+          const forgetUrl = new URL(request.url);
+          forgetUrl.pathname = "/forget";
+          forgetUrl.search = "";
+          ctx.waitUntil(
+            prevStub
+              .fetch(new Request(forgetUrl.toString(), { method: "POST", body: JSON.stringify({ token }) }))
+              .catch(() => undefined)
+          );
+        } catch {
+          // not an id from this namespace
+        }
+      }
+      return stub.fetch(request);
     }
 
     if (url.pathname === "/api/coroom/socket") {
