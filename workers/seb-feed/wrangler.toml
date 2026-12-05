@@ -68,6 +68,10 @@ class_name = "BodyForVisitsRoom"
 name = "THIS_PERSON_ROOM"
 class_name = "ThisPersonRoom"
 
+[[durable_objects.bindings]]
+name = "PRESENT_ROOM"
+class_name = "PresentRoom"
+
 [ai]
 binding = "AI"
 
@@ -86,6 +90,10 @@ new_sqlite_classes = ["BodyForVisitsRoom"]
 [[migrations]]
 tag = "v4-this-person-room"
 new_sqlite_classes = ["ThisPersonRoom"]
+
+[[migrations]]
+tag = "v5-present-room"
+new_sqlite_classes = ["PresentRoom"]
 
 [triggers]
 crons = ["*/5 * * * *"]
@@ -172,4 +180,15 @@ namespace_id = "1011"
 
   [ratelimits.simple]
   limit = 30
+  period = 60
+
+# present — socket connects and goodbye beacons. Keyed per address, but a
+# classroom's phones share one address, so the limit fits a full room
+# reconnecting at once.
+[[ratelimits]]
+name = "RATE_LIMIT_PRESENT"
+namespace_id = "1013"
+
+  [ratelimits.simple]
+  limit = 240
   period = 60
