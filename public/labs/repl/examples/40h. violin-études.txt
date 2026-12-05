@@ -27,7 +27,7 @@
 
 tempo 64
 meter 4/4
-tuning equal
+tuning 12-tet
 
 // ---------------------------------------------------------------------------
 // 1. OPEN-STRING BEDROCK — the body of the instrument. holds the whole piece.

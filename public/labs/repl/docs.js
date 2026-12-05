@@ -50,7 +50,7 @@
         { type: 'code', code: '// 3/8 pickup beginning on the and of beat 3\nmeter 4/4\npickup 3/8\n\npiano ? (. G4) (A4 B4) | C5 B4 A4 G4 | * * (*)?' },
         { type: 'h', text: 'baroque performance surfaces' },
         { type: 'p', text: 'ornament decorates a written cell without adding written cells. ornament-speed is a single 0..1 control for how fast and tight the ornament breathes inside the written cell, and it can also use param operators like *, *!, *~, _, ~, and *&8. inegales bends equal subdivisions as a style surface; swing bends eligible equal subdivisions as an explicit groove surface. ripple is one onset spread across a multi-stop; arp cycles a multi-stop through the cell.' },
-        { type: 'code', code: '// baroque surface study\ntempo 72\nmeter 4/4\ntuning kirnberger-3\ninegales light\nswing off\n\npiano ? G4 | C3+G3+E4+B4 D5 E5 F5 | C3+G3+E4+B4 F5 E5 ?\nornament . . | . tr + ~ | . - app .\nornament-speed . * | . .75 *! .42 | . *~ .30 .\nornament-style bach\nornament-human .25\nripple  . . | u .  . . | d . . .\narp      . . | . .  . . | . . . .\narprate 1/8\nripple-time .045\nforce mp\ndecay 3\npan center\ntone bright\nbody wood\nspace .24\ngain .38' },
+        { type: 'code', code: '// baroque surface study\ntempo 72\nmeter 4/4\npickup 1\ntuning kirnberger-3\ninegales light\nswing off\n\npiano ? G4 | C3+G3+E4+B4 D5 E5 F5 | C3+G3+E4+B4 F5 E5 ?\nornament . . | . tr + ~ | . - app .\nornament-speed . * | . .75 *! .42 | . *~ .30 .\nornament-style bach\nornament-human .25\nripple  . . | u .  . . | d . . .\narp      . . | . .  . . | . . . .\narprate 1/8\nripple-time .045\nforce mp\ndecay 3\npan center\ntone bright\nbody wood\nspace .24\ngain .38' },
         { type: 'callout', text: 'ornament-speed accepts ., 0..1, or param operators like *, *!, *~, _, ~, and *&N. A dot uses the ornament-style default; 0 is slow/broad, 1 is fast/tight. Legacy ornament-open rows are still accepted for old patches. ornament-human overrides the ornament-only amount; if absent, human still contributes a smaller bounded variation.' },
         { type: 'callout', text: 'swing is explicit groove timing. Use swing .5 for a classic 2:1 feel, swing light/medium/heavy for named profiles, or swing .35 1/16 for sixteenth-note swing. If swing and inegales are both active, swing wins for matching subdivisions.' },
         { type: 'h', text: 'harmony source track' },
@@ -83,7 +83,7 @@
         { type: 'p', text: 'Pulse is a compact metronome tick/tock voice. It is low-cost, tuned for clear clocking, and its character responds strongly to force, tone, decay, and gain modulation.' },
         { type: 'code', code: 'pulse * . * .\ngain 0.36\nforce (mf f)\ndecay (0.4 1.2)\ntone (dark bright)' },
         { type: 'h', text: 'drum' },
-        { type: 'p', text: 'Drum is a kit-routed one-shot voice with deterministic lane tokens. Use k/s/h/o/t/r/c for kick, snare, hat, open hat/other, tom, ride, and crash lanes, or * for any-lane random from a one-shot kit pool. Set the kit with a per-block kit row and control lane-local sample diversity with variance. Inside a drum block, pick <sample-id> pins the lane hit to one exact kit sample. At top level, sample still starts the archival/sample voice. BK/breakcore material is phrase/chop material, so use sample rows for BK instead of pretending it is a kick/snare/hat kit.' },
+        { type: 'p', text: 'Drum is a kit-routed one-shot voice with deterministic lane tokens. Use k/s/h/o/t/r/c for kick, snare, hat, open hat/other, tom, ride, and crash lanes, or * for any-lane random from a one-shot kit pool. Set the kit with a per-block kit row and control lane-local sample diversity with variance. Inside a drum block, pick <sample-id> pins the lane hit to one exact kit sample. sample always starts the archival/sample voice, including directly under a drum block. BK/breakcore material is phrase/chop material, so use sample rows for BK instead of pretending it is a kick/snare/hat kit.' },
         { type: 'code', code: 'drum k h s h | k o s c\nkit 808\nvariance 0.35\ngain 0.86\nspace 0.22\n\ndrum k! . . .\nkit 808\npick wa808-k-0001\nvariance 0\n\nsample bk-01 . bk-04 .\nrate 1 1 0.5 1\ngain 0.78' },
         { type: 'h', text: 'sample' },
         { type: 'p', text: 'A sample voice is archival memory: playback, grain, scar, rate, start position, and triggered fragments from the sample bank.' },
@@ -149,7 +149,7 @@
           [';', 'selector separator / temporal punctuation in some sample forms'],
           ['1/2, pi/4', 'fractions and symbolic proportions where supported']
         ]},
-        { type: 'code', code: 'string A4 ~ C5 ~ E5\nstring >6* * * G%\nstring *!4 (*4 A*) ~ C*!\nstring >>6* * * C%\nglide 0.12\nsample snm-*&24 ~ tub-*&32 ~\nrate (*&16 ~)\npan (*~ - right) (*~ - left)' },
+        { type: 'code', code: 'string A4 ~ C5 ~ E5\nstring >6* * * G%\nstring *!4 (*4 A*) ~ C*!\nstring >>6* * * C%\nglide 0.12\nsample snm-*&24 ~ tub-*&32 ~\nrate (*&16 ~)\npan (*~ ~ right) (*~ ~ left)' },
         { type: 'callout', text: 'When in doubt, read a pattern as a route map: some marks are destinations, some are repeats, some are switches, and some are frozen decisions.' }
       ]
     },

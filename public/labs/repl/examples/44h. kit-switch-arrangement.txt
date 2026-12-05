@@ -8,13 +8,13 @@ drum k h s h | k h s o
 kit 808
 variance 0.28
 gain 0.82
-enter 1
-exit 8
+enter 0 bars
+exit 8 bars
 
 drum k . s h | k h s .
 kit rock
 variance 0.18
 gain 0.76
 space 0.32
-enter 5
-exit 12
+enter 4 bars
+exit 12 bars
