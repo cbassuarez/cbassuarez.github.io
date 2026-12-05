@@ -1361,7 +1361,8 @@
         if (!tuning || typeof tuning !== 'object') continue;
         const id = String(tuning.id || tuning.requestedId || '');
         if (!id) continue;
-        const a4 = Number.isFinite(Number(tuning.a4Hz)) ? Number(tuning.a4Hz) : null;
+        // An unset A4 is null, and Number(null) is 0: only a positive pitch counts.
+        const a4 = Number(tuning.a4Hz) > 0 ? Number(tuning.a4Hz) : null;
         const key = `${id}::${a4 == null ? '' : a4}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -1376,7 +1377,7 @@
     function tuningLabel(tuning) {
       if (!tuning || typeof tuning !== 'object') return 'selected';
       const id = tuning.id || tuning.requestedId || 'selected';
-      const a4 = Number.isFinite(Number(tuning.a4Hz)) ? Number(tuning.a4Hz) : null;
+      const a4 = Number(tuning.a4Hz) > 0 ? Number(tuning.a4Hz) : null;
       return `${id}${a4 != null ? ` @${a4}Hz` : ''}`;
     }
 

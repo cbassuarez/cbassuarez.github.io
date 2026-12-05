@@ -3188,23 +3188,21 @@
 
       // ---- exact drum sample row ----
       // Within a drum block, `pick name` pins the scheduled lane hit to an
-      // exact SampleVoice asset. This keeps `sample ...` visually reserved for
-      // the top-level sample voice while still accepting old drum-local
-      // `sample name` rows as a compatibility alias.
-      if ((head === 'pick' || head === 'sample') && currentBlock && currentBlock.voice === 'drum') {
+      // exact SampleVoice asset. `sample` always starts a sample voice, even
+      // directly under a drum block, so it never doubles as a pick.
+      if (head === 'pick' && currentBlock && currentBlock.voice === 'drum') {
         const args = tail.trim().split(/\s+/).filter(Boolean);
         if (args.length !== 1) {
-          errors.push({ line: lineNumber, message: `drum ${head} must be a single sample id, e.g. 'pick wa808-k-0001'` });
+          errors.push({ line: lineNumber, message: `drum pick must be a single sample id, e.g. 'pick wa808-k-0001'` });
           continue;
         }
         const sampleName = String(args[0] || '').trim();
         if (!/^\S+$/.test(sampleName)) {
-          errors.push({ line: lineNumber, message: `drum ${head} id '${args[0]}' is invalid` });
+          errors.push({ line: lineNumber, message: `drum pick id '${args[0]}' is invalid` });
           continue;
         }
-        currentBlock.drumSample = { name: sampleName, raw: args[0], row: head };
-        currentBlock.paramLines[head] = lineNumber;
-        if (head === 'sample') currentBlock.paramLines.pick = lineNumber;
+        currentBlock.drumSample = { name: sampleName, raw: args[0], row: 'pick' };
+        currentBlock.paramLines.pick = lineNumber;
         continue;
       }
 
