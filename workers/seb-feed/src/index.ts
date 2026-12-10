@@ -8,6 +8,7 @@ import {
   type Relay,
 } from "./messages/routes";
 import { senderTag } from "./messages/core.js";
+import { readAllTimePageViews } from "./page-views";
 import { gemtextToText } from "./cli/gemtext.js";
 import {
   decideQualify as bfvDecide,
@@ -128,7 +129,6 @@ type Env = {
   TURNSTILE_ALLOWED_HOSTNAMES?: string;
   CONTACT_FORMSPREE_ENDPOINT?: string;
   HITS_KV?: KVNamespace;
-  HITS_BASELINE?: string;
   GITHUB_USERNAME?: string;
   GITHUB_TOKEN?: string;
   BANDCAMP_DOMAIN?: string;
@@ -830,106 +830,6 @@ async function fetchYouTube(env: Env, limit: number): Promise<FeedItem[]> {
       at: video?.snippet?.publishedAt || new Date().toISOString(),
       url: `https://www.youtube.com/watch?v=${video.id.videoId}`,
     }));
-}
-
-async function incrementHitCount(env: Env): Promise<number> {
-  const kv = env.HITS_KV;
-  if (!kv) {
-    throw new Error("hits kv missing");
-  }
-
-  const deltaKey = "hits:delta-v2";
-
-  const resolveCloudflareBaseline = async () => {
-    const zoneId = clean(env.CF_ZONE_ID);
-    const token = clean(env.CF_API_TOKEN);
-    if (!zoneId || !token) return null;
-
-    const sinceDay = clean(env.CF_ANALYTICS_SINCE || "");
-    const defaultSince = "2020-01-01";
-    const startDay = /^\d{4}-\d{2}-\d{2}$/.test(sinceDay) ? sinceDay : defaultSince;
-    const toIsoDay = (date: Date) => date.toISOString().slice(0, 10);
-    const addDaysUtc = (date: Date, days: number) => {
-      const next = new Date(date);
-      next.setUTCDate(next.getUTCDate() + days);
-      return next;
-    };
-
-    const today = new Date();
-    const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
-    const earliestAvailable = addDaysUtc(todayUtc, -364);
-    let cursor = new Date(`${startDay}T00:00:00Z`);
-    if (Number.isNaN(cursor.getTime())) {
-      cursor = new Date(`${defaultSince}T00:00:00Z`);
-    }
-    if (cursor.getTime() < earliestAvailable.getTime()) {
-      cursor = earliestAvailable;
-    }
-
-    const query =
-      "query($zoneTag: string, $since: Date, $until: Date){ viewer { zones(filter: { zoneTag: $zoneTag }) { httpRequests1dGroups(filter: { date_geq: $since, date_leq: $until }, limit: 400) { sum { pageViews } } } } }";
-
-    let totalPageViews = 0;
-    while (cursor.getTime() <= todayUtc.getTime()) {
-      const chunkEnd = addDaysUtc(cursor, 363);
-      const until = chunkEnd.getTime() > todayUtc.getTime() ? todayUtc : chunkEnd;
-      const body = JSON.stringify({
-        query,
-        variables: {
-          zoneTag: zoneId,
-          since: toIsoDay(cursor),
-          until: toIsoDay(until),
-        },
-      });
-
-      const response = await fetch("https://api.cloudflare.com/client/v4/graphql", {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${token}`,
-          accept: "application/json",
-          "content-type": "application/json",
-        },
-        body,
-      });
-
-      if (!response.ok) {
-        throw new Error(`cloudflare graphql ${response.status}`);
-      }
-
-      const payload: any = await response.json();
-      if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
-        const firstError = clean(payload.errors[0]?.message || "cloudflare graphql error");
-        throw new Error(firstError);
-      }
-
-      const groups = payload?.data?.viewer?.zones?.[0]?.httpRequests1dGroups;
-      if (Array.isArray(groups)) {
-        for (const group of groups) {
-          const pageViews = toNonNegativeInt(group?.sum?.pageViews) ?? 0;
-          totalPageViews += pageViews;
-        }
-      }
-
-      cursor = addDaysUtc(until, 1);
-    }
-
-    return totalPageViews;
-  };
-
-  let baseline = toNonNegativeInt(env.HITS_BASELINE);
-  if (baseline === null) {
-    try {
-      baseline = await resolveCloudflareBaseline();
-    } catch {
-      baseline = 0;
-    }
-  }
-
-  const deltaRaw = await kv.get(deltaKey);
-  const delta = toNonNegativeInt(deltaRaw) ?? 0;
-  const nextDelta = delta + 1;
-  await kv.put(deltaKey, String(nextDelta));
-  return baseline + nextDelta;
 }
 
 async function readGuestbookEntries(env: Env): Promise<GuestbookEntry[]> {
@@ -5043,8 +4943,8 @@ export default {
         return tooManyRequests(allowOrigin);
       }
       try {
-        const value = await incrementHitCount(env);
-        return new Response(JSON.stringify({ value, at: new Date().toISOString() }), {
+        const { value, since } = await readAllTimePageViews(env);
+        return new Response(JSON.stringify({ value, since, at: new Date().toISOString() }), {
           status: 200,
           headers: jsonHeaders(allowOrigin),
         });

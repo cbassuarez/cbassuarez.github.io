@@ -44,7 +44,7 @@ async function preparePage(page, viewport) {
     if (url.pathname.startsWith('/api/')) {
       mockedRequests.push(`${method} ${url.pathname}`);
       let body = {};
-      if (url.pathname === '/api/hit') body = { value: 1234 };
+      if (url.pathname === '/api/hit') body = { value: 1234, since: '2025-12-11' };
       else if (url.pathname === '/api/status') body = { status: { text: statusText, at: '2026-12-03T04:30:00.000Z' } };
       else if (url.pathname === '/api/feed') body = { items: feedFixture, sources: { github: { status: 'ok' } }, currentActivity: null };
       else if (url.pathname === '/api/guestbook') body = { entries: guestbookFixture };
@@ -159,6 +159,58 @@ async function viewportMetrics(page) {
       right: box('.shell-right-pane'),
     };
   });
+}
+
+// The all-time page-view counter must be on screen when the homepage opens,
+// without scrolling any panel.
+async function assertHitCounterVisible(page, label) {
+  await page.waitForFunction(() => [...document.querySelectorAll('p')]
+    .some((node) => node.textContent.includes('page views (all time): 1234')));
+  const placement = await page.evaluate(() => {
+    const node = [...document.querySelectorAll('p')]
+      .find((candidate) => candidate.textContent.includes('page views (all time): 1234'));
+    const box = node.getBoundingClientRect();
+    let owner = node.parentElement;
+    while (owner && !['auto', 'scroll'].includes(getComputedStyle(owner).overflowY)) owner = owner.parentElement;
+    const bounds = owner ? owner.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    return {
+      text: node.textContent.replace(/\s+/g, ' ').trim(),
+      visible: box.height > 0 && box.top >= Math.max(0, bounds.top) - 1 && box.bottom <= Math.min(window.innerHeight, bounds.bottom) + 1,
+    };
+  });
+  assert.ok(placement.visible, `${label}: page-view counter is visible on load`);
+  assert.match(placement.text, /counted since Dec 11, 2025/, `${label}: counter says when counting began`);
+}
+
+// The sidebar picks a denser form until it fits its pane without scrolling.
+async function sidebarFit(page) {
+  return page.evaluate(() => {
+    const pane = document.querySelector('.shell-left-pane');
+    const portrait = pane.querySelector('img');
+    return {
+      fits: pane.scrollHeight <= pane.clientHeight,
+      paneHeight: pane.clientHeight,
+      contentHeight: pane.scrollHeight,
+      portrait: portrait ? portrait.width : 0,
+      lists: pane.querySelectorAll('ul').length,
+    };
+  });
+}
+
+async function assertSidebarStill(page, label) {
+  await page.evaluate(() => {
+    document.querySelector('.shell-right-pane').scrollTop = 0;
+  });
+  const before = await viewportMetrics(page);
+  const bounds = await (await page.$('.shell-left-pane')).boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + Math.min(bounds.height / 2, 60));
+  await page.mouse.wheel({ deltaY: 650 });
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 120)));
+  const after = await viewportMetrics(page);
+  assert.ok(await page.evaluate(() => document.querySelector('.shell-left-pane').scrollTop === 0), `${label}: fitted sidebar does not scroll`);
+  assert.ok(await page.evaluate(() => document.querySelector('.shell-right-pane').scrollTop <= 1), `${label}: wheel over the sidebar does not move the content pane`);
+  assert.ok(Math.abs(after.scrollY) <= 1, `${label}: wheel over the sidebar does not scroll the document`);
+  assertBox(after.footer, before.footer, `${label}: footer while sidebar receives wheel`);
 }
 
 async function assertBoundedViewport(page, label, desktop) {
@@ -291,7 +343,6 @@ try {
   await page.evaluate(async () => {
     await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
     const left = document.querySelector('.shell-left-pane');
-    left.scrollTop = Math.min(100, left.scrollHeight - left.clientHeight);
     window.__siteNavigationRegression = {
       document,
       left,
@@ -301,7 +352,10 @@ try {
   });
   const baseline = await snapshot(page);
   await assertBoundedViewport(page, 'Initial desktop with multiline status', true);
-  assert.ok(baseline.leftScroll > 0, 'Desktop left pane has a meaningful saved scroll position');
+  const initialFit = await sidebarFit(page);
+  assert.ok(initialFit.fits, `Initial desktop sidebar fits without scrolling (${initialFit.contentHeight}/${initialFit.paneHeight})`);
+  assert.ok(initialFit.portrait > 0, 'Initial desktop sidebar keeps the operator portrait');
+  await assertHitCounterVisible(page, 'Initial desktop');
   let previousTitle = baseline.title;
   for (const route of ['/about', '/press', '/portfolio', '/portfolio/nus', '/board', '/contact', '/labs', '/']) {
     await page.evaluate(() => {
@@ -403,13 +457,28 @@ try {
     await page.setViewport(viewport);
     await waitForPaint(page);
     const label = `desktop ${viewport.width}x${viewport.height}`;
+    const fit = await sidebarFit(page);
+    // Windows at least 1280x600 must hold the whole sidebar; smaller ones may scroll it.
+    if (viewport.width >= 1280 && viewport.height >= 600) {
+      assert.ok(fit.fits, `${label}: sidebar fits without scrolling (${fit.contentHeight}/${fit.paneHeight})`);
+      await assertHitCounterVisible(page, label);
+    }
     const geometry = await assertBoundedViewport(page, label, true);
-    await wheelPanel(page, '.shell-left-pane', '.shell-right-pane', `${label} left`);
+    if (fit.fits) await assertSidebarStill(page, `${label} left`);
+    else await wheelPanel(page, '.shell-left-pane', '.shell-right-pane', `${label} left`);
     await wheelPanel(page, '.shell-right-pane', '.shell-left-pane', `${label} right`);
     await wheelFooter(page, label);
-    viewportReport.push({ label, bodyHeight: geometry.body.height, paneHeight: geometry.right.height, footerHeight: geometry.footer.height });
+    viewportReport.push({ label, bodyHeight: geometry.body.height, paneHeight: geometry.right.height, footerHeight: geometry.footer.height, sidebar: fit });
     await captureViewport(page, `desktop-${viewport.width}x${viewport.height}`);
   }
+
+  // Growing the window again restores the fuller sidebar it started with.
+  await page.setViewport({ width: 1365, height: 1000 });
+  await waitForPaint(page);
+  const restoredFit = await sidebarFit(page);
+  assert.ok(restoredFit.fits, 'Sidebar fits after the window grows again');
+  assert.equal(restoredFit.portrait, initialFit.portrait, 'Sidebar portrait returns to its size after the window grows again');
+  assert.equal(restoredFit.lists, initialFit.lists, 'Sidebar lists return after the window grows again');
 
   await clickRoute(page, '/works');
   await page.waitForSelector('iframe[title="Works"]');
@@ -438,6 +507,7 @@ try {
     await mobile.waitForSelector('.site-footer a[href="/about"]');
     await mobile.evaluate(() => { window.__mobileNavigationDocument = document; });
     const label = `mobile ${viewport.width}x${viewport.height}`;
+    await mobile.waitForFunction(() => document.body.textContent.includes('page views (all time): 1234'));
     const geometry = await assertBoundedViewport(mobile, label, false);
     const mobilePanel = await primaryPanelSelector(mobile);
     assert.ok(mobilePanel, `${label}: primary content scrolls internally`);
