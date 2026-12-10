@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { replaceSiteLocation, useSiteLocation } from './site-navigation';
 import TmaydLabsPage from './tmayd/TmaydLabsPage';
 import { fetchTmaydStatus } from './tmayd/tmaydApi';
@@ -465,7 +466,7 @@ async function fetchCombinedSebFeed({ limit = 24, maxItems = 16 } = {}) {
 }
 
 function useTruthfulHitCounter() {
-  const [hits, setHits] = useState('loading...');
+  const [hits, setHits] = useState({ value: 'loading...', since: null });
 
   useEffect(() => {
     const updateGlobalHits = async () => {
@@ -482,9 +483,13 @@ function useTruthfulHitCounter() {
           throw new Error('invalid hit payload');
         }
 
-        setHits(String(data.value));
+        const since = typeof data.since === 'string' ? new Date(`${data.since}T00:00:00Z`) : null;
+        setHits({
+          value: String(data.value),
+          since: since && Number.isFinite(since.getTime()) ? since : null
+        });
       } catch (error) {
-        setHits('unavailable');
+        setHits({ value: 'unavailable', since: null });
       }
     };
 
@@ -492,6 +497,27 @@ function useTruthfulHitCounter() {
   }, []);
 
   return hits;
+}
+
+function PageViewText({ hits, oneLine = false }) {
+  return (
+    <>
+      page views (all time): {hits.value}
+      {hits.since ? (
+        <>
+          {oneLine ? ', ' : <br />}
+          <small>counted since <time dateTime={hits.since.toISOString().slice(0, 10)}>{hits.since.toLocaleDateString(undefined, {
+            year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC'
+          })}</time></small>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function PageViewCount() {
+  const hits = useTruthfulHitCounter();
+  return <PageViewText hits={hits} />;
 }
 
 function useIsMobile(breakpoint = 768) {
@@ -1433,60 +1459,189 @@ function ChuPage() {
   );
 }
 
-function SiteLeftPane() {
+const SIDEBAR_NAV_LINKS = [
+  { href: '/portfolio', label: 'portfolio' },
+  { href: '/about', label: 'about' },
+  { href: '/press', label: 'press' },
+  { href: '/contact', label: 'contact' },
+  { href: '/board', label: 'board' },
+  { href: '/works', label: 'works' },
+  { href: '/recent', label: 'recent' },
+  { href: '/labs', label: 'labs' }
+];
+
+// Forms of the sidebar from fullest to densest. The pane uses the first one
+// that fits its height without scrolling. Lists go inline, the portrait
+// shrinks and then sits beside the operator lines, headings tighten, and the
+// social links, which the footer always carries, leave before the portrait
+// does. The densest form may still scroll in a very short window.
+const SIDEBAR_FITS = [
+  { nav: 'list', labs: 'list', social: 'list', portrait: 180, compact: false, small: false },
+  { nav: 'list', labs: 'list', social: 'inline', portrait: 180, compact: false, small: false },
+  { nav: 'list', labs: 'inline', social: 'inline', portrait: 180, compact: false, small: false },
+  { nav: 'list', labs: 'inline', social: 'inline', portrait: 120, compact: false, small: false },
+  { nav: 'inline', labs: 'inline', social: 'inline', portrait: 120, compact: false, small: false },
+  { nav: 'inline', labs: 'inline', social: 'none', portrait: 120, compact: false, small: false },
+  { nav: 'inline', labs: 'inline', social: 'none', portrait: 72, compact: false, small: false },
+  { nav: 'inline', labs: 'inline', social: 'none', portrait: 72, compact: true, small: false },
+  { nav: 'inline', labs: 'inline', social: 'none', portrait: 56, compact: true, small: true },
+  { nav: 'inline', labs: 'inline', social: 'none', portrait: 0, compact: true, small: true },
+  { nav: 'inline', labs: 'inline', social: 'none', portrait: 0, compact: true, small: true, oneLine: true }
+];
+
+function socialLinkProps(link) {
+  return { href: link.url, target: link.url.startsWith('http') ? '_blank' : undefined, rel: 'noreferrer' };
+}
+
+function BracketLinks({ links }) {
+  return links.map((link, index) => (
+    <span key={link.label}>
+      {index > 0 ? ' ' : ''}
+      [ <a {...link.props}>{link.label}</a> ]
+    </span>
+  ));
+}
+
+function SidebarSection({ title, fit, children }) {
+  if (fit.compact) {
+    return (
+      <p>
+        <b>{title}</b>
+        <br />
+        {children}
+      </p>
+    );
+  }
+  return (
+    <>
+      <h3>{title}</h3>
+      {children}
+    </>
+  );
+}
+
+function SiteLeftPane({ fit = SIDEBAR_FITS[0] }) {
+  // The counter lives here, above every form change, so refitting never refetches it.
   const hits = useTruthfulHitCounter();
+  const inline = (content) => {
+    const text = fit.small ? <small>{content}</small> : content;
+    return fit.compact ? text : <p>{text}</p>;
+  };
+  const navLinks = SIDEBAR_NAV_LINKS.map((link) => ({ label: link.label, props: { href: link.href } }));
+  const socialLinks = SOCIAL_LINKS.map((link) => ({ label: link.label, props: socialLinkProps(link) }));
+  const portrait = fit.portrait > 0
+    ? <img src={OPERATOR_IMAGE} alt="Seb Suarez" width={fit.portrait} height={fit.portrait} />
+    : null;
+  const count = fit.small
+    ? <small><PageViewText hits={hits} oneLine={fit.oneLine} /></small>
+    : <PageViewText hits={hits} />;
 
   return (
     <>
-      <h3>navigation</h3>
-      <ul>
-        <li>
-          <a href="/portfolio">portfolio</a>
-        </li>
-        <li>
-          <a href="/about">about</a>
-        </li>
-        <li>
-          <a href="/press">press</a>
-        </li>
-        <li>
-          <a href="/contact">contact</a>
-        </li>
-        <li>
-          <a href="/board">board</a>
-        </li>
-        <li>
-          <a href="/works">works</a>
-        </li>
-        <li>
-          <a href="/recent">recent</a>
-        </li>
-        <li>
-          <a href="/labs">labs</a>
-        </li>
-      </ul>
+      <SidebarSection title="navigation" fit={fit}>
+        {fit.nav === 'list' ? (
+          <ul>
+            {SIDEBAR_NAV_LINKS.map((link) => (
+              <li key={link.href}>
+                <a href={link.href}>{link.label}</a>
+              </li>
+            ))}
+          </ul>
+        ) : inline(<BracketLinks links={navLinks} />)}
+      </SidebarSection>
 
-      <h3>labs</h3>
-      <LabNavigationList />
+      <SidebarSection title="labs" fit={fit}>
+        {fit.labs === 'list' ? <LabNavigationList /> : inline(<InlineLabLinks />)}
+      </SidebarSection>
 
-      <h3>operator</h3>
-      <p>
-        <img src={OPERATOR_IMAGE} alt="Seb Suarez" width="180" />
-      </p>
-      <p>{OPERATOR_NAME}</p>
-      <p>page views (last 52 weeks): {hits}</p>
+      {fit.compact ? (
+        <p>
+          <b>operator</b>
+          {fit.oneLine ? ' ' : <br />}
+          {portrait ? <img src={OPERATOR_IMAGE} alt="Seb Suarez" width={fit.portrait} height={fit.portrait} align="left" hspace="6" /> : null}
+          {OPERATOR_NAME}
+          <br />
+          {count}
+          {portrait ? <br clear="left" /> : null}
+        </p>
+      ) : (
+        <>
+          <h3>operator</h3>
+          {portrait ? <p>{portrait}</p> : null}
+          <p>{OPERATOR_NAME}</p>
+          <p>{count}</p>
+        </>
+      )}
 
-      <h3>social</h3>
-      <ul>
-        {SOCIAL_LINKS.map((link) => (
-          <li key={link.label}>
-            <a href={link.url} target={link.url.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
-              {link.label}
-            </a>
-          </li>
-        ))}
-      </ul>
+      {fit.social === 'none' ? null : (
+        <SidebarSection title="social" fit={fit}>
+          {fit.social === 'list' ? (
+            <ul>
+              {SOCIAL_LINKS.map((link) => (
+                <li key={link.label}>
+                  <a {...socialLinkProps(link)}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          ) : inline(<BracketLinks links={socialLinks} />)}
+        </SidebarSection>
+      )}
     </>
+  );
+}
+
+// Picks the fullest SIDEBAR_FITS form that fits the pane without scrolling.
+// Each step is committed synchronously from the observers, which run before
+// paint, so only the form that fits is ever drawn.
+function useSidebarFit(paneRef) {
+  const [fit, setFit] = useState(0);
+  const fitRef = useRef(0);
+  fitRef.current = fit;
+
+  useLayoutEffect(() => {
+    const pane = paneRef.current;
+    if (!pane || typeof ResizeObserver !== 'function') return undefined;
+    const last = SIDEBAR_FITS.length - 1;
+    const overflowing = () => pane.scrollHeight > pane.clientHeight;
+    const settle = (start) => {
+      let next = start;
+      if (next !== fitRef.current) flushSync(() => setFit(next));
+      while (next < last && overflowing()) {
+        next += 1;
+        flushSync(() => setFit(next));
+      }
+    };
+    let width = -1;
+    let height = -1;
+    // A new pane size may fit a fuller form, so start again from the top.
+    const resize = new ResizeObserver(() => {
+      if (pane.clientWidth === width && pane.clientHeight === height) return;
+      width = pane.clientWidth;
+      height = pane.clientHeight;
+      settle(0);
+    });
+    // Text that arrives later, such as the counter, may need a denser form.
+    const content = new MutationObserver(() => {
+      if (overflowing()) settle(fitRef.current);
+    });
+    resize.observe(pane);
+    content.observe(pane, { childList: true, subtree: true, characterData: true });
+    return () => {
+      resize.disconnect();
+      content.disconnect();
+    };
+  }, [paneRef]);
+
+  return SIDEBAR_FITS[fit];
+}
+
+function SiteSidebar() {
+  const pane = useRef(null);
+  const fit = useSidebarFit(pane);
+  return (
+    <div className="shell-left-pane" ref={pane}>
+      <SiteLeftPane fit={fit} />
+    </div>
   );
 }
 
@@ -1598,11 +1753,7 @@ function SplitPaneLayout({ children, locationKey, hash }) {
         <tbody>
           <tr>
             <td valign="top">
-              <div
-                className="shell-left-pane"
-              >
-                <SiteLeftPane />
-              </div>
+              <SiteSidebar />
             </td>
             <td valign="top">
               <div
@@ -1620,6 +1771,7 @@ function SplitPaneLayout({ children, locationKey, hash }) {
       </table>
       <style>{`
         .shell-left-pane > :first-child { margin-top: 0; }
+        .shell-left-pane > :last-child { margin-bottom: 0; }
         .shell-page > :first-child { margin-top: 0; }
         .shell-page > center:first-of-type { display: none; }
         .shell-page > hr:first-of-type { display: none; }
@@ -1705,7 +1857,6 @@ function HomeProjectLinks({ entries }) {
 
 function HomePage({ shellMode = false }) {
   const isMobile = useIsMobile();
-  const hits = useTruthfulHitCounter();
   const { feedItems, feedMeta, feedSources, isBooting } = useSebFeed();
   const [tmaydActive, setTmaydActive] = useState(false);
   const [bootDotCount, setBootDotCount] = useState(1);
@@ -1901,7 +2052,7 @@ function HomePage({ shellMode = false }) {
             <img src={OPERATOR_IMAGE} alt="Seb Suarez" width="140" />
           </p>
           <p>{OPERATOR_NAME}</p>
-          <p>page views (last 52 weeks): {hits}</p>
+          <p><PageViewCount /></p>
 
           <h3>about</h3>
           <p>
@@ -1995,7 +2146,7 @@ function HomePage({ shellMode = false }) {
                   <img src={OPERATOR_IMAGE} alt="Seb Suarez" width="180" />
                 </p>
                 <p>{OPERATOR_NAME}</p>
-                <p>page views (last 52 weeks): {hits}</p>
+                <p><PageViewCount /></p>
 
                 <h3>social</h3>
                 <ul>

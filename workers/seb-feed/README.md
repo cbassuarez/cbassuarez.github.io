@@ -22,7 +22,7 @@ npm run dry-run:seb-feed
 - `GET /api/feed`
 - `GET /api/status` — `{ "status": null }` or `{ "status": { "text": "…", "at": "ISO timestamp" } }`
 - `POST /api/status` — owner SSH relay only; `{ "text": "…" }` replaces the line, `{ "clear": true }` removes it
-- `GET /api/hit`
+- `GET /api/hit` — `{ "value": all-time page views, "since": "YYYY-MM-DD", "at": "…" }`
 - `GET|POST /api/guestbook`
 - `POST /api/contact`
 - `POST /api/string/pluck`
@@ -46,3 +46,12 @@ line because no visitor identity is stored.
 Post through `ssh ssh.cbassuarez.com status set "your line"` after deploying both
 this Worker and `cli-server/`. Reuse the inbox's allowlisted owner key. No new
 storage binding or secret is required when those services are already set up.
+
+## Page views
+
+`/api/hit` reads Cloudflare's daily page views for the zone (`CF_ZONE_ID`,
+`CF_API_TOKEN`, optional `CF_ANALYTICS_SINCE`). Cloudflare keeps about a year
+of daily totals, so each finished UTC day (two days back) is folded into one
+`HITS_KV` record, `hits:all-time-v1`, and stays counted after Cloudflare drops
+it. `since` is the first day in that record; nothing earlier can be recovered.
+The record is written at most once a day; other reads do not write.
