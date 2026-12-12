@@ -32,27 +32,12 @@ jobs:
       - name: Install TMAYD Worker dependencies
         run: npm ci --prefix workers/tmayd-api
 
-      # Hosted Ubuntu includes Chrome; fail explicitly if that image changes.
-      # https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md#browsers-and-drivers
-      - name: Locate Chrome for static prerendering
-        run: |
-          seo_chrome_bin="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
-          if [ -z "$seo_chrome_bin" ]; then
-            echo "Chrome is required to build crawlable route HTML."
-            exit 1
-          fi
-          echo "CHROME_PATH=$seo_chrome_bin" >> "$GITHUB_ENV"
-          "$seo_chrome_bin" --version
-
       - name: Build
         run: npm run build
         env:
           VITE_BUILD_SHA: ${{ github.sha }}
           VITE_BUILD_AT: ${{ github.event.head_commit.timestamp }}
           VITE_BUILD_REPO_URL: https://github.com/${{ github.repository }}
-
-      - name: Test generated SEO and crawlable route HTML
-        run: npm run test:seo
 
       - name: Test work catalog and aliases
         run: npm run test:works
@@ -94,6 +79,26 @@ jobs:
           BUILD_SHA: ${{ github.sha }}
           BUILD_AT: ${{ github.event.head_commit.timestamp }}
           BUILD_BEFORE: ${{ github.event.before }}
+
+      - name: SPA fallback for GitHub Pages
+        if: github.event_name != 'pull_request'
+        run: cp dist/index.html dist/404.html
+
+      # Every known SPA route gets a real index.html so it answers 200 instead of
+      # the 404 fallback (link previews, crawlers and link checkers read the
+      # status code). Keep this list in step with the route matchers in
+      # src/App.jsx. A route that already ships its own static page is skipped.
+      - name: Static entry points for SPA routes
+        if: github.event_name != 'pull_request'
+        run: |
+          for route in portfolio portfolio/nus board works about press contact contact/sent colophon access dma-2026 recent events labs labs/feed labs/guestbook labs/tell-me-about-your-day room chu; do
+            if [ -e "dist/$route/index.html" ]; then
+              echo "skip $route (static page exists)"
+              continue
+            fi
+            mkdir -p "dist/$route"
+            cp dist/index.html "dist/$route/index.html"
+          done
 
       - name: Upload GitHub Pages artifact
         if: github.event_name != 'pull_request'

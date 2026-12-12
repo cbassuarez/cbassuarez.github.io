@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { replaceSiteLocation, useSiteLocation } from './site-navigation';
-import { updatePageSeo } from './seo';
 import TmaydLabsPage from './tmayd/TmaydLabsPage';
 import { fetchTmaydStatus } from './tmayd/tmaydApi';
 import { PortfolioIndexPage, NusCaseStudyPage } from './portfolio/PortfolioPages';
@@ -2936,6 +2935,14 @@ ssh ssh.cbassuarez.com mail`}
 }
 
 function TalkRecapPage() {
+  useEffect(() => {
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex, nofollow';
+    document.head.appendChild(meta);
+    return () => document.head.removeChild(meta);
+  }, []);
+
   return (
     <>
       <center>
@@ -3871,10 +3878,7 @@ function LegacyFeedHashRedirect() {
 }
 
 export default function App() {
-  const { pathname: browserPathname, search, hash } = useSiteLocation();
-  // A directly opened static entry file represents the same page as its
-  // directory URL, including its visible content and canonical metadata.
-  const pathname = browserPathname.replace(/\/index\.html\/?$/i, '/') || '/';
+  const { pathname, search, hash } = useSiteLocation();
   const locationKey = `${pathname}${search}`;
   const [linkColor, setLinkColor] = useState(() => pickWebsafeLinkColor());
   const previousLocation = useRef(locationKey);
@@ -3994,8 +3998,20 @@ const isNotFoundRoute = !isKnownRoute;
   }, [locationKey, useSplitPaneShell, fullBleed, hash]);
 
   useLayoutEffect(() => {
-    updatePageSeo(pathname);
-  }, [pathname]);
+    const titles = {
+      '/': '', '/portfolio': 'portfolio', '/portfolio/nus': 'nus',
+      '/about': 'about', '/press': 'press', '/board': 'board',
+      '/works': 'works', '/recent': 'recent', '/events': 'recent',
+      '/contact': 'contact', '/contact/sent': 'contact',
+      '/colophon': 'colophon', '/access': 'access',
+      '/dma-2026': 'concerning human understanding', '/labs': 'labs',
+      '/labs/feed': 'seb feed', '/labs/guestbook': 'guestbook',
+      '/room': 'anteroom', '/chu': 'concerning human understanding'
+    };
+    const path = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+    const title = titles[path] ?? (isTmaydLabsPage ? 'tell me about your day' : 'not found');
+    document.title = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
+  }, [pathname, isTmaydLabsPage]);
 
   let page = isHomePage ? <HomePage shellMode={useSplitPaneShell} /> : <NotFoundPage />;
   if (isLabsWorksListPage) {
