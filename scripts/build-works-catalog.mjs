@@ -15,6 +15,16 @@ const serialized = JSON.stringify(data).replace(/</g, '\\u003c');
 const htmlPath = path.join(root, 'public/works-console/index.html');
 let html = fs.readFileSync(htmlPath, 'utf8');
 html = html.replace(/<script id="prae-data"[^>]*>[\s\S]*?<\/script>/, `<script id="prae-data" data-source="user" data-count="${data.count}">window.__PRAE_DATA__ = ${serialized};</script>`);
+const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+for (const [attribute, value] of Object.entries({
+  'data-site-title': data.config.site.fullName,
+  'data-list-label': data.config.site.listLabel,
+  'data-site-subtitle': data.config.site.subtitle,
+  'data-copyright-name': data.config.site.copyrightName || data.config.site.fullName,
+  'data-updated': `Updated ${data.config.site.updated.value}`,
+})) {
+  html = html.replace(new RegExp(`(<span\\b[^>]*\\b${attribute}(?:[\\s=][^>]*)?>)[\\s\\S]*?(</span>)`), (_match, open, close) => `${open}${escapeHtml(value)}${close}`);
+}
 fs.writeFileSync(htmlPath, html);
 const scriptPath = path.join(root, 'public/works-console/script.js');
 let script = fs.readFileSync(scriptPath, 'utf8');

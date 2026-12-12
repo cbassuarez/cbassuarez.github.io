@@ -428,9 +428,18 @@ let bootDone = false; // prevent auto-scroll during initial render
   };
 
   /* Boot: banner + auto List (present/invoked) */
-  banner();
-  if (!isStylelessMode) echo('list', true);
-  list(true);
+  const hadCatalogSnapshot = out.dataset.seoPrerender === 'catalog';
+  const hasCatalogSnapshot = hadCatalogSnapshot
+    && out.querySelectorAll(':scope > .row[data-work-index]').length === Object.keys(works).length;
+  if (hadCatalogSnapshot) out.removeAttribute('data-seo-prerender');
+  // Snapshot rows already use the delegated click controls bound below.
+  // Keep them in place rather than flashing empty or duplicating the list.
+  if (!hasCatalogSnapshot) {
+    if (hadCatalogSnapshot) out.replaceChildren();
+    banner();
+    if (!isStylelessMode) echo('list', true);
+    list(true);
+  }
   focusInput();
 // Re-align title since console column may expand
   requestAnimationFrame(alignTitleToConsole);
