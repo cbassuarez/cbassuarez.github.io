@@ -1,6 +1,6 @@
 # portfolio · Sebastian Suarez-Solis
 
-Designer and engineer. Eight projects, written up once for whoever is reading. Each one starts with the thing itself, so you can try it, and links to its source.
+Designer and engineer. Nine projects, written up once for whoever is reading. Each one starts with the thing itself, so you can try it, and links to its source.
 
 How I design: rules instead of boxes, shape before color, and nothing on screen that doesn't carry information.
 
@@ -39,6 +39,11 @@ A datamosher that runs in the browser. ffmpeg compiled to WebAssembly transcodes
 => ssh://portfolio@ssh.cbassuarez.com/dmosh mosh a clip, in the SSH portfolio — dmosh's own Rust engine runs on the SSH server: pick a clip and an effect, then watch the result play in your terminal.
 => https://dmosh.com dmosh.com — The browser version: bring your own clip.
 => https://github.com/cbassuarez/dmosh browse the source — The engine and the app, read here: README, recent commits, every file.
+
+## retwin · 2026
+Turns a 3D file into a full-scale tape layout in a real room. A phone camera places the model at 1:1, and the pose fit gives every tape line a 95% error radius, checked in simulated trials, so you can see where to measure before tape goes down. The planner runs in the browser; iOS and Android development builds handle tracked placement.
+=> https://retwin.app retwin.app — Open a 3D file or try the example room and place it; on a computer the example opens in a simulated room.
+=> https://github.com/cbassuarez/retwin browse the source — The planner, the solver and the native companions, read here: README, recent commits, every file.
 
 ## Viable Prompt Protocol · 2025–2026
 A tagged, closed-loop protocol for auditable conversations with language models. A deterministic runtime carries the tags, counters and cycles across every turn instead of asking the model to keep them, and it installs as one portable Agent Skill with an MCP server. Version 1.5.

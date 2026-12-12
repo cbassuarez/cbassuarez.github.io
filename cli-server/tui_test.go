@@ -136,8 +136,8 @@ func TestLinksOpenWhereTheyShould(t *testing.T) {
 func TestProjectPagesAreMenus(t *testing.T) {
 	p, c := loadPortfolio(t)
 	m := newTUIModel(p, c, 80, 24)
-	if len(m.doc.sections) != 9 {
-		t.Fatalf("want Ideum, six projects, live surfaces and reach me: got %d sections", len(m.doc.sections))
+	if len(m.doc.sections) != 10 {
+		t.Fatalf("want Ideum, seven projects, live surfaces and reach me: got %d sections", len(m.doc.sections))
 	}
 	for i, sec := range m.doc.sections {
 		page := m.projectPage(i)

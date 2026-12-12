@@ -383,6 +383,36 @@ export function PortfolioIndexPage() {
           <Entry
             thumb={
               <Thumb
+                href="https://retwin.app"
+                src="/media/portfolio/retwin.png"
+                alt="retwin: a 3D model drawn over a floor grid, with its tape lines"
+              />
+            }
+          >
+            <b>
+              <a href="https://retwin.app" {...ext}>retwin</a>
+            </b> · 2026
+            <br />
+            Turns a 3D file into a full-scale tape layout in a
+            real room. A phone camera places the model at 1:1,
+            and the pose fit gives every tape line a 95% error
+            radius, checked in simulated trials, so you can see
+            where to measure before tape goes down. The planner
+            runs in the browser; iOS and Android development
+            builds handle tracked placement.
+            <br />
+
+            <Links
+              items={[
+                ['retwin.app', 'https://retwin.app'],
+                ['source', 'https://github.com/cbassuarez/retwin'],
+              ]}
+            />
+          </Entry>
+
+          <Entry
+            thumb={
+              <Thumb
                 href="https://viableprompt.org"
                 src="/media/portfolio/vpp.png"
                 alt="Viable Prompt Protocol home page"

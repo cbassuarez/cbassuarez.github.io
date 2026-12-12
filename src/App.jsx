@@ -55,6 +55,13 @@ const SOFTWARE_ENTRIES = [
     description: 'datamoshing in the browser and on the desktop'
   },
   {
+    key: 'retwin',
+    label: 'retwin',
+    href: 'https://retwin.app',
+    still: '/media/portfolio/retwin.png',
+    description: 'full-scale tape layouts from 3D files, placed by phone'
+  },
+  {
     key: 'tenney',
     label: 'Tenney',
     href: 'https://tenney.app',
