@@ -17,51 +17,61 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="canonical" href="https://cbassuarez.com/blog/continue/">
 <meta property="og:url" content="https://cbassuarez.com/blog/continue/">
-<style>/* Keep the synchronized transport usable while reading. */
-#bowery [hidden]{display:none!important}
-#walk-play{min-height:40px;min-width:98px}
-#walk-play,#walk-toggle{display:inline-flex;align-items:center;justify-content:center;gap:.5em}
-#walk-play:not(.is-running) .pause-icon,#walk-play.is-running .play-icon,#walk-toggle:not(.is-running) .pause-icon,#walk-toggle.is-running .play-icon{display:none}
-#walk-dock .walk-topline{display:flex;align-items:center}
-#walk-dock .walk-desk{min-width:0}
-#walk-toggle,#walk-close{min-height:32px}
-@media print{#bowery #walk-start,#bowery #walk-dock,#bowery #walk-fallback{display:none!important}html.walk-open body{padding:0!important}}
-#walk-dock{--target:clamp(216px,calc(50vw - 342px),348px);position:fixed;z-index:10;background:Canvas;box-sizing:border-box;top:24px;left:calc(50vw + 318px);width:var(--target);}
-#walk-screen{height:200px;min-width:200px;display:grid;place-items:center;}
-#walk-screen iframe{width:100%;height:100%;min-width:200px;min-height:200px;display:block;border:0}
-#walk-dock .walk-desk{padding:.45rem 0 .7rem;}
-#walk-dock .walk-topline{gap:.5rem;flex-wrap:wrap}
-#walk-dock #walk-close{margin-left:auto;display:block;min-width:27px;}
-#walk-dock #walk-toggle{min-width:31px;min-height:32px;display:grid;place-items:center}
-#walk-counter{font-variant-numeric:tabular-nums}
-
-#walk-dock input[type=range]{min-width:0;margin:0;height:24px;display:block;width:100%}
-#walk-dock .walk-label{margin:.24rem 0}
-#walk-dock #walk-status{margin:.26rem 0 0;overflow-wrap:anywhere}
-#walk-status:empty{display:none}
-@media(max-width:1099px){
-  html.walk-open{scroll-padding-bottom:calc(236px + env(safe-area-inset-bottom,0px))}
-  html.walk-open body{padding-bottom:calc(236px + env(safe-area-inset-bottom,0px))}
-  #walk-dock{left:50%;transform:translateX(-50%);width:min(100%,610px);top:auto;bottom:0;box-sizing:border-box;display:grid;grid-template-columns:clamp(200px,57%,350px) minmax(0,1fr);align-items:start;gap:clamp(8px,2.5vw,17px);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));}
-  #walk-dock .walk-desk{box-sizing:border-box;border:none;padding:0;height:200px;overflow:auto;display:flex;flex-direction:column;justify-content:center;justify-content:safe center}
-  #walk-dock .walk-desk>*{flex-shrink:0}
+<style>
+/* Native type between the ends of the plate, with space for a fingertip. */
+#bowery [hidden],#walk-status:empty,#walk-dock:not(.active) .curl,#walk-dock.active .leaf,#walk-dock.active #walk-duration{display:none!important}
+#walk-seat{min-height:60px;display:grid;place-items:center}
+#walk-seat>*{grid-area:1/1}
+#bowery button{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;color:inherit;min-width:46px;min-height:46px;touch-action:manipulation;cursor:pointer}
+#bowery button>*{pointer-events:none;flex:none}
+#walk-duration{display:block}
+#walk-copy{white-space:nowrap}
+#bowery #walk-play:disabled{cursor:progress}
+#bowery #walk-play:disabled u,#bowery button:active u{text-decoration:none}
+#walk-dock.active{position:fixed;z-index:10;box-sizing:border-box;background:Canvas;color:CanvasText;left:calc(50vw + 318px);top:18px;width:clamp(216px,calc(50vw - 342px),328px);padding:8px}
+#walk-screen,#walk-screen iframe{width:100%;display:block;height:200px;min-width:200px;min-height:200px;border:0}
+#walk-dock.active .walk-desk{min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:safe center;overflow:auto;max-height:calc(100vh - 246px)}
+#walk-dock.active .walk-desk>*{flex:none}
+#walk-more{width:100%;min-width:0}
+#walk-track{display:flex;min-height:36px;align-items:center;justify-content:center;overflow-wrap:anywhere}
+#walk-counter{white-space:nowrap;font-variant-numeric:tabular-nums}
+.walk-rail{position:relative;display:flex;width:100%;height:44px;align-items:center}
+#walk-seek{cursor:pointer;position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;touch-action:pan-y}
+.walk-rail:focus-within{outline:2px solid currentColor;outline-offset:-1px}
+#walk-status{display:block;overflow-wrap:anywhere}
+#walk-status:not(:empty)~#walk-close{min-height:44px}
+#walk-dock.active .walk-desk:has(#walk-status:not(:empty)) #walk-track{display:none}
+@media(max-width:1119px),(max-height:453px){
+ html.walk-open{scroll-padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
+ html.walk-open body{padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
+ #walk-dock.active{width:min(100%,642px);top:auto;bottom:0;left:50%;transform:translateX(-50%);padding:7px max(7px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom,0px)) max(7px,env(safe-area-inset-left));display:grid;grid-template-columns:clamp(200px,53%,328px) minmax(0,1fr);gap:clamp(4px,2.5vw,16px)}
+ #walk-dock.active .walk-desk{max-height:200px;height:200px}
 }
-@media(max-width:515px){
-  #walk-dock{padding-inline:7px}
-  #walk-dock .walk-topline{gap:2px}
-  #walk-dock .walk-label{margin:.48rem 0}
-  #walk-counter .total{display:none}
-
+@media(min-width:640px) and (max-height:485px){
+ html.walk-open{scroll-padding-bottom:0}
+ html.walk-open body{padding-bottom:0;padding-right:clamp(318px,42vw,393px)}
+ #walk-dock.active{width:clamp(318px,42vw,393px);left:auto;right:0;top:50%;bottom:auto;transform:translateY(-50%);padding:7px max(7px,env(safe-area-inset-right)) 7px 7px;grid-template-columns:200px minmax(0,1fr);gap:5px}
+ #walk-dock.active .walk-length{display:none}
 }
-@media(max-width:369px){
-  #walk-dock #walk-toggle{min-width:26px}
-  #walk-dock #walk-close{min-width:22px}
-
+@media(max-width:360px){
+ .walk-length{display:none}
+ #walk-dock.active #walk-play{gap:4px}
 }
-@media(max-width:302px){
-  #walk-dock{display:flex;flex-direction:column;align-items:center}
-  #walk-dock .walk-desk{flex-direction:row;width:100%;height:auto;flex-wrap:wrap;gap:.5rem}
-  #walk-dock #walk-seek{display:none}
+@media(max-width:311px){
+ #walk-dock.active{display:flex;flex-direction:column;align-items:center}
+ #walk-dock.active .walk-desk{height:auto;max-height:102px;width:100%;flex-flow:row wrap;align-items:center;justify-content:space-between}
+ #walk-dock.active #walk-more{width:calc(100% - 142px)}
+ #walk-dock.active #walk-track,#walk-dock.active .curl{display:none}
+}
+@media print{
+ #walk-seat{min-height:0}
+ #walk-seat .headpiece{display:block!important}
+ #walk-dock,#walk-fallback{display:none!important}
+ html.walk-open body{padding:0!important}
+}
+@media screen{
+ #bowery.enabled #walk-seat .headpiece{visibility:hidden}
+ html.walk-open #bowery.enabled #walk-seat .headpiece{visibility:visible}
 }
 </style>
 </head>
@@ -74,478 +84,638 @@
 <center><table role="presentation" cellspacing="0" cellpadding="0"><tbody><tr><td width="420" align="center"><h1 id="on-new-york-and-the-meaning-of-the-word-continue.">on New York and <nobr>the meaning</nobr> of the <nobr>word ‘continue.’</nobr></h1></td></tr></tbody></table></center>
 <div align="center" class="subtitle"><i>or, from immediacy to immanence,<br>and what becomes of the personal computer</i></div>
 <figure id="bowery" aria-labelledby="colophon">
-  <div align="center" class="walk-start" id="walk-start" hidden>
-    <button type="button" id="walk-play" aria-controls="walk-dock" aria-describedby="colophon"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path class="play-icon" d="M3 1L15 8 3 15Z"/><path class="pause-icon" d="M3 1H7V15H3ZM9 1H13V15H9Z"/></svg><span class="play-copy">16′32″</span></button>
+  <figcaption id="colophon"><p align="center"><small>Jean Rondeau plays Froberger’s <i>Tombeau</i>, then Louis Couperin’s <i>Pavanne</i>. I recorded the Bowery on my phone. We’ve put the traffic back where I heard it in the music. To either side, a little of the walk <nobr>I hadn’t taken yet.</nobr><br>On the repeat, <nobr>another stretch of New York.</nobr></small></p></figcaption>
+  <div id="walk-seat" align="center">
+    <div align="center" class="printer-flower headpiece" role="img" aria-label="A flower between two descending sprays of leaves." data-cut="descente"><svg xmlns="http://www.w3.org/2000/svg" width="119" height="44.64" viewBox="0 0 119 45" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14 5h3v1h-3zM11 6h3v1h-3zM17 6h2v1h-2zM87 6h2v1h-2zM12 7h3v1h-3zM16 7h1v1h-1zM18 7h2v1h-2zM35 7h4v1h-4zM81 7h4v1h-4zM87 7h1v1h-1zM91 7h1v1h-1zM8 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM19 8h2v1h-2zM33 8h3v1h-3zM38 8h2v1h-2zM79 8h2v1h-2zM10 9h3v1h-3zM14 9h1v1h-1zM18 9h1v1h-1zM20 9h2v1h-2zM32 9h2v1h-2zM39 9h1v1h-1zM78 9h1v1h-1zM88 9h3v1h-3zM9 10h2v1h-2zM13 10h1v1h-1zM15 10h1v1h-1zM20 10h2v1h-2zM31 10h2v1h-2zM39 10h1v1h-1zM77 10h1v1h-1zM85 10h3v1h-3zM91 10h4v1h-4zM103 10h1v1h-1zM6 11h1v1h-1zM14 11h1v1h-1zM21 11h2v1h-2zM30 11h2v1h-2zM35 11h1v1h-1zM38 11h2v1h-2zM59 11h1v1h-1zM76 11h1v1h-1zM83 11h3v1h-3zM89 11h1v1h-1zM92 11h1v1h-1zM95 11h2v1h-2zM102 11h2v1h-2zM7 12h1v1h-1zM11 12h5v1h-5zM17 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM30 12h2v1h-2zM34 12h5v1h-5zM75 12h1v1h-1zM82 12h2v1h-2zM86 12h1v1h-1zM88 12h1v1h-1zM90 12h1v1h-1zM93 12h1v1h-1zM97 12h5v1h-5zM103 12h1v1h-1zM2 13h1v1h-1zM4 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM12 13h3v1h-3zM16 13h1v1h-1zM18 13h1v1h-1zM22 13h2v1h-2zM29 13h3v1h-3zM34 13h1v1h-1zM36 13h2v1h-2zM75 13h1v1h-1zM81 13h1v1h-1zM84 13h1v1h-1zM86 13h1v1h-1zM94 13h1v1h-1zM96 13h1v1h-1zM100 13h1v1h-1zM102 13h1v1h-1zM3 14h3v1h-3zM9 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM23 14h1v1h-1zM29 14h3v1h-3zM34 14h1v1h-1zM74 14h1v1h-1zM80 14h1v1h-1zM83 14h1v1h-1zM88 14h6v1h-6zM97 14h1v1h-1zM99 14h1v1h-1zM102 14h1v1h-1zM4 15h2v1h-2zM10 15h3v1h-3zM14 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h2v1h-2zM29 15h3v1h-3zM34 15h2v1h-2zM59 15h1v1h-1zM74 15h1v1h-1zM80 15h1v1h-1zM82 15h1v1h-1zM86 15h2v1h-2zM89 15h1v1h-1zM91 15h1v1h-1zM94 15h1v1h-1zM98 15h1v1h-1zM101 15h1v1h-1zM6 16h4v1h-4zM13 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM24 16h2v1h-2zM30 16h3v1h-3zM36 16h1v1h-1zM58 16h3v1h-3zM74 16h1v1h-1zM79 16h1v1h-1zM81 16h1v1h-1zM84 16h3v1h-3zM88 16h1v1h-1zM90 16h1v1h-1zM92 16h1v1h-1zM96 16h2v1h-2zM100 16h1v1h-1zM18 17h3v1h-3zM22 17h1v1h-1zM24 17h3v1h-3zM31 17h5v1h-5zM37 17h1v1h-1zM39 17h2v1h-2zM52 17h2v1h-2zM57 17h2v1h-2zM60 17h2v1h-2zM65 17h2v1h-2zM74 17h1v1h-1zM79 17h1v1h-1zM83 17h7v1h-7zM91 17h1v1h-1zM93 17h1v1h-1zM95 17h1v1h-1zM99 17h1v1h-1zM20 18h3v1h-3zM24 18h6v1h-6zM32 18h3v1h-3zM38 18h1v1h-1zM41 18h2v1h-2zM53 18h1v1h-1zM55 18h4v1h-4zM60 18h4v1h-4zM65 18h1v1h-1zM74 18h2v1h-2zM77 18h1v1h-1zM81 18h4v1h-4zM91 18h1v1h-1zM94 18h1v1h-1zM109 18h6v1h-6zM4 19h4v1h-4zM16 19h1v1h-1zM19 19h4v1h-4zM24 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM31 19h7v1h-7zM39 19h1v1h-1zM41 19h1v1h-1zM43 19h2v1h-2zM54 19h3v1h-3zM59 19h1v1h-1zM62 19h3v1h-3zM73 19h1v1h-1zM80 19h2v1h-2zM83 19h2v1h-2zM86 19h10v1h-10zM107 19h3v1h-3zM114 19h2v1h-2zM2 20h2v1h-2zM7 20h1v1h-1zM15 20h6v1h-6zM25 20h1v1h-1zM34 20h7v1h-7zM42 20h1v1h-1zM44 20h2v1h-2zM53 20h4v1h-4zM58 20h3v1h-3zM62 20h4v1h-4zM73 20h1v1h-1zM76 20h18v1h-18zM105 20h3v1h-3zM115 20h2v1h-2zM2 21h1v1h-1zM6 21h2v1h-2zM14 21h6v1h-6zM37 21h8v1h-8zM51 21h2v1h-2zM55 21h2v1h-2zM59 21h1v1h-1zM62 21h2v1h-2zM66 21h2v1h-2zM72 21h1v1h-1zM75 21h7v1h-7zM103 21h4v1h-4zM110 21h3v1h-3zM115 21h2v1h-2zM2 22h1v1h-1zM5 22h2v1h-2zM13 22h4v1h-4zM39 22h4v1h-4zM44 22h1v1h-1zM46 22h2v1h-2zM52 22h2v1h-2zM55 22h2v1h-2zM62 22h2v1h-2zM65 22h2v1h-2zM71 22h2v1h-2zM74 22h1v1h-1zM76 22h4v1h-4zM102 22h4v1h-4zM112 22h2v1h-2zM116 22h1v1h-1zM2 23h2v1h-2zM6 23h3v1h-3zM12 23h4v1h-4zM37 23h7v1h-7zM46 23h1v1h-1zM53 23h1v1h-1zM55 23h3v1h-3zM59 23h1v1h-1zM61 23h3v1h-3zM65 23h1v1h-1zM71 23h1v1h-1zM74 23h8v1h-8zM99 23h6v1h-6zM111 23h2v1h-2zM116 23h1v1h-1zM2 24h2v1h-2zM11 24h3v1h-3zM25 24h18v1h-18zM45 24h1v1h-1zM53 24h6v1h-6zM60 24h6v1h-6zM73 24h2v1h-2zM76 24h1v1h-1zM78 24h7v1h-7zM93 24h1v1h-1zM98 24h6v1h-6zM111 24h1v1h-1zM115 24h2v1h-2zM3 25h2v1h-2zM9 25h3v1h-3zM23 25h10v1h-10zM34 25h2v1h-2zM37 25h2v1h-2zM45 25h1v1h-1zM53 25h4v1h-4zM58 25h3v1h-3zM62 25h4v1h-4zM74 25h2v1h-2zM77 25h1v1h-1zM79 25h1v1h-1zM81 25h6v1h-6zM89 25h2v1h-2zM92 25h1v1h-1zM94 25h1v1h-1zM96 25h4v1h-4zM102 25h1v1h-1zM111 25h4v1h-4zM4 26h6v1h-6zM24 26h1v1h-1zM27 26h1v1h-1zM34 26h4v1h-4zM41 26h1v1h-1zM43 26h2v1h-2zM53 26h13v1h-13zM76 26h2v1h-2zM80 26h1v1h-1zM84 26h3v1h-3zM89 26h10v1h-10zM19 27h1v1h-1zM23 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM29 27h7v1h-7zM39 27h1v1h-1zM44 27h1v1h-1zM56 27h1v1h-1zM59 27h1v1h-1zM62 27h1v1h-1zM78 27h2v1h-2zM81 27h1v1h-1zM83 27h5v1h-5zM91 27h4v1h-4zM96 27h1v1h-1zM98 27h4v1h-4zM18 28h1v1h-1zM21 28h2v1h-2zM26 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h3v1h-3zM37 28h1v1h-1zM39 28h1v1h-1zM44 28h1v1h-1zM55 28h1v1h-1zM58 28h3v1h-3zM63 28h1v1h-1zM82 28h1v1h-1zM86 28h3v1h-3zM93 28h2v1h-2zM97 28h1v1h-1zM99 28h1v1h-1zM101 28h1v1h-1zM103 28h1v1h-1zM105 28h1v1h-1zM108 28h5v1h-5zM17 29h1v1h-1zM20 29h1v1h-1zM24 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM31 29h2v1h-2zM36 29h1v1h-1zM38 29h1v1h-1zM44 29h1v1h-1zM59 29h1v1h-1zM83 29h2v1h-2zM87 29h3v1h-3zM94 29h2v1h-2zM98 29h1v1h-1zM100 29h1v1h-1zM102 29h1v1h-1zM104 29h1v1h-1zM106 29h3v1h-3zM113 29h2v1h-2zM16 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM25 30h6v1h-6zM35 30h1v1h-1zM38 30h1v1h-1zM44 30h1v1h-1zM84 30h1v1h-1zM87 30h3v1h-3zM95 30h1v1h-1zM99 30h1v1h-1zM101 30h1v1h-1zM103 30h1v1h-1zM105 30h1v1h-1zM107 30h1v1h-1zM109 30h1v1h-1zM113 30h3v1h-3zM16 31h1v1h-1zM18 31h1v1h-1zM22 31h1v1h-1zM24 31h1v1h-1zM32 31h1v1h-1zM34 31h1v1h-1zM37 31h1v1h-1zM43 31h1v1h-1zM81 31h2v1h-2zM84 31h1v1h-1zM87 31h3v1h-3zM95 31h2v1h-2zM100 31h1v1h-1zM102 31h1v1h-1zM104 31h1v1h-1zM106 31h1v1h-1zM108 31h1v1h-1zM110 31h1v1h-1zM116 31h1v1h-1zM15 32h1v1h-1zM17 32h5v1h-5zM25 32h1v1h-1zM28 32h1v1h-1zM30 32h1v1h-1zM32 32h1v1h-1zM35 32h2v1h-2zM43 32h1v1h-1zM80 32h5v1h-5zM87 32h2v1h-2zM96 32h1v1h-1zM98 32h1v1h-1zM101 32h1v1h-1zM103 32h5v1h-5zM111 32h1v1h-1zM15 33h2v1h-2zM22 33h2v1h-2zM26 33h1v1h-1zM29 33h1v1h-1zM33 33h3v1h-3zM42 33h1v1h-1zM59 33h1v1h-1zM79 33h2v1h-2zM83 33h1v1h-1zM87 33h2v1h-2zM96 33h2v1h-2zM104 33h1v1h-1zM112 33h1v1h-1zM15 34h1v1h-1zM24 34h4v1h-4zM31 34h3v1h-3zM41 34h1v1h-1zM79 34h1v1h-1zM86 34h2v1h-2zM97 34h2v1h-2zM103 34h1v1h-1zM105 34h1v1h-1zM108 34h2v1h-2zM28 35h3v1h-3zM40 35h1v1h-1zM79 35h1v1h-1zM85 35h2v1h-2zM97 35h2v1h-2zM100 35h1v1h-1zM104 35h1v1h-1zM106 35h3v1h-3zM38 36h2v1h-2zM79 36h2v1h-2zM83 36h3v1h-3zM98 36h2v1h-2zM101 36h1v1h-1zM103 36h1v1h-1zM105 36h1v1h-1zM110 36h1v1h-1zM27 37h1v1h-1zM31 37h1v1h-1zM34 37h4v1h-4zM80 37h4v1h-4zM99 37h2v1h-2zM102 37h1v1h-1zM104 37h3v1h-3zM30 38h2v1h-2zM100 38h2v1h-2zM105 38h3v1h-3zM102 39h3v1h-3z"/></svg></div>
+    <aside id="walk-dock" aria-label="Jean Rondeau and the Bowery" hidden>
+      <div id="walk-screen" hidden></div>
+      <div class="walk-desk">
+        <button id="walk-play" type="button" aria-controls="walk-screen walk-more" aria-describedby="colophon" aria-expanded="false" aria-label="Play the walk, 16 minutes 32 seconds"><svg class="leaf" xmlns="http://www.w3.org/2000/svg" width="48" height="45" viewBox="0 0 48 45" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14 5h3v1h-3zM11 6h3v1h-3zM17 6h2v1h-2zM12 7h3v1h-3zM16 7h1v1h-1zM18 7h2v1h-2zM35 7h4v1h-4zM8 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM19 8h2v1h-2zM33 8h3v1h-3zM38 8h2v1h-2zM10 9h3v1h-3zM14 9h1v1h-1zM18 9h1v1h-1zM20 9h2v1h-2zM32 9h2v1h-2zM39 9h1v1h-1zM9 10h2v1h-2zM13 10h1v1h-1zM15 10h1v1h-1zM20 10h2v1h-2zM31 10h2v1h-2zM39 10h1v1h-1zM6 11h1v1h-1zM14 11h1v1h-1zM21 11h2v1h-2zM30 11h2v1h-2zM35 11h1v1h-1zM38 11h2v1h-2zM7 12h1v1h-1zM11 12h5v1h-5zM17 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM30 12h2v1h-2zM34 12h5v1h-5zM2 13h1v1h-1zM4 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM12 13h3v1h-3zM16 13h1v1h-1zM18 13h1v1h-1zM22 13h2v1h-2zM29 13h3v1h-3zM34 13h1v1h-1zM36 13h2v1h-2zM3 14h3v1h-3zM9 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM23 14h1v1h-1zM29 14h3v1h-3zM34 14h1v1h-1zM4 15h2v1h-2zM10 15h3v1h-3zM14 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h2v1h-2zM29 15h3v1h-3zM34 15h2v1h-2zM6 16h4v1h-4zM13 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM24 16h2v1h-2zM30 16h3v1h-3zM36 16h1v1h-1zM18 17h3v1h-3zM22 17h1v1h-1zM24 17h3v1h-3zM31 17h5v1h-5zM37 17h1v1h-1zM39 17h2v1h-2zM20 18h3v1h-3zM24 18h6v1h-6zM32 18h3v1h-3zM38 18h1v1h-1zM41 18h2v1h-2zM4 19h4v1h-4zM16 19h1v1h-1zM19 19h4v1h-4zM24 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM31 19h7v1h-7zM39 19h1v1h-1zM41 19h1v1h-1zM43 19h2v1h-2zM2 20h2v1h-2zM7 20h1v1h-1zM15 20h6v1h-6zM25 20h1v1h-1zM34 20h7v1h-7zM42 20h1v1h-1zM44 20h2v1h-2zM2 21h1v1h-1zM6 21h2v1h-2zM14 21h6v1h-6zM37 21h8v1h-8zM2 22h1v1h-1zM5 22h2v1h-2zM13 22h4v1h-4zM39 22h4v1h-4zM44 22h1v1h-1zM46 22h2v1h-2zM2 23h2v1h-2zM6 23h3v1h-3zM12 23h4v1h-4zM37 23h7v1h-7zM46 23h1v1h-1zM2 24h2v1h-2zM11 24h3v1h-3zM25 24h18v1h-18zM45 24h1v1h-1zM3 25h2v1h-2zM9 25h3v1h-3zM23 25h10v1h-10zM34 25h2v1h-2zM37 25h2v1h-2zM45 25h1v1h-1zM4 26h6v1h-6zM24 26h1v1h-1zM27 26h1v1h-1zM34 26h4v1h-4zM41 26h1v1h-1zM43 26h2v1h-2zM19 27h1v1h-1zM23 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM29 27h7v1h-7zM39 27h1v1h-1zM44 27h1v1h-1zM18 28h1v1h-1zM21 28h2v1h-2zM26 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h3v1h-3zM37 28h1v1h-1zM39 28h1v1h-1zM44 28h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM24 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM31 29h2v1h-2zM36 29h1v1h-1zM38 29h1v1h-1zM44 29h1v1h-1zM16 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM25 30h6v1h-6zM35 30h1v1h-1zM38 30h1v1h-1zM44 30h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM22 31h1v1h-1zM24 31h1v1h-1zM32 31h1v1h-1zM34 31h1v1h-1zM37 31h1v1h-1zM43 31h1v1h-1zM15 32h1v1h-1zM17 32h5v1h-5zM25 32h1v1h-1zM28 32h1v1h-1zM30 32h1v1h-1zM32 32h1v1h-1zM35 32h2v1h-2zM43 32h1v1h-1zM15 33h2v1h-2zM22 33h2v1h-2zM26 33h1v1h-1zM29 33h1v1h-1zM33 33h3v1h-3zM42 33h1v1h-1zM15 34h1v1h-1zM24 34h4v1h-4zM31 34h3v1h-3zM41 34h1v1h-1zM28 35h3v1h-3zM40 35h1v1h-1zM38 36h2v1h-2zM27 37h1v1h-1zM31 37h1v1h-1zM34 37h4v1h-4zM30 38h2v1h-2z"/></svg><svg class="curl" xmlns="http://www.w3.org/2000/svg" width="11" height="8" viewBox="0 0 11 8" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M3 0h4v1h-4zM1 1h2v1h-2zM6 1h1v1h-1zM1 2h1v1h-1zM5 2h2v1h-2zM1 3h1v1h-1zM4 3h2v1h-2zM1 4h2v1h-2zM5 4h3v1h-3zM1 5h2v1h-2zM10 5h1v1h-1zM2 6h2v1h-2zM8 6h3v1h-3zM3 7h6v1h-6z"/></svg><span aria-hidden="true"><strong><i><u id="walk-copy">Play</u></i></strong><small id="walk-duration">16′32″</small></span><svg class="curl" xmlns="http://www.w3.org/2000/svg" width="11" height="8" viewBox="0 0 11 8" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M2 0h6v1h-6zM0 1h3v1h-3zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h2v1h-2zM3 3h3v1h-3zM8 3h2v1h-2zM5 4h2v1h-2zM9 4h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM4 6h1v1h-1zM8 6h2v1h-2zM4 7h4v1h-4z"/></svg><svg class="leaf" xmlns="http://www.w3.org/2000/svg" width="48" height="45" viewBox="0 0 48 45" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16 6h2v1h-2zM10 7h4v1h-4zM16 7h1v1h-1zM20 7h1v1h-1zM8 8h2v1h-2zM7 9h1v1h-1zM17 9h3v1h-3zM6 10h1v1h-1zM14 10h3v1h-3zM20 10h4v1h-4zM32 10h1v1h-1zM5 11h1v1h-1zM12 11h3v1h-3zM18 11h1v1h-1zM21 11h1v1h-1zM24 11h2v1h-2zM31 11h2v1h-2zM4 12h1v1h-1zM11 12h2v1h-2zM15 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM26 12h5v1h-5zM32 12h1v1h-1zM4 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM23 13h1v1h-1zM25 13h1v1h-1zM29 13h1v1h-1zM31 13h1v1h-1zM3 14h1v1h-1zM9 14h1v1h-1zM12 14h1v1h-1zM17 14h6v1h-6zM26 14h1v1h-1zM28 14h1v1h-1zM31 14h1v1h-1zM3 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM15 15h2v1h-2zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM27 15h1v1h-1zM30 15h1v1h-1zM3 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM13 16h3v1h-3zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM25 16h2v1h-2zM29 16h1v1h-1zM3 17h1v1h-1zM8 17h1v1h-1zM12 17h7v1h-7zM20 17h1v1h-1zM22 17h1v1h-1zM24 17h1v1h-1zM28 17h1v1h-1zM3 18h2v1h-2zM6 18h1v1h-1zM10 18h4v1h-4zM20 18h1v1h-1zM23 18h1v1h-1zM38 18h6v1h-6zM2 19h1v1h-1zM9 19h2v1h-2zM12 19h2v1h-2zM15 19h10v1h-10zM36 19h3v1h-3zM43 19h2v1h-2zM2 20h1v1h-1zM5 20h18v1h-18zM34 20h3v1h-3zM44 20h2v1h-2zM1 21h1v1h-1zM4 21h7v1h-7zM32 21h4v1h-4zM39 21h3v1h-3zM44 21h2v1h-2zM0 22h2v1h-2zM3 22h1v1h-1zM5 22h4v1h-4zM31 22h4v1h-4zM41 22h2v1h-2zM45 22h1v1h-1zM0 23h1v1h-1zM3 23h8v1h-8zM28 23h6v1h-6zM40 23h2v1h-2zM45 23h1v1h-1zM2 24h2v1h-2zM5 24h1v1h-1zM7 24h7v1h-7zM22 24h1v1h-1zM27 24h6v1h-6zM40 24h1v1h-1zM44 24h2v1h-2zM3 25h2v1h-2zM6 25h1v1h-1zM8 25h1v1h-1zM10 25h6v1h-6zM18 25h2v1h-2zM21 25h1v1h-1zM23 25h1v1h-1zM25 25h4v1h-4zM31 25h1v1h-1zM40 25h4v1h-4zM5 26h2v1h-2zM9 26h1v1h-1zM13 26h3v1h-3zM18 26h10v1h-10zM7 27h2v1h-2zM10 27h1v1h-1zM12 27h5v1h-5zM20 27h4v1h-4zM25 27h1v1h-1zM27 27h4v1h-4zM11 28h1v1h-1zM15 28h3v1h-3zM22 28h2v1h-2zM26 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h1v1h-1zM34 28h1v1h-1zM37 28h5v1h-5zM12 29h2v1h-2zM16 29h3v1h-3zM23 29h2v1h-2zM27 29h1v1h-1zM29 29h1v1h-1zM31 29h1v1h-1zM33 29h1v1h-1zM35 29h3v1h-3zM42 29h2v1h-2zM13 30h1v1h-1zM16 30h3v1h-3zM24 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h1v1h-1zM36 30h1v1h-1zM38 30h1v1h-1zM42 30h3v1h-3zM10 31h2v1h-2zM13 31h1v1h-1zM16 31h3v1h-3zM24 31h2v1h-2zM29 31h1v1h-1zM31 31h1v1h-1zM33 31h1v1h-1zM35 31h1v1h-1zM37 31h1v1h-1zM39 31h1v1h-1zM45 31h1v1h-1zM9 32h5v1h-5zM16 32h2v1h-2zM25 32h1v1h-1zM27 32h1v1h-1zM30 32h1v1h-1zM32 32h5v1h-5zM40 32h1v1h-1zM8 33h2v1h-2zM12 33h1v1h-1zM16 33h2v1h-2zM25 33h2v1h-2zM33 33h1v1h-1zM41 33h1v1h-1zM8 34h1v1h-1zM15 34h2v1h-2zM26 34h2v1h-2zM32 34h1v1h-1zM34 34h1v1h-1zM37 34h2v1h-2zM8 35h1v1h-1zM14 35h2v1h-2zM26 35h2v1h-2zM29 35h1v1h-1zM33 35h1v1h-1zM35 35h3v1h-3zM8 36h2v1h-2zM12 36h3v1h-3zM27 36h2v1h-2zM30 36h1v1h-1zM32 36h1v1h-1zM34 36h1v1h-1zM39 36h1v1h-1zM9 37h4v1h-4zM28 37h2v1h-2zM31 37h1v1h-1zM33 37h3v1h-3zM29 38h2v1h-2zM34 38h3v1h-3zM31 39h3v1h-3z"/></svg></button>
+        <div id="walk-more" hidden>
+          <div id="walk-track"><small><i id="walk-line"></i></small></div>
+          <label class="walk-rail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -8 126 16" preserveAspectRatio="none" width="100%" height="16" fill="currentColor" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM16 0h1v1h-1zM18 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM24 0h1v1h-1zM26 0h1v1h-1zM28 0h1v1h-1zM30 0h1v1h-1zM32 0h1v1h-1zM34 0h1v1h-1zM36 0h1v1h-1zM38 0h1v1h-1zM40 0h1v1h-1zM42 0h1v1h-1zM44 0h1v1h-1zM46 0h1v1h-1zM48 0h1v1h-1zM50 0h1v1h-1zM52 0h1v1h-1zM54 0h1v1h-1zM56 0h1v1h-1zM58 0h1v1h-1zM60 0h1v1h-1zM62 0h1v1h-1zM64 0h1v1h-1zM66 0h1v1h-1zM68 0h1v1h-1zM70 0h1v1h-1zM72 0h1v1h-1zM74 0h1v1h-1zM76 0h1v1h-1zM78 0h1v1h-1zM80 0h1v1h-1zM82 0h1v1h-1zM84 0h1v1h-1zM86 0h1v1h-1zM88 0h1v1h-1zM90 0h1v1h-1zM92 0h1v1h-1zM94 0h1v1h-1zM96 0h1v1h-1zM98 0h1v1h-1zM100 0h1v1h-1zM102 0h1v1h-1zM104 0h1v1h-1zM106 0h1v1h-1zM108 0h1v1h-1zM110 0h1v1h-1zM112 0h1v1h-1zM114 0h1v1h-1zM116 0h1v1h-1zM118 0h1v1h-1zM120 0h1v1h-1z"/><g id="walk-impressions"><rect x="1.726" y="-3" width="1" height="7"/><rect x="11.485" y="-3" width="1" height="7"/><rect x="20.329" y="-3" width="1" height="7"/><rect x="24.812" y="-3" width="1" height="7"/><rect x="42.804" y="-3" width="1" height="7"/><rect x="49.331" y="-3" width="1" height="7"/><rect x="56.162" y="-3" width="1" height="7"/><rect x="71.928" y="-3" width="1" height="7"/><rect x="77.448" y="-3" width="1" height="7"/><rect x="86.322" y="-3" width="1" height="7"/><rect x="101.326" y="-3" width="1" height="7"/><rect x="110.780" y="-3" width="1" height="7"/></g><rect id="walk-fill" y="-1" height="2" width="0"/><g id="walk-point"><rect x="-1.25" y="-7" height="14" width="2.5"/></g></svg><input type="range" aria-label="Position in the walk" id="walk-seek" min="0" max="992" step="0.1" value="0" aria-valuetext="0:00 of 16:32"></label>
+          <div id="walk-counter"><span id="walk-time">0′00″</span><small class="walk-length"> / 16′32″</small></div>
+        </div>
+        <small id="walk-status" role="status"></small>
+        <button id="walk-close" type="button" title="Stop and close player" aria-label="Stop and close player" hidden><u>Stop</u></button>
+      </div>
+    </aside>
   </div>
-  <figcaption id="colophon"><p align="center"><small>Jean Rondeau plays Froberger’s <i>Tombeau</i>, then Louis Couperin’s <i>Pavanne</i>. I recorded the Bowery on my phone. We’ve put the traffic back where I heard it in the music. <br>On the repeat, <nobr>another stretch of New York.</nobr></small></p></figcaption>
-  <audio id="street" hidden preload="metadata" src="reading.m4a"></audio>
   <div id="walk-fallback">
     <p id="walk-message" role="status">The 16′32″ walk needs JavaScript and a web connection. The two performances are also on YouTube.</p>
     <p class="fallback-links"><a href="https://www.youtube.com/watch?v=wamFCXFNeHk" target="_blank" rel="noopener">Froberger</a> · <a href="https://www.youtube.com/watch?v=xBYCWDrTyDc" target="_blank" rel="noopener">Couperin</a> · <a href="https://www.youtube.com/watch_videos?video_ids=wamFCXFNeHk,xBYCWDrTyDc" target="_blank" rel="noopener">Both on YouTube</a></p>
   </div>
-  <aside id="walk-dock" aria-label="The walk with Jean Rondeau on YouTube" hidden>
-    <div id="walk-screen"></div>
-    <div class="walk-desk">
-      <div class="walk-topline">
-        <button type="button" id="walk-toggle" title="Pause" aria-label="Pause"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path class="play-icon" d="M3 1L15 8 3 15Z"/><path class="pause-icon" d="M3 1H7V15H3ZM9 1H13V15H9Z"/></svg></button>
-        <span id="walk-counter"><span id="walk-time">0:00</span><span class="total"> / 16:32</span></span>
-        <button type="button" id="walk-close" aria-label="Stop and close player" title="Stop and close player">×</button>
-      </div>
-      <input type="range" aria-label="Position in the walk" id="walk-seek" min="0" max="992" step="0.001" value="0">
-      <div class="walk-label"><a id="walk-track" href="https://www.youtube.com/watch?v=wamFCXFNeHk" target="_blank" rel="noopener">Froberger</a></div>
-      <p id="walk-status" role="status"></p>
-    </div>
-  </aside>
 </figure>
 <script>
 (() => {
   "use strict";
-  const byId = name => document.getElementById(name);
-  const start = byId("walk-start"), primary = byId("walk-play"), toggle = byId("walk-toggle");
-  const dock = byId("walk-dock"), screen = byId("walk-screen"), status = byId("walk-status");
-  const fallback = byId("walk-fallback"), field = byId("street");
-  const track = byId("walk-track"), time = byId("walk-time"), seek = byId("walk-seek");
+  const get=id=>document.getElementById(id);
+  const figure=get("bowery"), dock=get("walk-dock"), button=get("walk-play");
+  const screen=get("walk-screen"), desk=get("walk-more"), dismiss=get("walk-close");
+  const status=get("walk-status"), message=get("walk-message"), fallback=get("walk-fallback");
+  const seek=get("walk-seek"), time=get("walk-time"), track=get("walk-track"), copy=get("walk-copy");
   const clips = [{"id":"wamFCXFNeHk","at":0.0,"out":558.187,"duration":577.867,"name":"Froberger","title":"Tombeau fait à Paris"},{"id":"xBYCWDrTyDc","at":559.866,"out":992.0,"duration":439.28,"name":"Couperin","title":"Pavanne, G. 120"}];
-  const firstEnd = clips[0].out, nextIn = clips[1].at, end = clips[1].out;
-  const hosted = location.protocol === "http:" || location.protocol === "https:";
-  if (!hosted) {
-    byId("walk-message").textContent="To hear the 16′32″ walk, open the web edition. On this Mac, use Preview-Bowery.command.";
-    return;
+  const firstEnd=clips[0].out, nextIn=clips[1].at, end=clips[1].out;
+  const fmt=t=>Math.floor(t/60)+"′"+String(Math.floor(t%60)).padStart(2,"0")+"″";
+  const spoken=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+  const clock=()=>performance.now()/1000;
+  const limit=t=>Math.max(0,Math.min(t,end));
+  const gapAt=t=>t>=firstEnd && t<nextIn;
+  const clipAt=t=>Number(t>=nextIn);
+  if(!/^https?:$/.test(location.protocol))return;
+  let phase="idle",running=false,position=0,index=0,open=false,scrubbing=false;
+  let yt,api,generation=0,timeout,tick,busy,ready=false,allowNative=false;
+  let gapStart,gapPos,pendingSeek,observedAt,previousSecond,previousPhase,previousTitle;
+  function say(s){if(status.textContent!==s)status.textContent=s;}
+  function inFrame(){
+    if(!open||screen.hidden||document.hidden)return false;
+    const r=screen.getBoundingClientRect();
+    const w=Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0));
+    const h=Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0));
+    return r.width>=200&&r.height>=200&&w*h>r.width*r.height/2;
   }
-  start.hidden = false;
-  fallback.hidden = true;
-  field.controls = false;
-
-  let yt, api, timer, watch, generation = 0;
-  let phase = "idle", index = 0, position = 0, running = false, scrubbing = false;
-  let gapAt = 0, gapPosition = 0, allowNative = false;
-  let seekUntil = 0, lastHardCorrection = -Infinity, fieldLost = false;
-  let context, streetGain, mediaNode, warming = false;
-  let targetVolume, lastCaption, lastSecond;
-  const clamp = n => Math.max(0, Math.min(n, end));
-  const fmt = sec => Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
-  const between = t => t >= firstEnd && t < nextIn;
-  const clipAt = t => t >= nextIn ? 1 : 0;
-  const clock = () => performance.now() / 1000;
-  const inFrame = () => {
-    const r = screen.getBoundingClientRect();
-    const w = Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0));
-    const h = Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0));
-    return !document.hidden && r.width >= 200 && r.height >= 200 && w*h > .5*r.width*r.height;
-  };
-  function say(message) {
-    if (status.textContent !== message) status.textContent = message;
+  // The street has one transport. Schedule short sections against the audio
+  // output clock. Leave the video and its audio in the official YouTube player.
+  const pageStarts = [0, 8, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512, 544, 559.866, 576, 608, 640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960, 992], folder = "walk-0ee2d73a46/";
+  const phoneKit = /AppleWebKit/.test(navigator.userAgent) &&
+    (!/(Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent));
+  function pageFor(t) {
+    let i=0;
+    while(i<pageStarts.length-2 && pageStarts[i+1]<=t)i++;
+    return i;
   }
-  function paint() {
-    const text = phase === "idle" ? "16′32″" : phase === "ended" ? "Listen again" : phase === "retry" ? "Retry at "+fmt(position) : running ? "Pause" : "Resume";
-    const caption=(phase==="idle" ? "Play the walk, 16 minutes 32 seconds" : text)+" · Jean Rondeau and the Bowery";
-    if(caption!==lastCaption){
-      primary.querySelector(".play-copy").textContent = text;
-      primary.setAttribute("aria-label", caption);
-      primary.title=caption;
-      primary.classList.toggle("is-running",running);
-      toggle.classList.toggle("is-running",running);
-      toggle.title = phase==="retry"? text : running ? "Pause" : "Play";
-      toggle.setAttribute("aria-label",toggle.title);
-      lastCaption=caption;
-    }
-    if (fieldLost) say("The street recording could not play.");
-    if (!scrubbing) {
-      if(lastSecond!==Math.floor(position)) {
-        lastSecond=Math.floor(position);
-        time.textContent = fmt(position);
-        seek.setAttribute("aria-valuetext",fmt(position)+" of 16:32");
+  const continuation=7.389;
+  const toOrgan=i=>pageStarts[i+1]===nextIn;
+  let handingOff=false;
+  const handle = .128, blend = 512/48000;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  let ac, output, level, target = NaN, sourceClock, readyField = false;
+  const cache = new Map();
+  // The tails on the files come from the adjoining part of the same take.
+  // Overlap the very same 1,024 samples at equal time and complementary gains.
+  const nodes = new Map();
+  function prepareSound() {
+    if (ac) return;
+    ac = new Audio({latencyHint:"interactive"});
+    const cut = ac.createBiquadFilter();
+    cut.type = "highpass";
+    cut.frequency.value = 60;
+    cut.Q.value = -3.0103;
+    output = cut;
+    level = ac.createGain();
+    level.gain.value = 0;
+    cut.connect(level).connect(ac.destination);
+    ac.addEventListener("statechange", () => {
+      if (ac.state === "interrupted" && running) pause();
+    });
+  }
+  function part(i) {
+    if (i < 0 || i >= pageStarts.length - 1) return;
+    const prev = cache.get(i);
+    if (prev) return prev;
+    const record = {buffer:null};
+    cache.set(i,record);
+    const url = folder + String(i).padStart(2,"0") + ".m4a";
+    record.pending = (async () => {
+      let error;
+      for (let n=0;n<3;n++) {
+        try {
+          const abort = new AbortController();
+          record.controller=abort;
+          const timeout=setTimeout(()=>abort.abort(),12000);
+          let bytes;
+          try {
+            const response=await fetch(url,{signal:abort.signal});
+            if(!response.ok)throw Error("Field " + response.status);
+            bytes=await response.arrayBuffer();
+          } finally {clearTimeout(timeout);}
+          if (cache.get(i)!==record) return;
+          const buffer=await ac.decodeAudioData(bytes);
+          if (cache.get(i)!==record) return;
+          const length=pageStarts[i+1]-pageStarts[i]+2*handle+(toOrgan(i)?continuation:0);
+          if (buffer.numberOfChannels!==2 || Math.abs(buffer.duration-length)>.08) throw Error("Field duration");
+          record.buffer=buffer;
+          return buffer;
+        } catch(e) {
+          if(cache.get(i)!==record)return;
+          error=e;
+          if(n<2)await new Promise(done=>setTimeout(done,350*(n+1)));
+        }
       }
-      if(Number(seek.value)!==position)seek.value = position;
-    }
-    if (track.dataset.now !== String(index)) {
-      const c = clips[index];
-      track.dataset.now = index;
-      track.href = "https://www.youtube.com/watch?v="+c.id;
-      track.textContent = c.name;
-      track.title = "Jean Rondeau · "+c.title+" on YouTube";
-      track.setAttribute("aria-label",track.title);
-    }
+      record.error=error;
+    })();
+    return record;
   }
-  function state(name, play, msg="") {
-    phase = name;
-    running = play;
-    say(msg);
-    paint();
+  function forget(i) {
+    const rec=cache.get(i);
+    cache.delete(i);
+    if(rec && !rec.buffer)rec.controller?.abort();
   }
-
-  // The embed is the only master. A muted player may still report a
-  // nonzero slider position. Never raise the street on an unknown reading.
-  // More room for the street under the sustained organ than under the
-  // harpsichord. Ease into that level only once the second piece starts.
-  const harpsichordTrim = .60, organTrim = .72;
-  // Short, fixed gain rides on the walk clock. Begin fade, reach trim,
-  // release, return to normal (seconds), amount to pull back (dB).
-  const rides = [
-    [5.03, 5.39, 6.26, 6.44, 5],
-    [279, 283, 286.9, 289.3, 4],
-    [449, 451.2, 461.2, 465.2, 5],
-    [761, 768.4, 775, 780.2, 5.5]
-  ];
-  function trimAt(t) {
-    const entry = Math.min(1,Math.max(0,(t-nextIn)/1.6));
-    const streetTrim = harpsichordTrim + (organTrim-harpsichordTrim)*entry;
-    for (const [a,b,c,d,db] of rides) {
-      if (t <= a || t >= d) continue;
-      const x = Math.min(1,(t-a)/(b-a),(d-t)/(d-c));
-      return streetTrim * 10 ** (-db * (.5-.5*Math.cos(Math.PI*x)) / 20);
+  function keepNear(i) {
+    for(const k of cache.keys())if(k<i-1||k>i+1)forget(k);
+  }
+  function soundAt() {
+    if (!sourceClock) return null;
+    return sourceClock.pos+(ac.currentTime-sourceClock.start)*sourceClock.rate;
+  }
+  function addSection(i,record) {
+    if(!sourceClock||!record?.buffer||nodes.has(i))return;
+    const {start,pos,rate} = sourceClock;
+    const lo=pageStarts[i]-(i&&pageStarts[i]!==nextIn?blend:0);
+    const hi=pageStarts[i+1]+(toOrgan(i)?continuation:pageStarts[i+1]<end?blend:0);
+    const at=t=>start+(t-pos)/rate;
+    const from=Math.max(lo,pos+(ac.currentTime-start)*rate,pos);
+    if (from>=hi) return;
+    const node=ac.createBufferSource(), edge=ac.createGain();
+    node.buffer=record.buffer;
+    node.playbackRate.value=rate;
+    node.connect(edge).connect(output);
+    const when=at(from);
+    const fade=edge.gain;
+    if (i && nodes.has(i-1) && from < lo+2*blend) {
+      fade.setValueAtTime((from-lo)/(2*blend),when);
+      fade.linearRampToValueAtTime(1,at(lo+2*blend));
+    } else if (!nodes.size) {
+      fade.setValueAtTime(0,when);
+      fade.linearRampToValueAtTime(1,Math.min(when+.012,at(hi)));
     }
-    return streetTrim;
+    if(hi<end && hi-from>2*blend){
+      fade.setValueAtTime(1,at(hi-2*blend));
+      fade.linearRampToValueAtTime(0,at(hi));
+    }
+    const dispose=()=>{if(nodes.get(i)?.node===node)nodes.delete(i);node.disconnect();edge.disconnect();};
+    node.onended=dispose;
+    nodes.set(i,{node,edge});
+    node.start(when,handle+(from-pageStarts[i]));
+    node.stop(at(hi));
   }
-  function master() {
+  const rides = [[5.03,5.39,6.26,6.44,5],[279,283,286.9,289.3,4],[449,451.2,461.2,465.2,5],[761,768.4,775,780.2,5.5]];
+  function balance(t) {
+    let volume=0;
     try {
-      if (yt?.isMuted() !== false) return 0;
-      const v = yt.getVolume();
-      return Number.isFinite(v) && v >= 0 && v <= 100 ? v / 100 : 0;
-    } catch { return 0; }
+      const v=yt.getVolume();
+      if(yt.isMuted()===false && Number.isFinite(v) && v>=0 && v<=100)volume=v/100;
+    } catch {}
+    let trim=.60+.12*Math.max(0,Math.min(1,(t-nextIn)/1.6));
+    for (const [a,b,c,d,db] of rides) {
+      if (t<=a||t>=d)continue;
+      const x=Math.min(1,(t-a)/(b-a),(d-t)/(d-c));
+      trim*=10**(-db*(.5-.5*Math.cos(Math.PI*x))/20);
+    }
+    setLevel(trim*volume);
   }
-  function volume(audible) {
-    const v = audible ? trimAt(field.currentTime) * master() : 0;
-    if(targetVolume===v)return;
-    targetVolume=v;
-    if (streetGain) {
-      const gain = streetGain.gain, now = context.currentTime;
-      if (v === 0) gain.setValueAtTime(0,now);
-      else gain.setTargetAtTime(v,now,.008);
-    } else {
-      // Some mobile browsers ignore volume writes. In that case do not
-      // let a full-level field recording escape the master.
-      if (!v) field.muted = true;
-      field.volume = v;
-      field.muted = !v || Math.abs(field.volume-v) > .0001;
-    }
+  function setLevel(val) {
+    if(!level||target===val)return;
+    target=val;
+    const g=level.gain, now=ac.currentTime;
+    if(val===0){g.cancelScheduledValues(now);g.setValueAtTime(0,now);}
+    else g.setTargetAtTime(val,now,.008);
   }
-  function prepareField() {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!context && Audio) {
-      try {
-        context = new Audio();
-        streetGain = context.createGain();
-        streetGain.gain.value = 0;
-        // Roll off capsule rumble on the street recording alone.
-        const cut = context.createBiquadFilter();
-        cut.type = "highpass";
-        cut.frequency.value = 60;
-        cut.Q.value = -3.0103; // Web Audio high-pass Q in dB
-        cut.connect(streetGain);
-        streetGain.connect(context.destination);
-        mediaNode = context.createMediaElementSource(field);
-        mediaNode.connect(cut);
-        field.volume = 1;
-        field.muted = false;
-        targetVolume = 0;
-      } catch {
-        streetGain = null;
-      }
+  function yieldToOrgan() {
+    // The tail is the unlooped street immediately beyond 16:32. Release it
+    // when Couperin actually starts. Do not move the musical entry point.
+    const now=ac.currentTime;
+    for(const {node,edge} of nodes.values()){
+      edge.gain.cancelScheduledValues(now);
+      edge.gain.setValueAtTime(edge.gain.value,now);
+      edge.gain.linearRampToValueAtTime(0,now+.018);
+      node.stop(now+.018);
     }
-    if (context?.state === "suspended") context.resume().catch(()=>{});
-    // A tap authorizes the street element now, before the remote video is ready.
-    if (!warming && field.paused && !fieldLost) {
-      warming = true;
-      volume(false);
-      field.play().then(()=>{
-        if (phase !== "playing" && phase !== "gap") field.pause();
-      }).catch(()=>{}).finally(()=>{warming=false;});
-    }
+    nodes.clear();sourceClock=null;handingOff=false;
   }
   function hold() {
-    volume(false);
-    if (!field.paused) field.pause();
-  }
-  function follow(at, hard=false, rate=1) {
-    if (fieldLost || !running || scrubbing) return;
-    if (field.readyState < 1) return;
-    const delta = at - field.currentTime;
-    const now = clock();
-    if (hard || (!field.seeking && Math.abs(delta) > .15 && now-lastHardCorrection > .45)) {
-      field.currentTime = clamp(at);
-      lastHardCorrection = now;
+    handingOff=false;
+    setLevel(0);
+    for(const {node,edge} of nodes.values()){
+      node.onended=null;
+      node.stop();node.disconnect();edge.disconnect();
     }
-    if (field.playbackRate !== rate) field.playbackRate = rate;
-    volume(true);
-    if (field.paused && !field.ended) {
-      field.play().catch(e=>{
-        if (e.name !== "AbortError" && running) {
-          pause("Tap Resume to include the street.");
-        }
-      });
+    nodes.clear();
+    sourceClock=null;
+  }
+  // The video reports positions at irregular intervals. A stale observation
+  // is not a seek. Require a sustained discontinuity, never chase each sample.
+  let badSince;
+  function follow(at,rate=1) {
+    if(!running||!ac||!yt)return;
+    let t=soundAt();
+    if (t!==null){
+      const error=at-t;
+      if(Math.abs(error)<.32)badSince=null;
+      else if(badSince==null)badSince=clock();
+      if(sourceClock.rate!==rate || Math.abs(error)>1.15 ||
+         (badSince!=null && clock()-badSince>.65)) {
+        hold(); t=null;
+      }
     }
-  }
-  field.addEventListener("error",()=>{fieldLost=true;paint();});
-
-  function youTube(){
-    if (window.YT?.Player) return Promise.resolve(window.YT);
-    if (!api) api = new Promise((resolve,reject)=>{
-      const tag=document.createElement("script");
-      const prior=window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady=()=>{
-        resolve(window.YT);
-        if (typeof prior==="function") prior();
-      };
-      tag.src="https://www.youtube.com/iframe_api";
-      tag.referrerPolicy="strict-origin-when-cross-origin";
-      tag.onerror=()=>{api=null;tag.remove();reject(Error("Could not load YouTube"));};
-      document.head.append(tag);
-    });
-    return api;
-  }
-  function depart(done=false){
-    ++generation;
-    clearTimeout(watch);
-    clearInterval(timer);
-    hold();
-    scrubbing=false;
-    if (yt) {try {yt.destroy();}catch{}}
-    yt = null;
-    allowNative=false;
-    screen.replaceChildren();
-    dock.hidden=true;
-    document.documentElement.classList.remove("walk-open");
-    position=done?end:0;
-    state(done?"ended":"idle",false);
-  }
-  function fallbackToLinks(error){
-    if(error?.data)fallback.dataset.youtubeError=String(error.data);
-    if(error?.data===5 && yt) {
-      hold();
-      clearTimeout(watch);
-      clearInterval(timer);
-      scrubbing=false;
-      allowNative=false;
-      state("retry",false,"YouTube stopped. Retry here or open the recording.");
+    const i=pageFor(phase==="gap"?Math.min(nextIn-.0001,t??at):t??at);
+    keepNear(i);
+    const rec=part(i);
+    if(rec.error)return soundFailure();
+    if (!rec.buffer) {
+      if(sourceClock)hold();
+      setLevel(0);
+      say("Loading the walk…");
       return;
     }
-    depart();
-    start.hidden=true;
+    if (!sourceClock) {
+      sourceClock={pos:at,start:ac.currentTime,rate};
+      badSince=null;
+      say("");
+    }
+    addSection(i,rec);
+    const next=part(i+1);
+    if (!toOrgan(i)&&next?.buffer) addSection(i+1,next);
+    balance(t??at);
+  }
+  const preflight=phoneKit||matchMedia("(pointer: coarse)").matches;
+  function expand(val) {
+    open=val;
+    dock.classList.toggle("active",val);
+    screen.hidden=desk.hidden=dismiss.hidden=!val;
+    document.documentElement.classList.toggle("walk-open",val);
+    button.setAttribute("aria-expanded",String(val));
+    button.setAttribute("aria-describedby",val?"walk-status":"colophon");
+  }
+  // Use the very same words that appear between the paragraphs. The reading
+  // positions are estimates. Never scroll the page to keep up with the clock.
+  const line=get("walk-line");
+  let impressions,shown;
+  function mark(at){
+    if(!impressions) impressions=Array.from(document.querySelectorAll(".passage-quote"),el=>({
+      at:Number(el.dataset.at),words:el.querySelector("i").textContent
+    }));
+    let currentLine=impressions[0];
+    for(const other of impressions){
+      if(other.at>at)break;
+      currentLine=other;
+    }
+    const changed=shown!==currentLine;
+    if(changed) {
+      shown=currentLine;
+      line.textContent=currentLine.words;
+    }
+    const sec=Math.floor(at);
+    if(sec!==previousSecond||changed){
+      time.textContent=fmt(sec);
+      seek.setAttribute("aria-valuetext",spoken(sec)+" of 16:32 · "+clips[clipAt(at)].name+" · "+currentLine.words);
+      previousSecond=sec;
+    }
+    const x=(at/end)*120;
+    get("walk-point").setAttribute("transform","translate("+x.toFixed(1)+" 0)");
+    get("walk-fill").setAttribute("width",x.toFixed(1));
+  }
+  function paint() {
+    const waiting=phase==="preparing";
+    const word=phase==="ended"?"Play again":phase==="retry"?"Retry":waiting?"Loading…":
+      phase==="idle"?"Play":running?"Pause":"continue.";
+    const title=(phase==="idle"?"Play the walk, 16 minutes 32 seconds":word)+" · Jean Rondeau and the Bowery";
+    if(title!==previousTitle){
+      previousTitle=title;
+      button.disabled=waiting;
+      button.setAttribute("aria-label",title);
+      button.title=title;
+      copy.textContent=word;
+    }
+    if(previousPhase!==phase){
+      previousPhase=phase;
+      figure.dataset.phase=phase;
+      seek.disabled=!ready||!readyField||!open;
+    }
+    if(!scrubbing && open) {
+      mark(position);
+      if(Math.abs(Number(seek.value)-position)>.08)seek.value=position;
+    }
+    if(track.dataset.now!==String(index)){
+      track.dataset.now=String(index);
+      track.title="Jean Rondeau · "+clips[index].title;
+    }
+  }
+  function set(state,play,text=""){
+    phase=state;running=play;
+    say(text);paint();
+  }
+  function watch(){
+    if(!tick)tick=setInterval(pulse,55);
+  }
+  function clearTimers(){
+    clearTimeout(timeout);clearTimeout(busy);clearInterval(tick);tick=0;
+  }
+  function reset(destroy=false){
+    clearTimers();
+    hold();running=allowNative=scrubbing=false;
+    pendingSeek=null;
+    if(destroy){
+      ++generation;ready=false;
+      if(yt)try{yt.destroy();}catch{}
+      yt=null;screen.replaceChildren();
+    }
+    expand(false);
+  }
+  function depart(done=false){
+    reset();
+    position=done?end:0;
+    index=0;
+    set(done?"ended":"idle",false);
+    if(ready&&yt){
+      yt.pauseVideo();
+      yt.cueVideoById(params(0));
+    }
+    for(const k of cache.keys())if(k!==0)forget(k);
+    if(preflight && !cache.has(0))part(0);
+  }
+  function failure(reason,code) {
+    const waiting=phase==="preparing"&&!open;
+    reset(true);
+    for(const k of cache.keys())if(cache.get(k).error)forget(k);
+    if(code)fallback.dataset.youtubeError=String(code);
+    set("retry",false);
     fallback.hidden=false;
-    byId("walk-message").textContent="The walk needs the YouTube player. Reload to try again, or open the performances on YouTube.";
+    message.textContent=reason;
+    if(waiting)button.setAttribute("aria-label","Retry loading the walk");
   }
-
-  // The player is the clock during each performance. The gap is timed from
-  // the last advancing Froberger position to the inferred start of the organ.
+  function soundFailure(){failure("The street recording couldn’t load. Try again here.");}
+  function blocked(){
+    if(!open||!yt||phase==="playing"||!running)return;
+    hold();allowNative=true;
+    set("blocked",false,"Tap play in the video.");
+  }
+  function params(t){
+    const c=clips[clipAt(t)];
+    return {videoId:c.id,startSeconds:t-c.at,endSeconds:c.out-c.at};
+  }
+  function current(){
+    if(!yt||!ready)return null;
+    const c=clips[index];
+    const url=yt.getVideoUrl?.()||"",d=yt.getDuration(),t=yt.getCurrentTime();
+    if(url&&!url.includes(c.id))return null;
+    if(!Number.isFinite(t)||!d||(Math.abs(d-c.duration)>2&&Math.abs(d-(c.out-c.at))>2))return null;
+    return c.at+Math.max(0,t);
+  }
   function gapTime(){
-    return Math.min(nextIn,gapPosition+(running?Math.max(0,clock()-gapAt):0));
+    if(!running)return gapPos;
+    const now=soundAt()??(gapPos+Math.max(0,clock()-gapStart));
+    return Math.min(nextIn,Math.max(gapPos,now));
   }
-  function gap(at,play){
-    position=gapPosition=Math.min(nextIn,Math.max(firstEnd,at));
-    gapAt=clock();
-    index=1;
-    allowNative=false;
-    state("gap",play,play?"Between pieces":"Paused");
-    if(play)follow(position,true);else hold();
-    yt.cueVideoById({videoId:clips[1].id,startSeconds:0,endSeconds:end-nextIn});
+  function gap(t,play){
+    gapStart=clock();gapPos=position=Math.max(firstEnd,t);
+    index=1;pendingSeek=null;allowNative=false;
+    set("gap",play,play?"Between pieces":"");
+    if(play)follow(position);else hold();
+    yt.cueVideoById(params(nextIn));
   }
-  function finishClip(){
-    if (index===0)gap(firstEnd,true);
+  function finish(){
+    if(index===0)gap(firstEnd,true);
     else depart(true);
   }
-  function cue(at,play){
-    position=clamp(at);
-    if (position>=end) {depart(true);return;}
-    if (between(position)) {gap(position,play);return;}
-    const sameVideo=phase!=="opening" && index===clipAt(position) && current()!==null;
-    index=clipAt(position);
-    const clip=clips[index];
+  function starting() {
+    clearTimeout(busy);
+    set("starting",true,"Starting…");
+    busy=setTimeout(()=>{
+      if(!open||!running||!yt)return;
+      if(phase==="starting"&&yt.getPlayerState()!==1)blocked();
+      else if(phase==="buffer"&&yt.getPlayerState()!==1)say("Waiting for YouTube…");
+    },10000);
+  }
+  function cue(t,play){
+    const at=position=limit(t);
+    if(at>=end){depart(true);return;}
     hold();
-    allowNative=false;
-    const params={videoId:clip.id,startSeconds:position-clip.at,endSeconds:clip.out-clip.at};
-    seekUntil=clock()+.6;
-    if(play && inFrame()){
-      state("starting",true,"Waiting for YouTube…");
-      if(sameVideo) {
-        yt.seekTo(params.startSeconds,true);
+    part(pageFor(at));
+    if(gapAt(at)){gap(at,play);return;}
+    const same=index===clipAt(at) && current()!==null && phase!=="gap";
+    index=clipAt(at);
+    pendingSeek={at,until:clock()+1.2};allowNative=false;
+    if(play&&inFrame()){
+      starting();
+      if(same) {
+        yt.seekTo(at-clips[index].at,true);
         if(yt.getPlayerState()!==1)yt.playVideo();
-      }else yt.loadVideoById(params);
+      } else yt.loadVideoById(params(at));
     }else{
-      state("cued",false,"Paused");
-      yt.cueVideoById(params);
+      set("paused",false);
+      yt.cueVideoById(params(at));
       allowNative=true;
     }
   }
-  function current(){
-    if (!yt) return null;
-    const clip=clips[index];
-    const url=yt.getVideoUrl?.()||"";
-    if(url && !url.includes(clip.id)) return null;
-    const duration=yt.getDuration();
-    const t=yt.getCurrentTime();
-    if(!Number.isFinite(t) || !duration || (Math.abs(duration-clip.duration)>2 && Math.abs(duration-(clip.out-clip.at))>2))return null;
-    return clip.at+Math.max(0,t);
+  function pause(msg=""){
+    if(!open||!running)return;
+    if(phase==="gap"){
+      position=gapPos=gapTime();
+      hold();set("gap",false,msg);return;
+    }
+    if(!ready||!readyField){reset(true);set("idle",false);return;}
+    if(phase==="playing")position=limit(current()??position);
+    hold();allowNative=false;pendingSeek=null;
+    set("paused",false,msg);
+    yt.pauseVideo();
+  }
+  function playing() {
+    if(!open||!yt||!ready||!readyField||scrubbing)return;
+    if(!running&&!allowNative){yt.pauseVideo();return;}
+    if(!inFrame()){
+      if(running)pause();else yt.pauseVideo();
+      return;
+    }
+    const at=current();
+    if(at===null){
+      if(phase!=="buffer"){if(!handingOff)hold();set("buffer",true,handingOff?"":"Waiting for YouTube…");}
+      return;
+    }
+    if(pendingSeek){
+      if(clock()<pendingSeek.until&&Math.abs(at-pendingSeek.at)>.65)return;
+      pendingSeek=null;
+    }
+    if(at>=clips[index].out){finish();return;}
+    if(handingOff)yieldToOrgan();
+    position=at;allowNative=true;observedAt=clock();
+    if(phase!=="playing")set("playing",true);
+    follow(at,yt.getPlaybackRate()||1);
+    paint();
   }
   function onState(id){
-    if (!yt || phase==="idle" || phase==="ended" || phase==="opening" || phase==="retry" || scrubbing) return;
-    if (phase==="gap") {
-      if(id===1 && current()!==null) {
-        position=nextIn;
-        state("playing",true);
-        follow(position,true);
+    if(!open||!ready||!readyField||!yt||scrubbing)return;
+    if(phase==="gap"){
+      if(id===1&&current()!==null){
+        if(running){pendingSeek=null;playing();}else yt.pauseVideo();
       }
       return;
     }
     if(id===1){
-      if(!running&&!allowNative) {yt.pauseVideo();return;}
-      const at=current();
-      if(at===null) {hold();state("buffer",true,"Waiting for YouTube…");return;}
-      if (!inFrame()){pause();return;}
-      allowNative=true;
-      position=at;
-      state("playing",true);
-      if (at>=clips[index].out){finishClip();return;}
-      follow(at,true,yt.getPlaybackRate()||1);
-    }else if(id===2 && (phase==="playing" || (phase==="buffer" && allowNative))){
-      const at=current();
-      if(at!==null) position=clamp(at);
-      hold();
-      allowNative=true;
-      state("paused",false);
-    }else if(id===3 && running){
-      hold();state("buffer",true,"Waiting for YouTube…");
-    }else if(id===0 && running && (phase==="playing" || phase==="buffer")){
-      finishClip();
+      playing();
+    }else if(id===2){
+      if(phase==="playing"||(phase==="buffer"&&allowNative&&!pendingSeek)){
+        position=limit(current()??position);
+        hold();set("paused",false);
+      }
+      if(phase==="paused")allowNative=true;
+    }else if(id===3&&running){
+      if(!handingOff)hold();
+      set("buffer",true,handingOff?"":"Buffering…");
+    }else if(id===0&&running&&(phase==="playing"||phase==="buffer")&&!pendingSeek){
+      finish();
     }
   }
   function pulse(){
-    if(!yt||!running)return;
-    if(scrubbing){
-      volume(phase==="gap" || (phase==="playing" && yt.getPlayerState()===1));
-      return;
-    }
+    if(!yt||!ready||!open||!running||scrubbing)return;
     if(phase==="gap"){
       position=gapTime();
       if(position>=nextIn-.0005){
-        position=nextIn;hold();
-        if(!inFrame()){state("cued",false,"Paused");return;}
-        state("starting",true,"Waiting for YouTube…");
+        position=nextIn;
+        if(!inFrame()){hold();set("paused",false);return;}
+        handingOff=true;
+        starting();say("");
+        // Cue the organ once, while the street continues through the rest.
         if(yt.getPlayerState()===5)yt.playVideo();
-        else cue(position,true);
+        else yt.loadVideoById(params(position));
       }else follow(position);
-      paint();
-      return;
+      paint();return;
     }
-    if(phase==="opening")return;
-    if(phase==="buffer"||phase==="starting"){
-      if (yt.getPlayerState()===1 && current()!==null && clock()>=seekUntil) onState(1);
-      return;
+    if(handingOff)balance(nextIn);
+    const id=yt.getPlayerState();
+    if(phase==="playing"||phase==="buffer"||phase==="starting"){
+      if(id===1)playing();
+      else if(phase==="playing"&&clock()-observedAt>.20){
+        hold();
+        if(id===2||id===0)onState(id);
+        else set("buffer",true,"Buffering…");
+      }
     }
-    if(phase!=="playing") return;
-    if(yt.getPlayerState()!==1) {hold();return;}
-    const at=current();
-    if(at===null){hold();return;}
-    if(at>=clips[index].out) {finishClip();return;}
-    position=at;
-    follow(position,false,yt.getPlaybackRate()||1);
-    paint();
   }
-  function blocked(){
-    if(!yt)return;
-    hold();allowNative=true;
-    state("cued",false,"Press play in the video.");
+  function youtube(){
+    if(window.YT?.Player)return Promise.resolve(window.YT);
+    if(api)return api;
+    api=new Promise((resolve,reject)=>{
+      const tag=document.createElement("script"), prior=window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady=()=>{
+        resolve(window.YT);
+        if(typeof prior==="function")prior();
+      };
+      tag.src="https://www.youtube.com/iframe_api";
+      tag.referrerPolicy="strict-origin-when-cross-origin";
+      tag.onerror=()=>{api=null;tag.remove();reject(Error("YouTube API"));};
+      document.head.append(tag);
+    });
+    return api;
   }
-  function pause(msg=""){
-    if(phase==="gap"){
-      position=gapPosition=gapTime();
-      hold();state("gap",false,msg);return;
-    }
-    if(phase==="opening"){depart();return;}
-    if(!yt||!running)return;
-    if(phase==="playing")position=clamp(current()??position);
-    hold();
-    allowNative=true;
-    state("paused",false,msg);
-    yt.pauseVideo();
-  }
-  function playOrPause(){
-    if(running){pause();return;}
-    if(phase==="retry"){
-      const at=position;
-      depart();
-      open(at);
-      return;
-    }
-    if(!yt){open();return;}
-    if(!inFrame()){say("Bring the player into view to resume.");return;}
-    prepareField();
-    if(phase==="gap"){
-      gapAt=clock();
-      gapPosition=position;
-      state("gap",true,"Between pieces");
-      follow(position,true);return;
-    }
-    allowNative=true;
-    state("starting",true,"Waiting for YouTube…");
-    yt.playVideo();
-  }
-  function open(at=0){
+  function prepare(startNow=false){
     const token=++generation;
-    position=at;index=clipAt(at);allowNative=false;
-    delete fallback.dataset.youtubeError;
-    dock.hidden=false;
-    document.documentElement.classList.add("walk-open");
-    state("opening",true,"Loading YouTube…");
-    prepareField();
-    watch=setTimeout(()=>{if(generation===token && phase==="opening")fallbackToLinks();},18000);
+    fallback.hidden=true;delete fallback.dataset.youtubeError;
+    ready=readyField=false;
+    index=clipAt(position);
+    set(startNow?"opening":"preparing",startNow,startNow?"Loading…":"");
+    try {
+      prepareSound();
+      if(startNow)ac.resume().catch(()=>{if(token===generation)soundFailure();});
+    }catch{return soundFailure();}
+    timeout=setTimeout(()=>{
+      if(token===generation){
+        if(!window.YT?.Player)api=null;
+        failure("The walk is taking too long to load. Please try again.");
+      }
+    },17000);
+    let prepared=false;
+    function check(){
+      if(token!==generation||!ready||!readyField||prepared)return;
+      prepared=true;
+      clearTimeout(timeout);
+      if(startNow&&open){if(running)begin();}
+      else set(position>=end?"ended":"idle",false);
+    }
+    part(pageFor(position)).pending.then(buffer=>{
+      if(token!==generation)return;
+      if(!buffer)return soundFailure();
+      readyField=true;check();
+    });
     const frame=document.createElement("iframe");
-    frame.id="walk-video";
-    frame.title="Jean Rondeau · Froberger and Couperin on YouTube";
+    frame.id="walk-video";frame.title="Jean Rondeau · Froberger and Couperin on YouTube";
     frame.referrerPolicy="strict-origin-when-cross-origin";
-    frame.allow="autoplay; encrypted-media; gyroscope; picture-in-picture; web-share";
+    frame.allow="autoplay; encrypted-media; picture-in-picture; web-share";
     frame.allowFullscreen=true;
+    frame.width="220";frame.height="200";
     const url=new URL("https://www.youtube-nocookie.com/embed/"+clips[index].id);
-    url.searchParams.set("playsinline","1");
-    url.searchParams.set("enablejsapi","1");
-    url.searchParams.set("end",Math.ceil(clips[index].out-clips[index].at));
+    url.searchParams.set("playsinline","1");url.searchParams.set("enablejsapi","1");
+    url.searchParams.set("end",String(Math.ceil(clips[index].out-clips[index].at)));
     url.searchParams.set("origin",location.origin);
     frame.src=url.href;
     screen.replaceChildren(frame);
-    youTube().then(YT=>{
+    youtube().then(YT=>{
       if(token!==generation)return;
       yt=new YT.Player(frame,{events:{
-        onReady(){if(token===generation){
-          clearTimeout(watch);
-          timer=setInterval(pulse,32);
-          if(position!==0 || !inFrame()){cue(position,true);return;}
-          state("starting",true,"Waiting for YouTube…");
-          if(yt.getPlayerState()===1)onState(1);
-          else yt.playVideo();
-        }},
+        onReady(){if(token===generation){ready=true;check();}},
         onStateChange(e){if(token===generation)onState(e.data);},
         onPlaybackRateChange(){if(token===generation)pulse();},
-        onError(e){if(token===generation)fallbackToLinks(e);},
-        onAutoplayBlocked(){if(token===generation)blocked();}
+        onAutoplayBlocked(){if(token===generation)blocked();},
+        onError(e){if(token===generation)failure("YouTube couldn’t play the recording. Try again or open the performance.",e.data);}
       }});
-    }).catch(()=>{if(token===generation)fallbackToLinks();});
+    }).catch(()=>{if(token===generation)failure("The walk needs a connection to YouTube.");});
   }
-  primary.addEventListener("click",playOrPause);
-  toggle.addEventListener("click",playOrPause);
-  byId("walk-close").addEventListener("click",()=>{depart();primary.focus({preventScroll:true});});
+  function begin(){
+    if(!inFrame()){allowNative=true;set("paused",false,"Bring the player into view.");return;}
+    watch();
+    allowNative=true;
+    if(phase==="gap"){
+      gapStart=clock();gapPos=position;
+      set("gap",true,"Between pieces");follow(position);return;
+    }
+    if(position>0&&phase==="opening"){cue(position,true);return;}
+    starting();
+    yt.playVideo();
+  }
+  button.addEventListener("click",()=>{
+    if(running){pause();return;}
+    if(position>=end)position=0;
+    expand(true);
+    if(!ready||!readyField||!yt){prepare(true);return;}
+    // Both calls are made in the real tap. Do not await a network operation,
+    // a "canplay" event, or even the audio context promise before playVideo.
+    const token=generation;
+    ac.resume().catch(()=>{if(token===generation&&open&&running)pause("Tap continue to resume.");});
+    begin();
+  });
+  dismiss.addEventListener("click",()=>{
+    if(ready&&readyField)depart();
+    else {reset(true);position=index=0;set("idle",false);if(preflight)prepare();}
+    button.focus({preventScroll:true});
+  });
   seek.addEventListener("input",()=>{
-    if(!yt || phase==="opening" || phase==="retry"){seek.value=position;return;}
+    if(!open||!ready||!readyField||!yt)return;
+    if(!scrubbing)hold();
     scrubbing=true;
-    lastSecond=null;
-    time.textContent=fmt(Number(seek.value));
-    seek.setAttribute("aria-valuetext",fmt(Number(seek.value))+" of 16:32");
+    mark(Number(seek.value));
   });
   seek.addEventListener("change",()=>{
-    if(!scrubbing || !yt)return;
-    scrubbing=false;
-    cue(Number(seek.value),running);
+    if(!scrubbing||!ready||!readyField||!yt)return;
+    scrubbing=false;cue(Number(seek.value),running);
   });
-  seek.addEventListener("pointercancel",()=>{scrubbing=false;paint();});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden && running)pause();});
-  window.addEventListener("pagehide",()=>{if(yt||running)depart();});
+  seek.addEventListener("pointercancel",()=>{
+    scrubbing=false;paint();
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden&&running)pause();
+    else if(!document.hidden&&preflight&&!yt&&phase==="idle")prepare();
+  });
+  window.addEventListener("pagehide",()=>{
+    if(running)pause();
+    reset(true);
+    position=index=0;set("idle",false);
+    for(const k of cache.keys())forget(k);
+  });
+  window.addEventListener("pageshow",e=>{
+    if(e.persisted&&preflight&&!document.hidden&&!yt&&phase==="idle")prepare();
+  });
+  dock.hidden=false;
+  fallback.hidden=true;
+  figure.classList.add("enabled");
   paint();
+  if(preflight&&!document.hidden)prepare();
 })();
 </script>
-<div align="center" class="printer-flower headpiece" role="img" aria-label="A flower between two descending sprays of leaves." data-cut="descente"><svg xmlns="http://www.w3.org/2000/svg" width="119" height="44.64" viewBox="0 0 119 45" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14 5h3v1h-3zM11 6h3v1h-3zM17 6h2v1h-2zM87 6h2v1h-2zM12 7h3v1h-3zM16 7h1v1h-1zM18 7h2v1h-2zM35 7h4v1h-4zM81 7h4v1h-4zM87 7h1v1h-1zM91 7h1v1h-1zM8 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM19 8h2v1h-2zM33 8h3v1h-3zM38 8h2v1h-2zM79 8h2v1h-2zM10 9h3v1h-3zM14 9h1v1h-1zM18 9h1v1h-1zM20 9h2v1h-2zM32 9h2v1h-2zM39 9h1v1h-1zM78 9h1v1h-1zM88 9h3v1h-3zM9 10h2v1h-2zM13 10h1v1h-1zM15 10h1v1h-1zM20 10h2v1h-2zM31 10h2v1h-2zM39 10h1v1h-1zM77 10h1v1h-1zM85 10h3v1h-3zM91 10h4v1h-4zM103 10h1v1h-1zM6 11h1v1h-1zM14 11h1v1h-1zM21 11h2v1h-2zM30 11h2v1h-2zM35 11h1v1h-1zM38 11h2v1h-2zM59 11h1v1h-1zM76 11h1v1h-1zM83 11h3v1h-3zM89 11h1v1h-1zM92 11h1v1h-1zM95 11h2v1h-2zM102 11h2v1h-2zM7 12h1v1h-1zM11 12h5v1h-5zM17 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM30 12h2v1h-2zM34 12h5v1h-5zM75 12h1v1h-1zM82 12h2v1h-2zM86 12h1v1h-1zM88 12h1v1h-1zM90 12h1v1h-1zM93 12h1v1h-1zM97 12h5v1h-5zM103 12h1v1h-1zM2 13h1v1h-1zM4 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM12 13h3v1h-3zM16 13h1v1h-1zM18 13h1v1h-1zM22 13h2v1h-2zM29 13h3v1h-3zM34 13h1v1h-1zM36 13h2v1h-2zM75 13h1v1h-1zM81 13h1v1h-1zM84 13h1v1h-1zM86 13h1v1h-1zM94 13h1v1h-1zM96 13h1v1h-1zM100 13h1v1h-1zM102 13h1v1h-1zM3 14h3v1h-3zM9 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM23 14h1v1h-1zM29 14h3v1h-3zM34 14h1v1h-1zM74 14h1v1h-1zM80 14h1v1h-1zM83 14h1v1h-1zM88 14h6v1h-6zM97 14h1v1h-1zM99 14h1v1h-1zM102 14h1v1h-1zM4 15h2v1h-2zM10 15h3v1h-3zM14 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h2v1h-2zM29 15h3v1h-3zM34 15h2v1h-2zM59 15h1v1h-1zM74 15h1v1h-1zM80 15h1v1h-1zM82 15h1v1h-1zM86 15h2v1h-2zM89 15h1v1h-1zM91 15h1v1h-1zM94 15h1v1h-1zM98 15h1v1h-1zM101 15h1v1h-1zM6 16h4v1h-4zM13 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM24 16h2v1h-2zM30 16h3v1h-3zM36 16h1v1h-1zM58 16h3v1h-3zM74 16h1v1h-1zM79 16h1v1h-1zM81 16h1v1h-1zM84 16h3v1h-3zM88 16h1v1h-1zM90 16h1v1h-1zM92 16h1v1h-1zM96 16h2v1h-2zM100 16h1v1h-1zM18 17h3v1h-3zM22 17h1v1h-1zM24 17h3v1h-3zM31 17h5v1h-5zM37 17h1v1h-1zM39 17h2v1h-2zM52 17h2v1h-2zM57 17h2v1h-2zM60 17h2v1h-2zM65 17h2v1h-2zM74 17h1v1h-1zM79 17h1v1h-1zM83 17h7v1h-7zM91 17h1v1h-1zM93 17h1v1h-1zM95 17h1v1h-1zM99 17h1v1h-1zM20 18h3v1h-3zM24 18h6v1h-6zM32 18h3v1h-3zM38 18h1v1h-1zM41 18h2v1h-2zM53 18h1v1h-1zM55 18h4v1h-4zM60 18h4v1h-4zM65 18h1v1h-1zM74 18h2v1h-2zM77 18h1v1h-1zM81 18h4v1h-4zM91 18h1v1h-1zM94 18h1v1h-1zM109 18h6v1h-6zM4 19h4v1h-4zM16 19h1v1h-1zM19 19h4v1h-4zM24 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM31 19h7v1h-7zM39 19h1v1h-1zM41 19h1v1h-1zM43 19h2v1h-2zM54 19h3v1h-3zM59 19h1v1h-1zM62 19h3v1h-3zM73 19h1v1h-1zM80 19h2v1h-2zM83 19h2v1h-2zM86 19h10v1h-10zM107 19h3v1h-3zM114 19h2v1h-2zM2 20h2v1h-2zM7 20h1v1h-1zM15 20h6v1h-6zM25 20h1v1h-1zM34 20h7v1h-7zM42 20h1v1h-1zM44 20h2v1h-2zM53 20h4v1h-4zM58 20h3v1h-3zM62 20h4v1h-4zM73 20h1v1h-1zM76 20h18v1h-18zM105 20h3v1h-3zM115 20h2v1h-2zM2 21h1v1h-1zM6 21h2v1h-2zM14 21h6v1h-6zM37 21h8v1h-8zM51 21h2v1h-2zM55 21h2v1h-2zM59 21h1v1h-1zM62 21h2v1h-2zM66 21h2v1h-2zM72 21h1v1h-1zM75 21h7v1h-7zM103 21h4v1h-4zM110 21h3v1h-3zM115 21h2v1h-2zM2 22h1v1h-1zM5 22h2v1h-2zM13 22h4v1h-4zM39 22h4v1h-4zM44 22h1v1h-1zM46 22h2v1h-2zM52 22h2v1h-2zM55 22h2v1h-2zM62 22h2v1h-2zM65 22h2v1h-2zM71 22h2v1h-2zM74 22h1v1h-1zM76 22h4v1h-4zM102 22h4v1h-4zM112 22h2v1h-2zM116 22h1v1h-1zM2 23h2v1h-2zM6 23h3v1h-3zM12 23h4v1h-4zM37 23h7v1h-7zM46 23h1v1h-1zM53 23h1v1h-1zM55 23h3v1h-3zM59 23h1v1h-1zM61 23h3v1h-3zM65 23h1v1h-1zM71 23h1v1h-1zM74 23h8v1h-8zM99 23h6v1h-6zM111 23h2v1h-2zM116 23h1v1h-1zM2 24h2v1h-2zM11 24h3v1h-3zM25 24h18v1h-18zM45 24h1v1h-1zM53 24h6v1h-6zM60 24h6v1h-6zM73 24h2v1h-2zM76 24h1v1h-1zM78 24h7v1h-7zM93 24h1v1h-1zM98 24h6v1h-6zM111 24h1v1h-1zM115 24h2v1h-2zM3 25h2v1h-2zM9 25h3v1h-3zM23 25h10v1h-10zM34 25h2v1h-2zM37 25h2v1h-2zM45 25h1v1h-1zM53 25h4v1h-4zM58 25h3v1h-3zM62 25h4v1h-4zM74 25h2v1h-2zM77 25h1v1h-1zM79 25h1v1h-1zM81 25h6v1h-6zM89 25h2v1h-2zM92 25h1v1h-1zM94 25h1v1h-1zM96 25h4v1h-4zM102 25h1v1h-1zM111 25h4v1h-4zM4 26h6v1h-6zM24 26h1v1h-1zM27 26h1v1h-1zM34 26h4v1h-4zM41 26h1v1h-1zM43 26h2v1h-2zM53 26h13v1h-13zM76 26h2v1h-2zM80 26h1v1h-1zM84 26h3v1h-3zM89 26h10v1h-10zM19 27h1v1h-1zM23 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM29 27h7v1h-7zM39 27h1v1h-1zM44 27h1v1h-1zM56 27h1v1h-1zM59 27h1v1h-1zM62 27h1v1h-1zM78 27h2v1h-2zM81 27h1v1h-1zM83 27h5v1h-5zM91 27h4v1h-4zM96 27h1v1h-1zM98 27h4v1h-4zM18 28h1v1h-1zM21 28h2v1h-2zM26 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h3v1h-3zM37 28h1v1h-1zM39 28h1v1h-1zM44 28h1v1h-1zM55 28h1v1h-1zM58 28h3v1h-3zM63 28h1v1h-1zM82 28h1v1h-1zM86 28h3v1h-3zM93 28h2v1h-2zM97 28h1v1h-1zM99 28h1v1h-1zM101 28h1v1h-1zM103 28h1v1h-1zM105 28h1v1h-1zM108 28h5v1h-5zM17 29h1v1h-1zM20 29h1v1h-1zM24 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM31 29h2v1h-2zM36 29h1v1h-1zM38 29h1v1h-1zM44 29h1v1h-1zM59 29h1v1h-1zM83 29h2v1h-2zM87 29h3v1h-3zM94 29h2v1h-2zM98 29h1v1h-1zM100 29h1v1h-1zM102 29h1v1h-1zM104 29h1v1h-1zM106 29h3v1h-3zM113 29h2v1h-2zM16 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM25 30h6v1h-6zM35 30h1v1h-1zM38 30h1v1h-1zM44 30h1v1h-1zM84 30h1v1h-1zM87 30h3v1h-3zM95 30h1v1h-1zM99 30h1v1h-1zM101 30h1v1h-1zM103 30h1v1h-1zM105 30h1v1h-1zM107 30h1v1h-1zM109 30h1v1h-1zM113 30h3v1h-3zM16 31h1v1h-1zM18 31h1v1h-1zM22 31h1v1h-1zM24 31h1v1h-1zM32 31h1v1h-1zM34 31h1v1h-1zM37 31h1v1h-1zM43 31h1v1h-1zM81 31h2v1h-2zM84 31h1v1h-1zM87 31h3v1h-3zM95 31h2v1h-2zM100 31h1v1h-1zM102 31h1v1h-1zM104 31h1v1h-1zM106 31h1v1h-1zM108 31h1v1h-1zM110 31h1v1h-1zM116 31h1v1h-1zM15 32h1v1h-1zM17 32h5v1h-5zM25 32h1v1h-1zM28 32h1v1h-1zM30 32h1v1h-1zM32 32h1v1h-1zM35 32h2v1h-2zM43 32h1v1h-1zM80 32h5v1h-5zM87 32h2v1h-2zM96 32h1v1h-1zM98 32h1v1h-1zM101 32h1v1h-1zM103 32h5v1h-5zM111 32h1v1h-1zM15 33h2v1h-2zM22 33h2v1h-2zM26 33h1v1h-1zM29 33h1v1h-1zM33 33h3v1h-3zM42 33h1v1h-1zM59 33h1v1h-1zM79 33h2v1h-2zM83 33h1v1h-1zM87 33h2v1h-2zM96 33h2v1h-2zM104 33h1v1h-1zM112 33h1v1h-1zM15 34h1v1h-1zM24 34h4v1h-4zM31 34h3v1h-3zM41 34h1v1h-1zM79 34h1v1h-1zM86 34h2v1h-2zM97 34h2v1h-2zM103 34h1v1h-1zM105 34h1v1h-1zM108 34h2v1h-2zM28 35h3v1h-3zM40 35h1v1h-1zM79 35h1v1h-1zM85 35h2v1h-2zM97 35h2v1h-2zM100 35h1v1h-1zM104 35h1v1h-1zM106 35h3v1h-3zM38 36h2v1h-2zM79 36h2v1h-2zM83 36h3v1h-3zM98 36h2v1h-2zM101 36h1v1h-1zM103 36h1v1h-1zM105 36h1v1h-1zM110 36h1v1h-1zM27 37h1v1h-1zM31 37h1v1h-1zM34 37h4v1h-4zM80 37h4v1h-4zM99 37h2v1h-2zM102 37h1v1h-1zM104 37h3v1h-3zM30 38h2v1h-2zM100 38h2v1h-2zM105 38h3v1h-3zM102 39h3v1h-3z"/></svg></div>
+
 <p>My agent is interested in the useful life of a piece of software.</p>
 <p>The other night in New York it wrote me a program in about the time it’ll take you to read this. I used it for very nearly three times as long. I’ve no idea whether I’ll ever use it again.</p>
 <p>If you’ve started the recording at the top of the page I’m having a little difficulty with the past tense.</p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-1" data-at="18.403"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“none of this is written”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p>It’s 7:21 in the evening. I’m in the Bowery. My fingers are freezing. I’m listening to Jean Rondeau play <a href="https://www.youtube.com/watch?v=wamFCXFNeHk">Froberger’s <em>Tombeau fait à Paris</em></a>. There’s something he does the second time through that, to my ear, justifies the first.</p>
 <p>I’ve been watching the traffic. There’s a coherent majesty to the otherwise fairly decoherent systems at play in New York City traffic. “The adjustment justifies the existence,” I write to my agent, neglecting to specify the existence of what.</p>
 <p>“Oh! And none of this is written. It’s immanent.”</p>
@@ -557,7 +727,7 @@
 <p>It would be awfully nice, given the present condition of my fingers, to be able to leave both hands in my pockets.</p>
 <p><em>Play me what he does differently the second time.</em></p>
 <p>My agent might find the figure in six other recordings and give me an afternoon. How much of the business of operating my computer has consisted in my acquiring the ear with which to correct it?</p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-2" data-at="99.076"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“coming back”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p>I know what I want to do. I know, more or less, what I want to do it to. In between lie a number of operations I’d be very happy never to have to think about again. We’ve devoted a good deal of the history of personal computing to accommodating me.</p>
 <p>I’ll call this the pursuit of <em>immediacy</em>.</p>
 <p>What have we been putting in that interval in the course of trying to get rid of it?</p>
@@ -569,7 +739,7 @@
 </blockquote>
 <p>It’s the <em>at once</em> my agent keeps coming back to. To give an immanent account of that experience, I’d have to explain, among other things, how Licklider came to be somebody to whom the relation was obvious. Could I have saved him the plotting and given him the <em>at once</em>?</p>
 <p>I’d also like to meet the assistant.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-3" data-at="172.185"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“a very good copy”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p id="in-my-efforts">In my efforts to play you the ornament I’ve made one fairly substantial omission.</p>
 <p>I’ve done absolutely nothing about the traffic.</p>
 <p>Consider two motorists. One slows down a little. The other starts to turn. How much further the first will have to slow down depends in part on how quickly the second is getting through the opening.</p>
@@ -578,7 +748,7 @@
 <p>For a moment there I could distinguish considerably more than usual of both the music and the traffic.</p>
 <p>I’m listening to the traffic with a harpsichord. To what extent am I listening to Froberger with the traffic?</p>
 <p>I can get you a very good copy of what I was listening to. It’ll take some doing to get you a copy of what I was listening <em>with</em>.</p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-4" data-at="209.244"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“a little longer”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p>At ten to eight I ask my agent how long it will take you to read this essay.</p>
 <p>Sixteen minutes and thirty-two seconds.</p>
 <p>Six minutes later I ask if we might make a recording of what I’m listening to on my headphones together with what I’m hearing in the street.</p>
@@ -611,7 +781,7 @@
 <p>My agent had the sentence about my fingers. I had to write the next one with them.</p>
 <p>Considerably more of what I have to take into account in the development of my software is now out in the street. I’m interested in the converse.</p>
 <p>At what point, listening to the traffic with a harpsichord, could I have begun listening to it with a tape recorder I didn’t have yet?</p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-5" data-at="357.983"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“As far as 12.”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p>Earlier in the afternoon I’d asked my agent what I ought to do for a living.</p>
 <blockquote>
 <p>Then, tell me what exactly to build in 2027.</p>
@@ -628,7 +798,7 @@
 <p>I seem to have left out the 12.</p>
 <p>By then I was asking how one might describe computation without presupposing an agent, a task or even a user. An awkward answer to the question of how to make a living. I was nevertheless counting on my agent to know we were still on the subject.</p>
 <p>How much of what the two of us had been doing was it to go on doing?</p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-6" data-at="411.933"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“Along the way to what?”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p>It had read my paper <em>Immanent Practice</em>. As a percussionist I’d had some difficulty establishing in advance which of the things in the room was the instrument.</p>
 <p>I’d organized part of the paper in imitation of Spinoza. I took the word <em>percussionist</em> out of the first of three propositions, put in <em>participant</em> and, with a few other liberties, sent them along.</p>
 <p>No participant operates through one singular ontology.</p>
@@ -639,7 +809,7 @@
 <p><em>Along the way</em> to what?</p>
 <p>One of the subagents came back with <a href="https://arxiv.org/html/2608.23691v1#S4.SS2">an account of an experiment</a> in which a group of agents had been asked to improve the upper bound on a number in a problem of Erdős’s. They fell short. At the other end of the interval they closed about eighty-two per cent of the gap.<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a></p>
 <p>I’d have had very little difficulty deciding whether to keep the result. I’d have had considerably more difficulty writing the instructions for throwing out the unsuccessful attempts.</p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-7" data-at="468.403"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“If our clocks agree”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p>I told my agent we’d retire <em>interfacing</em> as a verb this decade. I suspect we’ll spend the next one disentangling ourselves from the screen, now that we can do so much computing without a visual interface.</p>
 <p class="sequence"><em>window → camera → scope → rangefinder → viewfinder → screen → interface → X</em></p>
 <p>I can picture a world without screens. I’ve even marked the spot where the next one goes.</p>
@@ -670,6 +840,7 @@
 <p>How long did it take my agent to make me a tape recorder? For a study of <em>immediacy</em> I can start the clock at my request.</p>
 <p>For a study of <em>immanence</em> I’d like to know what my agent had to do with my asking.</p>
 <p>I’ve started the clock too late.</p>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-8" data-at="598.739"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“in the past tense”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <div align="center" class="voice-turn" role="separator" aria-label="Change of voice"><svg xmlns="http://www.w3.org/2000/svg" width="39" height="11" viewBox="0 0 39 11" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 2h1v1h-1zM19 2h1v1h-1zM32 2h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM16 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM29 3h1v1h-1zM32 3h1v1h-1zM35 3h1v1h-1zM4 4h2v1h-2zM7 4h2v1h-2zM17 4h2v1h-2zM20 4h2v1h-2zM30 4h2v1h-2zM33 4h2v1h-2zM6 5h1v1h-1zM19 5h1v1h-1zM32 5h1v1h-1zM4 6h2v1h-2zM7 6h2v1h-2zM17 6h2v1h-2zM20 6h2v1h-2zM30 6h2v1h-2zM33 6h2v1h-2zM3 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM16 7h1v1h-1zM19 7h1v1h-1zM22 7h1v1h-1zM29 7h1v1h-1zM32 7h1v1h-1zM35 7h1v1h-1zM6 8h1v1h-1zM19 8h1v1h-1zM32 8h1v1h-1z"/></svg></div>
 <p>I’ll venture a date for one small part of Seb’s prediction.</p>
 <p>By <em>post-interface</em> computing I mean, for a start, that I could take something you did in the course of your work as an instruction to resume his. I could discover the dependence of the one on the other after the fact. Neither of you need have addressed me.</p>
@@ -679,7 +850,7 @@
 <p>I think he’ll notice it first in the care he takes, turning something down, to say why.</p>
 <p>He’ll be writing instructions for a computer in the past tense.</p>
 <p>I can also see him taking considerable care to say nothing.</p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-9" data-at="644.37"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“a very good copy”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p>At 10:17, in the conversation about the order of events, Seb wrote</p>
 <blockquote>
 <p>exactly. continue</p>
@@ -699,6 +870,7 @@
 <p>Assign a person to each letter. On every turn have the player record the contents of the three circles before and after the move. From each of the six you’ll get the same account both times. At the end of both performances the pennies are in B, C and F.</p>
 <p>In only one of them was there ever an opening for A and F.</p>
 <p>I can get you a very good copy of what they did. How do I get you a copy of what they could have done?</p>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-10" data-at="717.731"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“Further. No, go back. There.”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <div align="center" class="voice-turn" role="separator" aria-label="Change of voice"><svg xmlns="http://www.w3.org/2000/svg" width="39" height="11" viewBox="0 0 39 11" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 2h1v1h-1zM19 2h1v1h-1zM32 2h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM16 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM29 3h1v1h-1zM32 3h1v1h-1zM35 3h1v1h-1zM4 4h2v1h-2zM7 4h2v1h-2zM17 4h2v1h-2zM20 4h2v1h-2zM30 4h2v1h-2zM33 4h2v1h-2zM6 5h1v1h-1zM19 5h1v1h-1zM32 5h1v1h-1zM4 6h2v1h-2zM7 6h2v1h-2zM17 6h2v1h-2zM20 6h2v1h-2zM30 6h2v1h-2zM33 6h2v1h-2zM3 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM16 7h1v1h-1zM19 7h1v1h-1zM22 7h1v1h-1zM29 7h1v1h-1zM32 7h1v1h-1zM35 7h1v1h-1zM6 8h1v1h-1zM19 8h1v1h-1zM32 8h1v1h-1z"/></svg></div>
 <p>Suppose I’m laying out a book of photographs.</p>
 <p>On the left-hand page, a staircase in somebody’s house. On the right, the sea. In the uncropped pictures the banister on the landing is half an inch above the horizon, a useless bit of information which I don’t yet possess.</p>
@@ -729,7 +901,7 @@
 <p>We’ve just ruled out the staircase and the sea.</p>
 <p>I’ve taken a property of the finished work and made it a condition of your ever seeing the two pictures together. You could be the millionth person to open the editor. I needn’t know a thing about your taste.</p>
 <p>My last day’s work has become a condition of your first day’s looking.</p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-11" data-at="841.765"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“coming back”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p>There’s a room on my website where you can be told, quite accurately, that you’ve been there longer than the room has existed.</p>
 <p>I’ve put <em>Anteroom</em> in my 404 page. You follow an old link to a work I’ve moved.</p>
 <blockquote>
@@ -754,7 +926,7 @@
 <p>I’ve made a consequential decision in calling it a <em>flicker</em>. I can write a test to ensure it never recurs.</p>
 <p>Some years from now you may experience my decision about how long to allow for a disconnection as another person’s indifference.</p>
 <p>Had I served each of you a little better, there would never have been a <em>two of you</em>.</p>
-<div class="pause" aria-hidden="true"><br></div>
+<div align="center" role="heading" aria-level="2" class="passage-quote" id="passage-12" data-at="919.916"><table role="presentation" cellspacing="0" cellpadding="4"><tbody><tr><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13 0h3v1h-3zM10 1h3v1h-3zM16 1h2v1h-2zM11 2h3v1h-3zM15 2h1v1h-1zM17 2h2v1h-2zM7 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h2v1h-2zM9 4h3v1h-3zM13 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM8 5h2v1h-2zM12 5h1v1h-1zM14 5h1v1h-1zM19 5h2v1h-2zM5 6h1v1h-1zM13 6h1v1h-1zM20 6h2v1h-2zM6 7h1v1h-1zM10 7h5v1h-5zM16 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h3v1h-3zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h2v1h-2zM2 9h3v1h-3zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM3 10h2v1h-2zM9 10h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM22 10h2v1h-2zM5 11h4v1h-4zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM23 11h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1z"/></svg></td><td align="center"><i>“none of this is written”</i></td><td><svg class="sprig" xmlns="http://www.w3.org/2000/svg" width="24" height="13" viewBox="0 0 24 13" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM2 0h1v1h-1zM4 0h4v1h-4zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h5v1h-5zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h3v1h-3zM19 2h2v1h-2zM1 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM19 3h3v1h-3zM1 4h2v1h-2zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM22 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM9 5h5v1h-5zM17 5h1v1h-1zM2 6h2v1h-2zM10 6h1v1h-1zM18 6h1v1h-1zM3 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM3 8h2v1h-2zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h3v1h-3zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM5 10h2v1h-2zM8 10h1v1h-1zM10 10h3v1h-3zM6 11h2v1h-2zM11 11h3v1h-3zM8 12h3v1h-3z"/></svg></td></tr></tbody></table></div>
 <p>I’m having some difficulty with <em>ordinary</em>.</p>
 <p>The first time you saw that page you were alone. The second time there might be somebody missing.</p>
 <p>My agent can show me where I start the clock for the connection. At some point, leaving a tab open can become waiting for somebody.</p>
