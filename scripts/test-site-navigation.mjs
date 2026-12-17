@@ -499,6 +499,13 @@ try {
   assert.ok(await page.evaluate(() => window.scrollY <= 1), 'Standalone-to-shell transition restores the header to the top');
   assert.ok((await snapshot(page)).rightScroll <= 1, 'Standalone-to-shell transition starts right content at the top');
   await assertBoundedViewport(page, 'Return from Works', true);
+  // The remounted sidebar shows the count from the one visit this load already counted.
+  await page.waitForFunction(() => document.querySelector('.shell-left-pane')?.textContent.includes('page views (all time): 1234'));
+  assert.equal(
+    mockedRequests.filter((request) => request === 'GET /api/hit').length,
+    1,
+    'One page load counts one visit across routes, resizes and remounts'
+  );
 
   for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 568 }]) {
     const mobile = await browser.newPage();

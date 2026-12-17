@@ -9,8 +9,15 @@
 // The record is { since, through, total }: `total` is the page views of every
 // day from `since` through `through`. Two requests that fold the same days
 // write the same record, so concurrent writes agree. At most one write a day.
+//
+// Cloudflare's totals trail real traffic by a few minutes, so a visit would not
+// show up in the count it is given. Each visit therefore moves the count up by
+// at least one from the last number shown, kept in a second record. Once
+// Cloudflare's total passes that number, Cloudflare's total is shown again, so
+// a visit is never counted twice for long.
 
 export const PAGE_VIEWS_KEY = "hits:all-time-v1";
+export const SHOWN_KEY = "hits:shown-v1";
 
 // Days at least this old are treated as final in Cloudflare's daily totals.
 const SETTLE_DAYS = 2;
@@ -153,4 +160,52 @@ export async function readAllTimePageViews(
     await kv.put(PAGE_VIEWS_KEY, JSON.stringify({ since, through: dayString(settledThrough), total }));
   }
   return { value: total + open, since };
+}
+
+function parseShown(raw: string | null): PageViews | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!isDay(parsed?.since)) return null;
+    if (!Number.isSafeInteger(parsed?.value) || parsed.value < 0) return null;
+    return { value: parsed.value, since: parsed.since };
+  } catch {
+    return null;
+  }
+}
+
+// Counts one visit and returns the number to show for it.
+export async function countPageView(
+  env: PageViewsEnv,
+  options: { now?: Date; fetchImpl?: typeof fetch } = {}
+): Promise<PageViews> {
+  const kv = env.HITS_KV;
+  if (!kv) throw new Error("hits kv missing");
+
+  const shown = parseShown(await kv.get(SHOWN_KEY));
+  let measured: PageViews | null = null;
+  try {
+    measured = await readAllTimePageViews(env, options);
+  } catch (error) {
+    if (!shown) throw error;
+  }
+
+  const next: PageViews = {
+    value: Math.max(measured?.value ?? 0, (shown?.value ?? 0) + 1),
+    since: measured?.since ?? (shown as PageViews).since,
+  };
+  try {
+    await kv.put(SHOWN_KEY, JSON.stringify(next));
+  } catch {
+    // KV takes one write a second per key. A lost write costs this visit's
+    // step; the next visit or Cloudflare's own total makes it up.
+  }
+  return next;
+}
+
+// The last number shown, without counting a visit.
+export async function readShownPageViews(env: PageViewsEnv): Promise<PageViews | null> {
+  const kv = env.HITS_KV;
+  if (!kv) return null;
+  return parseShown(await kv.get(SHOWN_KEY));
 }
