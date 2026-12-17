@@ -472,35 +472,40 @@ async function fetchCombinedSebFeed({ limit = 24, maxItems = 16 } = {}) {
   };
 }
 
+// Each page load is one visit, and the worker counts every request it gets,
+// so the request is sent once per load and shared by every counter on the page.
+let pageViewRequest = null;
+
+function requestPageViews() {
+  if (!pageViewRequest) {
+    pageViewRequest = fetch(`${FEED_API_BASE}/api/hit`, { cache: 'no-store' }).then(async (response) => {
+      if (!response.ok) {
+        throw new Error('hit endpoint failed');
+      }
+      const data = await response.json();
+      if (!Number.isFinite(data.value)) {
+        throw new Error('invalid hit payload');
+      }
+      const since = typeof data.since === 'string' ? new Date(`${data.since}T00:00:00Z`) : null;
+      return {
+        value: String(data.value),
+        since: since && Number.isFinite(since.getTime()) ? since : null
+      };
+    });
+  }
+  return pageViewRequest;
+}
+
 function useTruthfulHitCounter() {
   const [hits, setHits] = useState({ value: 'loading...', since: null });
 
   useEffect(() => {
-    const updateGlobalHits = async () => {
-      try {
-        const response = await fetch(`${FEED_API_BASE}/api/hit`);
-
-        if (!response.ok) {
-          throw new Error('hit endpoint failed');
-        }
-
-        const data = await response.json();
-
-        if (!Number.isFinite(data.value)) {
-          throw new Error('invalid hit payload');
-        }
-
-        const since = typeof data.since === 'string' ? new Date(`${data.since}T00:00:00Z`) : null;
-        setHits({
-          value: String(data.value),
-          since: since && Number.isFinite(since.getTime()) ? since : null
-        });
-      } catch (error) {
-        setHits({ value: 'unavailable', since: null });
-      }
-    };
-
-    updateGlobalHits();
+    let active = true;
+    requestPageViews().then(
+      (next) => { if (active) setHits(next); },
+      () => { if (active) setHits({ value: 'unavailable', since: null }); }
+    );
+    return () => { active = false; };
   }, []);
 
   return hits;

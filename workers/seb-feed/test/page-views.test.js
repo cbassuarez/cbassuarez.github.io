@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PAGE_VIEWS_KEY, readAllTimePageViews } from "../src/page-views.ts";
+import { PAGE_VIEWS_KEY, SHOWN_KEY, countPageView, readAllTimePageViews, readShownPageViews } from "../src/page-views.ts";
 
 const DAY_MS = 86_400_000;
 const day = (iso) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
@@ -36,6 +36,7 @@ function setup({ views, today, retention = 364, record } = {}) {
     env, values, queries,
     fail: () => { failing = true; },
     read: (todayIso) => readAllTimePageViews(env, { now: new Date(`${todayIso}T12:00:00Z`), fetchImpl }),
+    visit: (todayIso) => countPageView(env, { now: new Date(`${todayIso}T12:00:00Z`), fetchImpl }),
     stored: () => JSON.parse(values.get(PAGE_VIEWS_KEY)),
   };
 }
@@ -102,4 +103,42 @@ test("missing analytics configuration is an error, not a zero", async () => {
   const ctx = setup({ views: new Map(), today: "2026-12-10" });
   delete ctx.env.CF_API_TOKEN;
   await assert.rejects(ctx.read("2026-12-10"), /not configured/);
+});
+
+test("every visit counts at once, even before Cloudflare has seen it", async () => {
+  const ctx = setup({ views: everyDay("2026-01-01", "2026-12-10", 4), today: "2026-12-10" });
+  const measured = (await ctx.read("2026-12-10")).value;
+  assert.equal((await ctx.visit("2026-12-10")).value, measured);
+  assert.equal((await ctx.visit("2026-12-10")).value, measured + 1);
+  assert.equal((await ctx.visit("2026-12-10")).value, measured + 2);
+  assert.deepEqual(await readShownPageViews(ctx.env), { value: measured + 2, since: "2025-12-11" });
+});
+
+test("once Cloudflare catches up its total is shown, so no visit counts twice", async () => {
+  const views = everyDay("2026-01-01", "2026-12-10", 4);
+  const ctx = setup({ views, today: "2026-12-10" });
+  const measured = (await ctx.read("2026-12-10")).value;
+  for (let i = 0; i < 3; i += 1) await ctx.visit("2026-12-10");
+  // Cloudflare now reports those three visits and two more from elsewhere.
+  views.set(day("2026-12-10"), 4 + 5);
+  assert.equal((await ctx.visit("2026-12-10")).value, measured + 5);
+  // Cloudflare is behind again on this visit only.
+  assert.equal((await ctx.visit("2026-12-10")).value, measured + 6);
+});
+
+test("a visit still counts while Cloudflare is down", async () => {
+  const ctx = setup({ views: everyDay("2026-01-01", "2026-12-10", 4), today: "2026-12-10" });
+  const first = await ctx.visit("2026-12-10");
+  ctx.fail();
+  assert.deepEqual(await ctx.visit("2026-12-10"), { value: first.value + 1, since: first.since });
+  ctx.values.delete(SHOWN_KEY);
+  ctx.values.delete(PAGE_VIEWS_KEY);
+  await assert.rejects(ctx.visit("2026-12-10"), /cloudflare graphql 503/);
+});
+
+test("a refused write still returns the visit's number", async () => {
+  const ctx = setup({ views: everyDay("2026-01-01", "2026-12-10", 4), today: "2026-12-10" });
+  const first = await ctx.visit("2026-12-10");
+  ctx.env.HITS_KV.put = async () => { throw new Error("429 too many writes"); };
+  assert.equal((await ctx.visit("2026-12-10")).value, first.value + 1);
 });

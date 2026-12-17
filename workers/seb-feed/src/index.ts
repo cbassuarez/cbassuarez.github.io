@@ -8,7 +8,7 @@ import {
   type Relay,
 } from "./messages/routes";
 import { senderTag } from "./messages/core.js";
-import { readAllTimePageViews } from "./page-views";
+import { countPageView, readShownPageViews } from "./page-views";
 import { gemtextToText } from "./cli/gemtext.js";
 import {
   decideQualify as bfvDecide,
@@ -4940,10 +4940,16 @@ export default {
 
     if (url.pathname === "/api/hit") {
       if (!(await checkRateLimit(env.RATE_LIMIT_HIT, clientKey(request)))) {
-        return tooManyRequests(allowOrigin);
+        // Past the limit a visit still sees the count; it just does not add to it.
+        const shown = await readShownPageViews(env).catch(() => null);
+        if (!shown) return tooManyRequests(allowOrigin);
+        return new Response(JSON.stringify({ ...shown, counted: false, at: new Date().toISOString() }), {
+          status: 200,
+          headers: jsonHeaders(allowOrigin),
+        });
       }
       try {
-        const { value, since } = await readAllTimePageViews(env);
+        const { value, since } = await countPageView(env);
         return new Response(JSON.stringify({ value, since, at: new Date().toISOString() }), {
           status: 200,
           headers: jsonHeaders(allowOrigin),

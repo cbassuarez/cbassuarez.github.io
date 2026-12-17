@@ -22,7 +22,7 @@ npm run dry-run:seb-feed
 - `GET /api/feed`
 - `GET /api/status` — `{ "status": null }` or `{ "status": { "text": "…", "at": "ISO timestamp" } }`
 - `POST /api/status` — owner SSH relay only; `{ "text": "…" }` replaces the line, `{ "clear": true }` removes it
-- `GET /api/hit` — `{ "value": all-time page views, "since": "YYYY-MM-DD", "at": "…" }`
+- `GET /api/hit` — counts a visit; `{ "value": all-time page views, "since": "YYYY-MM-DD", "at": "…" }`
 - `GET|POST /api/guestbook`
 - `POST /api/contact`
 - `POST /api/string/pluck`
@@ -54,4 +54,10 @@ storage binding or secret is required when those services are already set up.
 of daily totals, so each finished UTC day (two days back) is folded into one
 `HITS_KV` record, `hits:all-time-v1`, and stays counted after Cloudflare drops
 it. `since` is the first day in that record; nothing earlier can be recovered.
-The record is written at most once a day; other reads do not write.
+The record is written at most once a day.
+
+Cloudflare's totals trail real traffic by a few minutes, so each visit also
+moves the count up by at least one from the last number shown, kept in
+`hits:shown-v1`. When Cloudflare's total passes that number it is shown again,
+so a visit is not counted twice for long. Past the `RATE_LIMIT_HIT` limit a
+visit gets the last number shown with `"counted": false` and adds nothing.
