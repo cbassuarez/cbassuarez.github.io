@@ -175,7 +175,7 @@
     if (prev) return prev;
     const record = {buffer:null};
     cache.set(i,record);
-    const url = folder + String(i).padStart(2,"0") + ".m4a";
+    const url = folder + String(i).padStart(2,"0") + ".m4a" + (toOrgan(i)?"?cut=c0276c79aa":"");
     record.pending = (async () => {
       let error;
       for (let n=0;n<3;n++) {
