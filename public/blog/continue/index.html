@@ -304,7 +304,7 @@
       const v=yt.getVolume();
       if(yt.isMuted()===false && Number.isFinite(v) && v>=0 && v<=100)volume=v/100;
     } catch {}
-    let trim=.60+.12*Math.max(0,Math.min(1,(t-nextIn)/1.6));
+    let trim=.50+.10*Math.max(0,Math.min(1,(t-nextIn)/1.6));
     for (const [a,b,c,d,db] of rides) {
       if (t<=a||t>=d)continue;
       const x=Math.min(1,(t-a)/(b-a),(d-t)/(d-c));
