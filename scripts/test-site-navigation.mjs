@@ -339,6 +339,9 @@ try {
   await page.goto(new URL('/', baseUrl).href, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.shell-header');
   await page.waitForSelector('.shell-left-pane img');
+  for (const region of ['.shell-header', '.shell-left-pane', '.site-footer']) {
+    assert.ok(await page.$(region + ' a[href="/blog/"]'), `Blog is reachable from ${region}`);
+  }
   await page.waitForFunction((text) => document.body.textContent.includes(text), {}, statusText);
   await page.evaluate(async () => {
     await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
@@ -424,6 +427,7 @@ try {
       { label: 'new tab', href: '/about', attributes: { target: '_blank' } },
       { label: 'static file', href: '/humans.txt' },
       { label: 'static lab', href: '/labs/string/index.html' },
+      { label: 'static blog', href: '/blog/' },
       { label: 'external link', href: 'https://example.com/' },
       { label: 'email link', href: 'mailto:contact@cbassuarez.com' },
       { label: 'unresolved same-document hash', href: '#missing-anchor' },
@@ -512,6 +516,8 @@ try {
     await preparePage(mobile, viewport);
     await mobile.goto(new URL('/', baseUrl).href, { waitUntil: 'domcontentloaded' });
     await mobile.waitForSelector('.site-footer a[href="/about"]');
+    assert.ok(await mobile.$('.site-body a[href="/blog/"]'), 'Mobile home links to the blog');
+    assert.ok(await mobile.$('.site-footer a[href="/blog/"]'), 'Mobile footer links to the blog');
     await mobile.evaluate(() => { window.__mobileNavigationDocument = document; });
     const label = `mobile ${viewport.width}x${viewport.height}`;
     await mobile.waitForFunction(() => document.body.textContent.includes('page views (all time): 1234'));
