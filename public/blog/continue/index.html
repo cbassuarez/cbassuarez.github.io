@@ -14,7 +14,6 @@
 <meta property="og:description" content="or, from immediacy to immanence, and what becomes of the personal computer · My agent is interested in the useful life of a piece of software.">
 
 
-<meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="canonical" href="https://cbassuarez.com/blog/continue/">
 <meta property="og:url" content="https://cbassuarez.com/blog/continue/">
 <style>
@@ -74,10 +73,12 @@
  html.walk-open #bowery.enabled #walk-seat .headpiece{visibility:visible}
 }
 </style>
+<script defer src="/blog/page.js"></script>
 </head>
 <body class="reading-proof">
 <center>
 <table role="presentation" cellpadding="5"><tbody><tr><td width="590" align="left">
+<nav aria-label="Breadcrumb"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tbody><tr><td><small><a id="blog-return" href="/blog/">blog</a> / <span aria-current="page">continue</span></small></td><td align="right"><small id="blog-views" title="Page loads, including refreshes" hidden></small></td></tr></tbody></table></nav>
 <header><div align="center" class="imprint"><small>Written by Codex for <a href="https://cbassuarez.com/">Seb Suarez</a></small></div></header>
 <main>
 <article id="beginning">
@@ -159,7 +160,8 @@
   }
   const continuation=7.389;
   const toOrgan=i=>pageStarts[i+1]===nextIn;
-  let handingOff=false;
+  let handingOff=false,organRequested=0,queuedPlay=false,organTime=null;
+  let recovered=false,rejoining=false;
   const handle = .128, blend = 512/48000;
   const Audio = window.AudioContext || window.webkitAudioContext;
   let ac, output, level, target = NaN, sourceClock, readyField = false;
@@ -188,7 +190,9 @@
     level.gain.value = 0;
     cut.connect(level).connect(ac.destination);
     ac.addEventListener("statechange", () => {
-      if (ac.state === "interrupted" && running) pause();
+      // WebKit can interrupt the context while replacing the media source.
+      // Leave a real stop, hidden page or explicit pause in charge.
+      if (ac.state === "interrupted" && running && phase!=="gap" && !handingOff) pause();
     });
   }
   // AAC decoders have returned both L R C sub Ls Rs and C L R Ls Rs sub.
@@ -459,6 +463,7 @@
   }
   function reset(destroy=false){
     clearTimers();
+    recovered=rejoining=false;
     hold();running=allowNative=scrubbing=false;
     pendingSeek=null;
     if(destroy){
@@ -494,7 +499,7 @@
   function blocked(){
     if(!open||!yt||phase==="playing"||!running)return;
     hold();allowNative=true;
-    set("blocked",false,"Tap play in the video.");
+    set("blocked",false,index===1?"Tap continue for Couperin.":"Tap play in the video.");
   }
   function params(t){
     const c=clips[clipAt(t)];
@@ -510,7 +515,7 @@
   }
   function gapTime(){
     if(!running)return gapPos;
-    const now=soundAt()??(gapPos+Math.max(0,clock()-gapStart));
+    const now=(ac.state==="running"?soundAt():null)??(gapPos+Math.max(0,clock()-gapStart));
     return Math.min(nextIn,Math.max(gapPos,now));
   }
   function gap(t,play){
@@ -518,7 +523,41 @@
     index=1;pendingSeek=null;allowNative=false;
     set("gap",play,play?"Between pieces":"");
     if(play)follow(position);else hold();
-    yt.cueVideoById(params(nextIn));
+    // Do not unload the first performance and wait for a second gesture.
+    // Pause it at its cut. Keep this player for both pieces.
+    if(yt.getPlayerState()!==0)yt.pauseVideo();
+  }
+  function requestOrgan(tapped=false){
+    position=nextIn;
+    if(!inFrame()){hold();set("paused",false);return;}
+    handingOff=true;rejoining=false;
+    organRequested=clock();queuedPlay=false;organTime=null;
+    pendingSeek={at:nextIn,until:organRequested+1.2};
+    allowNative=false;
+    starting();say("");
+    // A direct tap after a refusal can play the cued recording without
+    // another network load or a second gesture.
+    const at=current();
+    if(tapped&&at!==null&&at-nextIn<.35&&[2,5,-1].includes(yt.getPlayerState())){
+      queuedPlay=true;yt.playVideo();
+    }else yt.loadVideoById(params(nextIn));
+  }
+  function checkOrgan(id){
+    const elapsed=clock()-organRequested;
+    if(id===1)playing();
+    if(!handingOff||!running)return;
+    // A cued player has metadata but is not yet playing. Send a single
+    // start if the correct clip was left cued without a blocked event.
+    if(id===5&&!queuedPlay&&elapsed>.65&&current()!==null&&inFrame()){
+      queuedPlay=true;
+      yt.playVideo();
+      return;
+    }
+    if(elapsed>continuation){
+      pause("Tap continue for Couperin.");
+      allowNative=true;
+    }else if(elapsed>2.5)say("Loading Couperin…");
+    if(handingOff)balance(nextIn);
   }
   function finish(){
     if(index===0)gap(firstEnd,true);
@@ -537,6 +576,7 @@
     const at=position=limit(t);
     if(at>=end){depart(true);return;}
     hold();
+    recovered=false;
     part(pageFor(at));
     if(gapAt(at)){gap(at,play);return;}
     const same=index===clipAt(at) && current()!==null && phase!=="gap";
@@ -568,6 +608,7 @@
   }
   function playing() {
     if(!open||!yt||!ready||!readyField||scrubbing)return;
+    if(phase==="gap")return;
     if(!running&&!allowNative){yt.pauseVideo();return;}
     if(!inFrame()){
       if(running)pause();else yt.pauseVideo();
@@ -578,12 +619,27 @@
       if(phase!=="buffer"){if(!handingOff)hold();set("buffer",true,handingOff?"":"Waiting for YouTube…");}
       return;
     }
+    if(handingOff){
+      // The iframe can report PLAYING with a stale or stationary clock.
+      // Wait for forward motion on the second recording before cutting
+      // the unique tail of street and admitting the aligned organ print.
+      if(at-nextIn>clock()-organRequested+1.5)return;
+      if(organTime===null||at<organTime){organTime=at;return;}
+      if(at-organTime<.012)return;
+      if(ac.state!=="running"){
+        if(!rejoining){
+          rejoining=true;
+          ac.resume().catch(()=>{});
+        }
+        return;
+      }
+    }
     if(pendingSeek){
       if(clock()<pendingSeek.until&&Math.abs(at-pendingSeek.at)>.65)return;
       pendingSeek=null;
     }
     if(at>=clips[index].out){finish();return;}
-    if(handingOff)yieldToOrgan();
+    if(handingOff){yieldToOrgan();recovered=false;}
     position=at;allowNative=true;observedAt=clock();
     if(phase!=="playing")set("playing",true);
     follow(at,yt.getPlaybackRate()||1);
@@ -591,12 +647,10 @@
   }
   function onState(id){
     if(!open||!ready||!readyField||!yt||scrubbing)return;
-    if(phase==="gap"){
-      if(id===1&&current()!==null){
-        if(running){pendingSeek=null;playing();}else yt.pauseVideo();
-      }
-      return;
-    }
+    if(phase==="gap")return;
+    // A late PAUSED, BUFFERING or ENDED belongs to the previous clip
+    // until we have seen the organ clock move. Never end the walk on it.
+    if(handingOff){if(id===1&&running)playing();return;}
     if(id===1){
       playing();
     }else if(id===2){
@@ -606,29 +660,23 @@
       }
       if(phase==="paused")allowNative=true;
     }else if(id===3&&running){
-      if(!handingOff)hold();
-      set("buffer",true,handingOff?"":"Buffering…");
+      hold();
+      set("buffer",true,"Buffering…");
     }else if(id===0&&running&&(phase==="playing"||phase==="buffer")&&!pendingSeek){
-      finish();
+      if(position>=clips[index].out-.85||(current()??-1)>=clips[index].out-.85)finish();
+      else if(yt.getPlayerState()===0)pause("Tap continue to resume.");
     }
   }
   function pulse(){
     if(!yt||!ready||!open||!running||scrubbing)return;
     if(phase==="gap"){
       position=gapTime();
-      if(position>=nextIn-.0005){
-        position=nextIn;
-        if(!inFrame()){hold();set("paused",false);return;}
-        handingOff=true;
-        starting();say("");
-        // Cue the organ once, while the street continues through the rest.
-        if(yt.getPlayerState()===5)yt.playVideo();
-        else yt.loadVideoById(params(position));
-      }else follow(position);
+      if(position>=nextIn-.0005)requestOrgan();
+      else follow(position);
       paint();return;
     }
-    if(handingOff)balance(nextIn);
     const id=yt.getPlayerState();
+    if(handingOff){checkOrgan(id);return;}
     if(phase==="playing"||phase==="buffer"||phase==="starting"){
       if(id===1)playing();
       else if(phase==="playing"&&clock()-observedAt>.20){
@@ -637,6 +685,21 @@
         else set("buffer",true,"Buffering…");
       }
     }
+  }
+  function videoError(code){
+    // Retry an HTML5 playback error once at the last good position.
+    // Explicit autoplay refusals, permissions and embedding restrictions
+    // have separate handling. Never loop or return to the beginning.
+    if(code===5&&!recovered&&open&&running&&ready&&readyField&&!scrubbing&&inFrame()){
+      if(phase==="gap")return;
+      recovered=true;
+      if(handingOff){requestOrgan();return;}
+      hold();allowNative=false;
+      pendingSeek={at:position,until:clock()+1.2};
+      starting();say("Resuming…");
+      yt.loadVideoById(params(position));return;
+    }
+    failure("YouTube couldn’t play the recording. Try again or open the performance.",code);
   }
   function youtube(){
     if(window.YT?.Player)return Promise.resolve(window.YT);
@@ -702,7 +765,7 @@
         onStateChange(e){if(token===generation)onState(e.data);},
         onPlaybackRateChange(){if(token===generation)pulse();},
         onAutoplayBlocked(){if(token===generation)blocked();},
-        onError(e){if(token===generation)failure("YouTube couldn’t play the recording. Try again or open the performance.",e.data);}
+        onError(e){if(token===generation)videoError(e.data);}
       }});
     }).catch(()=>{if(token===generation)failure("The walk needs a connection to YouTube.");});
   }
@@ -714,7 +777,8 @@
       gapStart=clock();gapPos=position;
       set("gap",true,"Between pieces");follow(position);return;
     }
-    if(position>0&&phase==="opening"){cue(position,true);return;}
+    if(index===1&&position===nextIn){requestOrgan(true);return;}
+    if(position>0&&(phase==="opening"||current()===null||yt.getPlayerState()===0)){cue(position,true);return;}
     starting();
     yt.playVideo();
   }

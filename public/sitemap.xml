@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://cbassuarez.com/</loc></url>
+  <url><loc>https://cbassuarez.com/blog/</loc></url>
+  <url><loc>https://cbassuarez.com/blog/continue/</loc></url>
+  <url><loc>https://cbassuarez.com/blog/continue/zeroth-order.html</loc></url>
   <url><loc>https://cbassuarez.com/portfolio/</loc></url>
   <url><loc>https://cbassuarez.com/portfolio/nus/</loc></url>
   <url><loc>https://cbassuarez.com/board/</loc></url>
