@@ -1479,6 +1479,7 @@ const SIDEBAR_NAV_LINKS = [
   { href: '/board', label: 'board' },
   { href: '/works', label: 'works' },
   { href: '/recent', label: 'recent' },
+  { href: '/blog/', label: 'blog' },
   { href: '/labs', label: 'labs' }
 ];
 
@@ -1753,7 +1754,7 @@ function SplitPaneLayout({ children, locationKey, hash }) {
         </p>
         <ObliqueQuote />
         <p>
-          [ <a href="/">home</a> ] [ <a href="/portfolio">portfolio</a> ] [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/contact">contact</a> ]
+          [ <a href="/">home</a> ] [ <a href="/portfolio">portfolio</a> ] [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/blog/">blog</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/contact">contact</a> ]
         </p>
       </center>
 
@@ -1807,7 +1808,7 @@ function GlobalFooter() {
               ]
             </span>
           ))}{' '}
-          [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/contact">contact</a> ] [ labs: <SlashLabLinks /> ] [ <a href="/colophon">colophon</a> ] [ <a href="/access">access</a> ]
+          [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/blog/">blog</a> ] [ <a href="/labs">labs</a> ] [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/contact">contact</a> ] [ labs: <SlashLabLinks /> ] [ <a href="/colophon">colophon</a> ] [ <a href="/access">access</a> ]
         </small>
       </center>
     </>
@@ -2052,7 +2053,7 @@ function HomePage({ shellMode = false }) {
         <>
           <h3>navigation</h3>
           <p>
-            [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/labs">labs</a> ]
+            [ <a href="/about">about</a> ] [ <a href="/press">press</a> ] [ <a href="/works">works</a> ] [ <a href="/recent">recent</a> ] [ <a href="/blog/">blog</a> ] [ <a href="/labs">labs</a> ]
           </p>
           <h3>labs</h3>
           <p>
@@ -2145,6 +2146,9 @@ function HomePage({ shellMode = false }) {
                   </li>
                 <li>
                   <a href="/recent">recent</a>
+                </li>
+                <li>
+                  <a href="/blog/">blog</a>
                 </li>
                 <li>
                   <a href="/labs">labs</a>
