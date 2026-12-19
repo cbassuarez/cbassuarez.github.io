@@ -522,9 +522,20 @@ article blockquote.succession p{line-height:1.4}
   function failure(reason,code) {
     const waiting=phase==="preparing"&&!open;
     if(code===5&&open&&ready&&readyField){
+      if(phase==="retry")return;
       clearTimers();hold();
       pendingSeek=null;scrubbing=allowNative=false;
-      set("retry",false,"YouTube stopped at "+fmt(position)+".");
+      set("retry",false);
+      // The walk uses one clock across both pieces. YouTube uses a
+      // separate clock for each performance, starting at zero.
+      const clip=clips[index], offset=Math.max(0,Math.floor(position-clip.at));
+      const link=document.createElement("a");
+      link.href="https://www.youtube.com/watch?v="+clip.id+"&t="+offset+"s";
+      link.target="_blank";link.rel="noopener";
+      link.textContent="Music only on YouTube";
+      link.title="Open "+clip.name+" at "+spoken(offset)+" in a new tab";
+      link.setAttribute("aria-label",link.textContent+". "+link.title);
+      status.replaceChildren(link);
       return;
     }
     reset(true);
