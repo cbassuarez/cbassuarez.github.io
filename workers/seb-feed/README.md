@@ -23,6 +23,7 @@ npm run dry-run:seb-feed
 - `GET /api/status` — `{ "status": null }` or `{ "status": { "text": "…", "at": "ISO timestamp" } }`
 - `POST /api/status` — owner SSH relay only; `{ "text": "…" }` replaces the line, `{ "clear": true }` removes it
 - `GET /api/hit` — counts a visit; `{ "value": all-time page views, "since": "YYYY-MM-DD", "at": "…" }`
+- `POST /api/blog/views?page=/blog/continue/` increments that article's shared count. `GET` only reads it. Each page has its own SQLite-backed object with a single integer. The browser sends the canonical path once per load, including refreshes. A return from the back/forward cache only reads. For a new article add the canonical path in `src/blog-views.ts`, the breadcrumb and `/blog/page.js` in the page, and the two index entries in `public/blog/index.html` and `public/sitemap.xml`.
 - `GET|POST /api/guestbook`
 - `POST /api/contact`
 - `POST /api/string/pluck`

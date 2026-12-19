@@ -9,6 +9,8 @@ import {
 } from "./messages/routes";
 import { senderTag } from "./messages/core.js";
 import { countPageView, readShownPageViews } from "./page-views";
+import { blogOrigin, blogPage } from "./blog-views";
+export { BlogViews } from "./blog-views";
 import { gemtextToText } from "./cli/gemtext.js";
 import {
   decideQualify as bfvDecide,
@@ -148,6 +150,8 @@ type Env = {
   SITE_REPO_URL?: string;
   RATE_LIMIT_FEED?: RateLimitBinding;
   RATE_LIMIT_HIT?: RateLimitBinding;
+  RATE_LIMIT_BLOG_VIEWS?: RateLimitBinding;
+  BLOG_VIEWS: DurableObjectNamespace;
   RATE_LIMIT_GUESTBOOK_POST?: RateLimitBinding;
   RATE_LIMIT_MESSAGES_POST?: RateLimitBinding;
   // Board, DMs and replies (see src/messages). Secrets: `wrangler secret put`.
@@ -4936,6 +4940,28 @@ export default {
         return tooManyRequests(allowOrigin);
       }
       return handleFeedRequest(request, env, ctx, allowOrigin);
+    }
+
+    if (url.pathname === "/api/blog/views") {
+      const headers = jsonHeaders(allowOrigin);
+      const page = blogPage(url);
+      if (!page) return new Response(null, { status: 404, headers });
+      if (request.method !== "GET" && request.method !== "POST") {
+        return new Response(null, { status: 405, headers: { ...headers, allow: "GET, POST, OPTIONS" } });
+      }
+      if (request.method === "POST") {
+        if (!blogOrigin(request)) return new Response(null, { status: 403, headers });
+        if (!(await checkRateLimit(env.RATE_LIMIT_BLOG_VIEWS, clientKey(request)))) {
+          return tooManyRequests(allowOrigin);
+        }
+      }
+      try {
+        const counter = env.BLOG_VIEWS.get(env.BLOG_VIEWS.idFromName(page));
+        const result = await counter.fetch("https://counter.local/", { method: request.method });
+        return new Response(result.body, { status: result.status, headers });
+      } catch {
+        return new Response(null, { status: 503, headers });
+      }
     }
 
     if (url.pathname === "/api/hit") {

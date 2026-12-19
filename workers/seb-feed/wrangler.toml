@@ -68,6 +68,10 @@ class_name = "BodyForVisitsRoom"
 name = "THIS_PERSON_ROOM"
 class_name = "ThisPersonRoom"
 
+[[durable_objects.bindings]]
+name = "BLOG_VIEWS"
+class_name = "BlogViews"
+
 [ai]
 binding = "AI"
 
@@ -87,6 +91,10 @@ new_sqlite_classes = ["BodyForVisitsRoom"]
 tag = "v4-this-person-room"
 new_sqlite_classes = ["ThisPersonRoom"]
 
+[[migrations]]
+tag = "v5-blog-views"
+new_sqlite_classes = ["BlogViews"]
+
 [triggers]
 crons = ["*/5 * * * *"]
 
@@ -104,6 +112,14 @@ namespace_id = "1002"
 
   [ratelimits.simple]
   limit = 5
+  period = 60
+
+[[ratelimits]]
+name = "RATE_LIMIT_BLOG_VIEWS"
+namespace_id = "1013"
+
+  [ratelimits.simple]
+  limit = 120
   period = 60
 
 [[ratelimits]]
