@@ -69,6 +69,21 @@
  html.walk-open body{padding:0!important}
 }
 @media screen{
+ html.walk-reading :is(#prelude,#colophon){display:none}
+ html.walk-turn{overflow-anchor:none}
+ html.walk-turn :is(#prelude,#colophon){
+   display:block;position:absolute;top:0;left:0;pointer-events:none
+ }
+ html.walk-turn :is(#prelude,#colophon)>p:first-child{margin-top:0}
+ html.walk-turn #walk-seat .headpiece svg{overflow:visible}
+ html.walk-turn #walk-seat .blossom{transform-origin:center}
+ #walk-seat .impression{pointer-events:none}
+ #walk-seat .impression small{display:block}
+ @media(max-height:610px){
+   html.walk-reading #bowery{margin-block:6px}
+   html.walk-reading #walk-seat{min-height:50px}
+   html.walk-reading #first-line{margin-top:6px}
+ }
  #bowery.before-reading~*{display:none}
  #bowery.enabled #walk-seat .headpiece{visibility:hidden}
  html.walk-open #bowery.enabled #walk-seat .headpiece{visibility:visible}
@@ -114,7 +129,7 @@ article blockquote.succession p{line-height:1.4}
 <figure id="bowery" aria-labelledby="colophon">
   <figcaption id="colophon"><p align="center"><small>This takes about as long to read as the walk in the Bowery that inspired it. Luckily I recorded it so you can tag along.</small></p></figcaption>
   <div id="walk-seat" align="center">
-    <div align="center" class="printer-flower headpiece" role="img" aria-label="A flower between two descending sprays of leaves." data-cut="descente"><svg xmlns="http://www.w3.org/2000/svg" width="119" height="44.64" viewBox="0 0 119 45" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14 5h3v1h-3zM11 6h3v1h-3zM17 6h2v1h-2zM87 6h2v1h-2zM12 7h3v1h-3zM16 7h1v1h-1zM18 7h2v1h-2zM35 7h4v1h-4zM81 7h4v1h-4zM87 7h1v1h-1zM91 7h1v1h-1zM8 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM19 8h2v1h-2zM33 8h3v1h-3zM38 8h2v1h-2zM79 8h2v1h-2zM10 9h3v1h-3zM14 9h1v1h-1zM18 9h1v1h-1zM20 9h2v1h-2zM32 9h2v1h-2zM39 9h1v1h-1zM78 9h1v1h-1zM88 9h3v1h-3zM9 10h2v1h-2zM13 10h1v1h-1zM15 10h1v1h-1zM20 10h2v1h-2zM31 10h2v1h-2zM39 10h1v1h-1zM77 10h1v1h-1zM85 10h3v1h-3zM91 10h4v1h-4zM103 10h1v1h-1zM6 11h1v1h-1zM14 11h1v1h-1zM21 11h2v1h-2zM30 11h2v1h-2zM35 11h1v1h-1zM38 11h2v1h-2zM59 11h1v1h-1zM76 11h1v1h-1zM83 11h3v1h-3zM89 11h1v1h-1zM92 11h1v1h-1zM95 11h2v1h-2zM102 11h2v1h-2zM7 12h1v1h-1zM11 12h5v1h-5zM17 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM30 12h2v1h-2zM34 12h5v1h-5zM75 12h1v1h-1zM82 12h2v1h-2zM86 12h1v1h-1zM88 12h1v1h-1zM90 12h1v1h-1zM93 12h1v1h-1zM97 12h5v1h-5zM103 12h1v1h-1zM2 13h1v1h-1zM4 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM12 13h3v1h-3zM16 13h1v1h-1zM18 13h1v1h-1zM22 13h2v1h-2zM29 13h3v1h-3zM34 13h1v1h-1zM36 13h2v1h-2zM75 13h1v1h-1zM81 13h1v1h-1zM84 13h1v1h-1zM86 13h1v1h-1zM94 13h1v1h-1zM96 13h1v1h-1zM100 13h1v1h-1zM102 13h1v1h-1zM3 14h3v1h-3zM9 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM23 14h1v1h-1zM29 14h3v1h-3zM34 14h1v1h-1zM74 14h1v1h-1zM80 14h1v1h-1zM83 14h1v1h-1zM88 14h6v1h-6zM97 14h1v1h-1zM99 14h1v1h-1zM102 14h1v1h-1zM4 15h2v1h-2zM10 15h3v1h-3zM14 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h2v1h-2zM29 15h3v1h-3zM34 15h2v1h-2zM59 15h1v1h-1zM74 15h1v1h-1zM80 15h1v1h-1zM82 15h1v1h-1zM86 15h2v1h-2zM89 15h1v1h-1zM91 15h1v1h-1zM94 15h1v1h-1zM98 15h1v1h-1zM101 15h1v1h-1zM6 16h4v1h-4zM13 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM24 16h2v1h-2zM30 16h3v1h-3zM36 16h1v1h-1zM58 16h3v1h-3zM74 16h1v1h-1zM79 16h1v1h-1zM81 16h1v1h-1zM84 16h3v1h-3zM88 16h1v1h-1zM90 16h1v1h-1zM92 16h1v1h-1zM96 16h2v1h-2zM100 16h1v1h-1zM18 17h3v1h-3zM22 17h1v1h-1zM24 17h3v1h-3zM31 17h5v1h-5zM37 17h1v1h-1zM39 17h2v1h-2zM52 17h2v1h-2zM57 17h2v1h-2zM60 17h2v1h-2zM65 17h2v1h-2zM74 17h1v1h-1zM79 17h1v1h-1zM83 17h7v1h-7zM91 17h1v1h-1zM93 17h1v1h-1zM95 17h1v1h-1zM99 17h1v1h-1zM20 18h3v1h-3zM24 18h6v1h-6zM32 18h3v1h-3zM38 18h1v1h-1zM41 18h2v1h-2zM53 18h1v1h-1zM55 18h4v1h-4zM60 18h4v1h-4zM65 18h1v1h-1zM74 18h2v1h-2zM77 18h1v1h-1zM81 18h4v1h-4zM91 18h1v1h-1zM94 18h1v1h-1zM109 18h6v1h-6zM4 19h4v1h-4zM16 19h1v1h-1zM19 19h4v1h-4zM24 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM31 19h7v1h-7zM39 19h1v1h-1zM41 19h1v1h-1zM43 19h2v1h-2zM54 19h3v1h-3zM59 19h1v1h-1zM62 19h3v1h-3zM73 19h1v1h-1zM80 19h2v1h-2zM83 19h2v1h-2zM86 19h10v1h-10zM107 19h3v1h-3zM114 19h2v1h-2zM2 20h2v1h-2zM7 20h1v1h-1zM15 20h6v1h-6zM25 20h1v1h-1zM34 20h7v1h-7zM42 20h1v1h-1zM44 20h2v1h-2zM53 20h4v1h-4zM58 20h3v1h-3zM62 20h4v1h-4zM73 20h1v1h-1zM76 20h18v1h-18zM105 20h3v1h-3zM115 20h2v1h-2zM2 21h1v1h-1zM6 21h2v1h-2zM14 21h6v1h-6zM37 21h8v1h-8zM51 21h2v1h-2zM55 21h2v1h-2zM59 21h1v1h-1zM62 21h2v1h-2zM66 21h2v1h-2zM72 21h1v1h-1zM75 21h7v1h-7zM103 21h4v1h-4zM110 21h3v1h-3zM115 21h2v1h-2zM2 22h1v1h-1zM5 22h2v1h-2zM13 22h4v1h-4zM39 22h4v1h-4zM44 22h1v1h-1zM46 22h2v1h-2zM52 22h2v1h-2zM55 22h2v1h-2zM62 22h2v1h-2zM65 22h2v1h-2zM71 22h2v1h-2zM74 22h1v1h-1zM76 22h4v1h-4zM102 22h4v1h-4zM112 22h2v1h-2zM116 22h1v1h-1zM2 23h2v1h-2zM6 23h3v1h-3zM12 23h4v1h-4zM37 23h7v1h-7zM46 23h1v1h-1zM53 23h1v1h-1zM55 23h3v1h-3zM59 23h1v1h-1zM61 23h3v1h-3zM65 23h1v1h-1zM71 23h1v1h-1zM74 23h8v1h-8zM99 23h6v1h-6zM111 23h2v1h-2zM116 23h1v1h-1zM2 24h2v1h-2zM11 24h3v1h-3zM25 24h18v1h-18zM45 24h1v1h-1zM53 24h6v1h-6zM60 24h6v1h-6zM73 24h2v1h-2zM76 24h1v1h-1zM78 24h7v1h-7zM93 24h1v1h-1zM98 24h6v1h-6zM111 24h1v1h-1zM115 24h2v1h-2zM3 25h2v1h-2zM9 25h3v1h-3zM23 25h10v1h-10zM34 25h2v1h-2zM37 25h2v1h-2zM45 25h1v1h-1zM53 25h4v1h-4zM58 25h3v1h-3zM62 25h4v1h-4zM74 25h2v1h-2zM77 25h1v1h-1zM79 25h1v1h-1zM81 25h6v1h-6zM89 25h2v1h-2zM92 25h1v1h-1zM94 25h1v1h-1zM96 25h4v1h-4zM102 25h1v1h-1zM111 25h4v1h-4zM4 26h6v1h-6zM24 26h1v1h-1zM27 26h1v1h-1zM34 26h4v1h-4zM41 26h1v1h-1zM43 26h2v1h-2zM53 26h13v1h-13zM76 26h2v1h-2zM80 26h1v1h-1zM84 26h3v1h-3zM89 26h10v1h-10zM19 27h1v1h-1zM23 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM29 27h7v1h-7zM39 27h1v1h-1zM44 27h1v1h-1zM56 27h1v1h-1zM59 27h1v1h-1zM62 27h1v1h-1zM78 27h2v1h-2zM81 27h1v1h-1zM83 27h5v1h-5zM91 27h4v1h-4zM96 27h1v1h-1zM98 27h4v1h-4zM18 28h1v1h-1zM21 28h2v1h-2zM26 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h3v1h-3zM37 28h1v1h-1zM39 28h1v1h-1zM44 28h1v1h-1zM55 28h1v1h-1zM58 28h3v1h-3zM63 28h1v1h-1zM82 28h1v1h-1zM86 28h3v1h-3zM93 28h2v1h-2zM97 28h1v1h-1zM99 28h1v1h-1zM101 28h1v1h-1zM103 28h1v1h-1zM105 28h1v1h-1zM108 28h5v1h-5zM17 29h1v1h-1zM20 29h1v1h-1zM24 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM31 29h2v1h-2zM36 29h1v1h-1zM38 29h1v1h-1zM44 29h1v1h-1zM59 29h1v1h-1zM83 29h2v1h-2zM87 29h3v1h-3zM94 29h2v1h-2zM98 29h1v1h-1zM100 29h1v1h-1zM102 29h1v1h-1zM104 29h1v1h-1zM106 29h3v1h-3zM113 29h2v1h-2zM16 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM25 30h6v1h-6zM35 30h1v1h-1zM38 30h1v1h-1zM44 30h1v1h-1zM84 30h1v1h-1zM87 30h3v1h-3zM95 30h1v1h-1zM99 30h1v1h-1zM101 30h1v1h-1zM103 30h1v1h-1zM105 30h1v1h-1zM107 30h1v1h-1zM109 30h1v1h-1zM113 30h3v1h-3zM16 31h1v1h-1zM18 31h1v1h-1zM22 31h1v1h-1zM24 31h1v1h-1zM32 31h1v1h-1zM34 31h1v1h-1zM37 31h1v1h-1zM43 31h1v1h-1zM81 31h2v1h-2zM84 31h1v1h-1zM87 31h3v1h-3zM95 31h2v1h-2zM100 31h1v1h-1zM102 31h1v1h-1zM104 31h1v1h-1zM106 31h1v1h-1zM108 31h1v1h-1zM110 31h1v1h-1zM116 31h1v1h-1zM15 32h1v1h-1zM17 32h5v1h-5zM25 32h1v1h-1zM28 32h1v1h-1zM30 32h1v1h-1zM32 32h1v1h-1zM35 32h2v1h-2zM43 32h1v1h-1zM80 32h5v1h-5zM87 32h2v1h-2zM96 32h1v1h-1zM98 32h1v1h-1zM101 32h1v1h-1zM103 32h5v1h-5zM111 32h1v1h-1zM15 33h2v1h-2zM22 33h2v1h-2zM26 33h1v1h-1zM29 33h1v1h-1zM33 33h3v1h-3zM42 33h1v1h-1zM59 33h1v1h-1zM79 33h2v1h-2zM83 33h1v1h-1zM87 33h2v1h-2zM96 33h2v1h-2zM104 33h1v1h-1zM112 33h1v1h-1zM15 34h1v1h-1zM24 34h4v1h-4zM31 34h3v1h-3zM41 34h1v1h-1zM79 34h1v1h-1zM86 34h2v1h-2zM97 34h2v1h-2zM103 34h1v1h-1zM105 34h1v1h-1zM108 34h2v1h-2zM28 35h3v1h-3zM40 35h1v1h-1zM79 35h1v1h-1zM85 35h2v1h-2zM97 35h2v1h-2zM100 35h1v1h-1zM104 35h1v1h-1zM106 35h3v1h-3zM38 36h2v1h-2zM79 36h2v1h-2zM83 36h3v1h-3zM98 36h2v1h-2zM101 36h1v1h-1zM103 36h1v1h-1zM105 36h1v1h-1zM110 36h1v1h-1zM27 37h1v1h-1zM31 37h1v1h-1zM34 37h4v1h-4zM80 37h4v1h-4zM99 37h2v1h-2zM102 37h1v1h-1zM104 37h3v1h-3zM30 38h2v1h-2zM100 38h2v1h-2zM105 38h3v1h-3zM102 39h3v1h-3z"/></svg></div>
+    <div align="center" class="printer-flower headpiece" role="img" aria-label="A flower between two descending sprays of leaves." data-cut="descente"><svg xmlns="http://www.w3.org/2000/svg" width="119" height="44.64" viewBox="0 0 119 45" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14 5h3v1h-3zM11 6h3v1h-3zM17 6h2v1h-2zM12 7h3v1h-3zM16 7h1v1h-1zM18 7h2v1h-2zM35 7h4v1h-4zM8 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM19 8h2v1h-2zM33 8h3v1h-3zM38 8h2v1h-2zM10 9h3v1h-3zM14 9h1v1h-1zM18 9h1v1h-1zM20 9h2v1h-2zM32 9h2v1h-2zM39 9h1v1h-1zM9 10h2v1h-2zM13 10h1v1h-1zM15 10h1v1h-1zM20 10h2v1h-2zM31 10h2v1h-2zM39 10h1v1h-1zM6 11h1v1h-1zM14 11h1v1h-1zM21 11h2v1h-2zM30 11h2v1h-2zM35 11h1v1h-1zM38 11h2v1h-2zM7 12h1v1h-1zM11 12h5v1h-5zM17 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM30 12h2v1h-2zM34 12h5v1h-5zM2 13h1v1h-1zM4 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM12 13h3v1h-3zM16 13h1v1h-1zM18 13h1v1h-1zM22 13h2v1h-2zM29 13h3v1h-3zM34 13h1v1h-1zM36 13h2v1h-2zM3 14h3v1h-3zM9 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM23 14h1v1h-1zM29 14h3v1h-3zM34 14h1v1h-1zM4 15h2v1h-2zM10 15h3v1h-3zM14 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h2v1h-2zM29 15h3v1h-3zM34 15h2v1h-2zM6 16h4v1h-4zM13 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM24 16h2v1h-2zM30 16h3v1h-3zM36 16h1v1h-1zM18 17h3v1h-3zM22 17h1v1h-1zM24 17h3v1h-3zM31 17h5v1h-5zM37 17h1v1h-1zM39 17h2v1h-2zM20 18h3v1h-3zM24 18h6v1h-6zM32 18h3v1h-3zM38 18h1v1h-1zM41 18h2v1h-2zM4 19h4v1h-4zM16 19h1v1h-1zM19 19h4v1h-4zM24 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM31 19h7v1h-7zM39 19h1v1h-1zM41 19h1v1h-1zM43 19h2v1h-2zM2 20h2v1h-2zM7 20h1v1h-1zM15 20h6v1h-6zM25 20h1v1h-1zM34 20h7v1h-7zM42 20h1v1h-1zM44 20h2v1h-2zM2 21h1v1h-1zM6 21h2v1h-2zM14 21h6v1h-6zM37 21h8v1h-8zM2 22h1v1h-1zM5 22h2v1h-2zM13 22h4v1h-4zM39 22h4v1h-4zM44 22h1v1h-1zM46 22h2v1h-2zM2 23h2v1h-2zM6 23h3v1h-3zM12 23h4v1h-4zM37 23h7v1h-7zM46 23h1v1h-1zM2 24h2v1h-2zM11 24h3v1h-3zM25 24h18v1h-18zM45 24h1v1h-1zM3 25h2v1h-2zM9 25h3v1h-3zM23 25h10v1h-10zM34 25h2v1h-2zM37 25h2v1h-2zM45 25h1v1h-1zM4 26h6v1h-6zM24 26h1v1h-1zM27 26h1v1h-1zM34 26h4v1h-4zM41 26h1v1h-1zM43 26h2v1h-2zM19 27h1v1h-1zM23 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM29 27h7v1h-7zM39 27h1v1h-1zM44 27h1v1h-1zM18 28h1v1h-1zM21 28h2v1h-2zM26 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h3v1h-3zM37 28h1v1h-1zM39 28h1v1h-1zM44 28h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM24 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM31 29h2v1h-2zM36 29h1v1h-1zM38 29h1v1h-1zM44 29h1v1h-1zM16 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM25 30h6v1h-6zM35 30h1v1h-1zM38 30h1v1h-1zM44 30h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM22 31h1v1h-1zM24 31h1v1h-1zM32 31h1v1h-1zM34 31h1v1h-1zM37 31h1v1h-1zM43 31h1v1h-1zM15 32h1v1h-1zM17 32h5v1h-5zM25 32h1v1h-1zM28 32h1v1h-1zM30 32h1v1h-1zM32 32h1v1h-1zM35 32h2v1h-2zM43 32h1v1h-1zM15 33h2v1h-2zM22 33h2v1h-2zM26 33h1v1h-1zM29 33h1v1h-1zM33 33h3v1h-3zM42 33h1v1h-1zM15 34h1v1h-1zM24 34h4v1h-4zM31 34h3v1h-3zM41 34h1v1h-1zM28 35h3v1h-3zM40 35h1v1h-1zM38 36h2v1h-2zM27 37h1v1h-1zM31 37h1v1h-1zM34 37h4v1h-4zM30 38h2v1h-2z"/><path class="blossom" d="M59 11h1v1h-1zM59 15h1v1h-1zM58 16h3v1h-3zM52 17h2v1h-2zM57 17h2v1h-2zM60 17h2v1h-2zM65 17h2v1h-2zM53 18h1v1h-1zM55 18h4v1h-4zM60 18h4v1h-4zM65 18h1v1h-1zM54 19h3v1h-3zM59 19h1v1h-1zM62 19h3v1h-3zM53 20h4v1h-4zM58 20h3v1h-3zM62 20h4v1h-4zM51 21h2v1h-2zM55 21h2v1h-2zM59 21h1v1h-1zM62 21h2v1h-2zM66 21h2v1h-2zM52 22h2v1h-2zM55 22h2v1h-2zM62 22h2v1h-2zM65 22h2v1h-2zM53 23h1v1h-1zM55 23h3v1h-3zM59 23h1v1h-1zM61 23h3v1h-3zM65 23h1v1h-1zM53 24h6v1h-6zM60 24h6v1h-6zM53 25h4v1h-4zM58 25h3v1h-3zM62 25h4v1h-4zM53 26h13v1h-13zM56 27h1v1h-1zM59 27h1v1h-1zM62 27h1v1h-1zM55 28h1v1h-1zM58 28h3v1h-3zM63 28h1v1h-1zM59 29h1v1h-1zM59 33h1v1h-1z"/><path d="M87 6h2v1h-2zM81 7h4v1h-4zM87 7h1v1h-1zM91 7h1v1h-1zM79 8h2v1h-2zM78 9h1v1h-1zM88 9h3v1h-3zM77 10h1v1h-1zM85 10h3v1h-3zM91 10h4v1h-4zM103 10h1v1h-1zM76 11h1v1h-1zM83 11h3v1h-3zM89 11h1v1h-1zM92 11h1v1h-1zM95 11h2v1h-2zM102 11h2v1h-2zM75 12h1v1h-1zM82 12h2v1h-2zM86 12h1v1h-1zM88 12h1v1h-1zM90 12h1v1h-1zM93 12h1v1h-1zM97 12h5v1h-5zM103 12h1v1h-1zM75 13h1v1h-1zM81 13h1v1h-1zM84 13h1v1h-1zM86 13h1v1h-1zM94 13h1v1h-1zM96 13h1v1h-1zM100 13h1v1h-1zM102 13h1v1h-1zM74 14h1v1h-1zM80 14h1v1h-1zM83 14h1v1h-1zM88 14h6v1h-6zM97 14h1v1h-1zM99 14h1v1h-1zM102 14h1v1h-1zM74 15h1v1h-1zM80 15h1v1h-1zM82 15h1v1h-1zM86 15h2v1h-2zM89 15h1v1h-1zM91 15h1v1h-1zM94 15h1v1h-1zM98 15h1v1h-1zM101 15h1v1h-1zM74 16h1v1h-1zM79 16h1v1h-1zM81 16h1v1h-1zM84 16h3v1h-3zM88 16h1v1h-1zM90 16h1v1h-1zM92 16h1v1h-1zM96 16h2v1h-2zM100 16h1v1h-1zM74 17h1v1h-1zM79 17h1v1h-1zM83 17h7v1h-7zM91 17h1v1h-1zM93 17h1v1h-1zM95 17h1v1h-1zM99 17h1v1h-1zM74 18h2v1h-2zM77 18h1v1h-1zM81 18h4v1h-4zM91 18h1v1h-1zM94 18h1v1h-1zM109 18h6v1h-6zM73 19h1v1h-1zM80 19h2v1h-2zM83 19h2v1h-2zM86 19h10v1h-10zM107 19h3v1h-3zM114 19h2v1h-2zM73 20h1v1h-1zM76 20h18v1h-18zM105 20h3v1h-3zM115 20h2v1h-2zM72 21h1v1h-1zM75 21h7v1h-7zM103 21h4v1h-4zM110 21h3v1h-3zM115 21h2v1h-2zM71 22h2v1h-2zM74 22h1v1h-1zM76 22h4v1h-4zM102 22h4v1h-4zM112 22h2v1h-2zM116 22h1v1h-1zM71 23h1v1h-1zM74 23h8v1h-8zM99 23h6v1h-6zM111 23h2v1h-2zM116 23h1v1h-1zM73 24h2v1h-2zM76 24h1v1h-1zM78 24h7v1h-7zM93 24h1v1h-1zM98 24h6v1h-6zM111 24h1v1h-1zM115 24h2v1h-2zM74 25h2v1h-2zM77 25h1v1h-1zM79 25h1v1h-1zM81 25h6v1h-6zM89 25h2v1h-2zM92 25h1v1h-1zM94 25h1v1h-1zM96 25h4v1h-4zM102 25h1v1h-1zM111 25h4v1h-4zM76 26h2v1h-2zM80 26h1v1h-1zM84 26h3v1h-3zM89 26h10v1h-10zM78 27h2v1h-2zM81 27h1v1h-1zM83 27h5v1h-5zM91 27h4v1h-4zM96 27h1v1h-1zM98 27h4v1h-4zM82 28h1v1h-1zM86 28h3v1h-3zM93 28h2v1h-2zM97 28h1v1h-1zM99 28h1v1h-1zM101 28h1v1h-1zM103 28h1v1h-1zM105 28h1v1h-1zM108 28h5v1h-5zM83 29h2v1h-2zM87 29h3v1h-3zM94 29h2v1h-2zM98 29h1v1h-1zM100 29h1v1h-1zM102 29h1v1h-1zM104 29h1v1h-1zM106 29h3v1h-3zM113 29h2v1h-2zM84 30h1v1h-1zM87 30h3v1h-3zM95 30h1v1h-1zM99 30h1v1h-1zM101 30h1v1h-1zM103 30h1v1h-1zM105 30h1v1h-1zM107 30h1v1h-1zM109 30h1v1h-1zM113 30h3v1h-3zM81 31h2v1h-2zM84 31h1v1h-1zM87 31h3v1h-3zM95 31h2v1h-2zM100 31h1v1h-1zM102 31h1v1h-1zM104 31h1v1h-1zM106 31h1v1h-1zM108 31h1v1h-1zM110 31h1v1h-1zM116 31h1v1h-1zM80 32h5v1h-5zM87 32h2v1h-2zM96 32h1v1h-1zM98 32h1v1h-1zM101 32h1v1h-1zM103 32h5v1h-5zM111 32h1v1h-1zM79 33h2v1h-2zM83 33h1v1h-1zM87 33h2v1h-2zM96 33h2v1h-2zM104 33h1v1h-1zM112 33h1v1h-1zM79 34h1v1h-1zM86 34h2v1h-2zM97 34h2v1h-2zM103 34h1v1h-1zM105 34h1v1h-1zM108 34h2v1h-2zM79 35h1v1h-1zM85 35h2v1h-2zM97 35h2v1h-2zM100 35h1v1h-1zM104 35h1v1h-1zM106 35h3v1h-3zM79 36h2v1h-2zM83 36h3v1h-3zM98 36h2v1h-2zM101 36h1v1h-1zM103 36h1v1h-1zM105 36h1v1h-1zM110 36h1v1h-1zM80 37h4v1h-4zM99 37h2v1h-2zM102 37h1v1h-1zM104 37h3v1h-3zM100 38h2v1h-2zM105 38h3v1h-3zM102 39h3v1h-3z"/></svg></div>
     <aside id="walk-dock" aria-label="Jean Rondeau and the Bowery" hidden>
       <div id="walk-screen" hidden></div>
       <div class="walk-desk">
@@ -423,7 +438,107 @@ article blockquote.succession p{line-height:1.4}
     try{anchor=get(decodeURIComponent(location.hash.slice(1)));}catch{}
     anchor?.scrollIntoView();
   });
+  // The two leaves on Read are the outside cuts of the headpiece.
+  // Measure them before the same button becomes the player control.
+  const root=document.documentElement;
+  let finishTurn;
+  function openWalk(){
+    if(!unread){expand(true);return;}
+    const motion=button.animate&&CSS.supports("translate","1px")&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start=button.getBoundingClientRect();
+    const intro=[get("prelude"),get("colophon")].map(el=>[el,el.getBoundingClientRect()]);
+    const title=[document.querySelector("nav"),document.querySelector("header"),
+      figure.parentElement.firstElementChild,document.querySelector(".subtitle")];
+    const prior=title.map(el=>el.getBoundingClientRect());
+    const ink=button.querySelector("span").cloneNode(true);
+    reveal();
+    root.classList.add("walk-reading");
+    expand(true);
+    window.scrollTo(0,0);
+    if(!motion)return;
+
+    const seat=get("walk-seat"), flower=seat.querySelector(".headpiece svg");
+    const end=flower.getBoundingClientRect(), after=title.map(el=>el.getBoundingClientRect());
+    const rise=Math.max(0,start.top+start.height/2-end.top-end.height/2);
+    const across=start.left+start.width/2-end.left-end.width/2;
+    const spread=(start.width-end.width)/2;
+    const player=dock.getBoundingClientRect();
+    // Only the incoming lines on this screen travel. Deeper links keep their
+    // final positions throughout, and the fixed player stays outside the move.
+    const incoming=[];
+    for(let p=get("first-line");p&&p.getBoundingClientRect().top<innerHeight;p=p.nextElementSibling)
+      incoming.push(p);
+    const duration=560, easing="cubic-bezier(.32,0,.15,1)";
+    const playing=[];
+    function run(el,frames,ms=duration,curve=easing){
+      const a=el.animate(frames,{duration:ms,easing:curve,fill:"both"});
+      playing.push(a);
+      return a;
+    }
+    function shift(el,x,y=0){
+      return run(el,[{translate:`${x}px ${y}px`},{translate:"0px 0px"}]);
+    }
+    const events=["hashchange","pagehide","wheel","touchmove","beforeprint"];
+    const width=innerWidth;
+    function resize(){if(innerWidth!==width)finish();}
+    function scrolled(){if(scrollY>0)finish();}
+    function finish(){
+      if(!finishTurn)return;
+      finishTurn=null;
+      root.classList.remove("walk-turn");
+      ink.remove();
+      for(const [el] of intro)el.inert=false;
+      for(const a of playing)a.cancel();
+      window.removeEventListener("resize",resize);
+      window.removeEventListener("scroll",scrolled);
+      for(const event of events)window.removeEventListener(event,finish);
+    }
+    finishTurn=finish;
+    try{
+      root.classList.add("walk-turn");
+      ink.className="impression";
+      ink.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+      seat.append(ink);
+      // Already visible on a tall screen. Return the masthead on a scrolled phone.
+      const depth=Math.min(after[3].bottom-prior[3].bottom,after[3].bottom);
+      title.forEach((el,i)=>{
+        const dx=prior[i].left-after[i].left;
+        if(dx||depth)shift(el,dx,-depth);
+      });
+      for(const [el,r] of intro){
+        el.inert=true;
+        // The top edge follows the subtitle even when the title began offscreen.
+        const clip=after[3].bottom+10-r.top;
+        run(el,[
+          {width:r.width+"px",transform:`translate(${r.x}px,${r.y}px)`,clipPath:`inset(${clip-depth}px 0 0)`,opacity:1},
+          {opacity:0,offset:.65},
+          {width:r.width+"px",transform:`translate(${r.x}px,${r.y-rise}px)`,clipPath:`inset(${clip+rise}px 0 0)`,opacity:0}
+        ]);
+      }
+      const push=shift(flower,across,rise);
+      shift(flower.firstElementChild,-spread);
+      shift(flower.lastElementChild,spread);
+      shift(ink,across,rise);
+      run(ink,[{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.46)"}],182,"ease-in");
+      run(flower.querySelector(".blossom"),[
+        {opacity:0,transform:"scale(.34)"},{opacity:0,offset:.13},
+        {opacity:1,transform:"scale(1)",offset:.87},{opacity:1,transform:"scale(1)"}
+      ]);
+      for(const p of incoming)
+        run(p,[{transform:`translateY(${rise}px)`,opacity:0},
+          {opacity:1,offset:.48},{transform:"translateY(0)",opacity:1}]);
+      if(player.bottom>=innerHeight-1)
+        run(dock,[{clipPath:"inset(100% 0 0)",offset:0},{clipPath:"inset(100% 0 0)",offset:.28},
+          {clipPath:"inset(0% 0 0)"}],395,"ease-in-out");
+      else run(dock,[{opacity:0},{opacity:0,offset:player.left<intro[0][1].right ? .6 : .3},{opacity:1}],360,"linear");
+      push.onfinish=push.oncancel=finish;
+      window.addEventListener("resize",resize);
+      window.addEventListener("scroll",scrolled,{passive:true});
+      for(const event of events)window.addEventListener(event,finish,{passive:true});
+    }catch{finish();}
+  }
   function expand(val) {
+    if(!val)finishTurn?.();
     open=val;
     dock.classList.toggle("active",val);
     screen.hidden=desk.hidden=dismiss.hidden=!val;
@@ -857,17 +972,10 @@ article blockquote.succession p{line-height:1.4}
   }
   button.addEventListener("click",()=>{
     if(running){pause();return;}
-    if(unread){
-      reveal();
-      // Expose the first lines above the fixed player on a short screen.
-      const first=get("first-line");
-      if(first&&first.getBoundingClientRect().top>innerHeight-325)
-        figure.scrollIntoView({block:"start"});
-    }
     // Pausing during the first transfer leaves that transfer in place.
     // A second click changes the intent, without creating another iframe.
     if(phase==="preparing"||(open&&phase==="paused"&&(!ready||!readyField))){
-      expand(true);
+      openWalk();
       const token=generation;
       set("opening",true,"Loading…");
       ac.resume().catch(()=>{if(token===generation&&phase==="opening")pause("Tap continue to resume.");});
@@ -875,7 +983,7 @@ article blockquote.succession p{line-height:1.4}
     }
     if(phase==="retry"&&open)reset(true);
     if(position>=end)position=0;
-    expand(true);
+    openWalk();
     if(!ready||!readyField||!yt){prepare(true);return;}
     // Both calls are made in the real tap. Do not await a network operation,
     // a "canplay" event, or even the audio context promise before playVideo.
