@@ -109,14 +109,12 @@ image descriptions.
 
 ### Jean Rondeau and the Bowery
 
-On macOS with the Swift command line tools, use the [ssh-blog launcher](https://cbassuarez.com/ssh-blog).
-Download it into an empty directory, inspect the source, then run it in a terminal.
+For a single visit on a Mac, use the system shell and WebKit. This runs
+the site's launcher locally with your user account, so use it only if you
+trust the host. You can [inspect the source](ssh-blog-mac.sh) first.
 
 ```sh
-curl -fsSLO https://cbassuarez.com/ssh-blog
-less ssh-blog
-chmod +x ssh-blog
-./ssh-blog
+ssh blog@ssh.cbassuarez.com mac | sh
 ```
 
 Open Continue and press p. A small WebKit window plays the official YouTube
@@ -124,11 +122,14 @@ embeds and the synchronized street mix. Keep it visible. The essay stays in
 the terminal. Press p again to pause or resume and [ or ] to skip 15 seconds.
 Leaving the essay closes the player. Close the window and press p to start over.
 
-The launcher runs OpenSSH with the blog account's `--player` command. It
+The first connection delivers the script. The launcher opens the interactive
+connection with the blog account's `--player` command in the same terminal. It
 accepts only a session key and a close signal over SSH stderr. It builds the
 player URL locally on cbassuarez.com. The media come directly over HTTPS.
 The Mac needs internet access, and playback depends on YouTube allowing each
-embed. The launcher leaves your SSH configuration alone.
+embed. The launcher needs no developer tools and leaves your SSH configuration
+alone. If you already have the [Swift launcher](https://cbassuarez.com/ssh-blog),
+you can keep using `ssh-blog`.
 
 With plain SSH, press p in Continue. Open the link (y copies
 it), click Listen, and leave the player visible beside your terminal. Escape
