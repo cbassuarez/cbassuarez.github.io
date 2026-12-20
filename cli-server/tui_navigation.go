@@ -32,7 +32,11 @@ func routeInk(colour int) int {
 
 type portfolioPayload struct{ doc, caseDoc gemDoc }
 
-func (m *tuiModel) welcomeScreen(s *screen) bool { return m.letterMode && !s.portfolio }
+const blogRoute = 5
+
+var railLabels = [...]string{"welcome", "portfolio", "String", "write to seb", "replies", "blog"}
+
+func (m *tuiModel) welcomeScreen(s *screen) bool { return m.letterMode && !s.portfolio && !s.blog }
 func (m *tuiModel) railWidth() int {
 	if m.letterMode && m.w >= 100 && m.h >= 18 {
 		return 22
@@ -41,6 +45,9 @@ func (m *tuiModel) railWidth() int {
 }
 func (m *tuiModel) activeRoute() int {
 	s := m.top()
+	if s.blog {
+		return blogRoute
+	}
 	if s.kind == "letter-compose" || s.kind == "letter-sending" || s.title == "before sending" || s.title == "after writing" {
 		return 3
 	}
@@ -54,6 +61,15 @@ func (m *tuiModel) activeRoute() int {
 }
 func (m *tuiModel) navigate(route int) {
 	m.railFocus = false
+	if m.top().blog {
+		if route == blogRoute {
+			return
+		}
+		m.endWalk()
+		for len(m.stack) > 1 && m.top().blog {
+			m.pop()
+		}
+	}
 	if route != 1 {
 		m.savePortfolioVisit()
 	}
@@ -71,6 +87,8 @@ func (m *tuiModel) navigate(route int) {
 		m.beginLetterDraft()
 	case 4:
 		m.openLetter("letter:mail")
+	case blogRoute:
+		m.openLetter("letter:blog")
 	}
 }
 func (m *tuiModel) openPortfolio() {
@@ -114,9 +132,9 @@ func (m *tuiModel) handleRail(key string) bool {
 	case key == "\x1b":
 		m.railFocus = false
 	case isUp(key) || key == "\x1b[Z":
-		m.railSel = (m.railSel + 4) % 5
+		m.railSel = (m.railSel + len(railLabels) - 1) % len(railLabels)
 	case isDown(key) || key == "\t":
-		m.railSel = (m.railSel + 1) % 5
+		m.railSel = (m.railSel + 1) % len(railLabels)
 	case isEnter(key) || isRight(key):
 		m.navigate(m.railSel)
 	case key == "q" || key == "\x03":
@@ -129,8 +147,8 @@ func (m *tuiModel) fullFrame() []string {
 	railW := m.railWidth()
 	if railW > 0 {
 		active := m.activeRoute()
-		labels := []string{"welcome", "portfolio", "String", "write to seb", "replies"}
-		colours := []int{mtaBlue, mtaRed, mtaGreen, mtaOrange, mtaPurple}
+		colours := []int{mtaBlue, mtaRed, mtaGreen, mtaOrange, mtaPurple, mtaTurquoise}
+		first := min(4, len(content)-5-2*(len(railLabels)-1))
 		for row := range content {
 			left := ""
 			switch row {
@@ -139,8 +157,8 @@ func (m *tuiModel) fullFrame() []string {
 			case 1:
 				left = "ssh.cbassuarez.com"
 			}
-			for i, label := range labels {
-				if row == 4+i*2 {
+			for i, label := range railLabels {
+				if row == first+i*2 {
 					marker := " "
 					if active == i {
 						marker = "▌"
@@ -170,8 +188,7 @@ func (m *tuiModel) fullFrame() []string {
 		h, w := m.height(), m.width()
 		content = make([]string, h)
 		content[0] = sgrBold + "menu" + sgrReset
-		labels := []string{"welcome", "portfolio", "String", "write to seb", "replies"}
-		for i, label := range labels {
+		for i, label := range railLabels {
 			if i+2 < h-2 {
 				mark := "  "
 				if i == m.railSel {

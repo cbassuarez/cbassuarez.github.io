@@ -44,6 +44,7 @@ func letterBlocks(letter string) []gemBlock {
 	d := parseGemDoc(letterOpening(letter))
 	b := flatten(d)
 	b = append(b, gemBlock{kind: "blank"}, gemBlock{kind: "link", text: "CONSTRUCTIONS · light, sound, and the people between", url: "letter:work"},
+		gemBlock{kind: "link", text: "blog", url: "letter:blog"},
 		gemBlock{kind: "blank"}, gemBlock{kind: "text", text: "String is one instrument shared with people on the site. here you can play it; sound happens in browsers with sound enabled."},
 		gemBlock{kind: "link", text: "play String", url: "letter:string"}, gemBlock{kind: "blank"},
 		gemBlock{kind: "text", text: "you can write to me, too. the next page explains how a reply can find you."}, gemBlock{kind: "link", text: "write to seb", url: "letter:write"},
@@ -65,6 +66,16 @@ func (m *tuiModel) letterTextWidth() int {
 }
 func (m *tuiModel) openLetter(target string) {
 	switch target {
+	case "letter:blog":
+		c := m.c
+		m.async("blog", func() (*screen, string) {
+			if c != nil {
+				if posts := c.blogIndex(); len(posts) > 0 {
+					return blogIndexScreen(posts), ""
+				}
+			}
+			return nil, "The blog is unavailable right now. " + blogURL
+		})
 	case "letter:work":
 		s := m.sub("doc", "CONSTRUCTIONS")
 		s.blocks = flatten(parseGemDoc(constructionsGemtext))
@@ -174,6 +185,9 @@ func (m *tuiModel) handleLetterKey(key string) bool {
 	// Opening a nested piece always leaves the originating screen untouched.
 	if s.kind == "doc" && len(m.stack) == 1 {
 		switch key {
+		case "B":
+			m.openLetter("letter:blog")
+			return true
 		case "p":
 			m.openPortfolio()
 			return true
@@ -232,7 +246,7 @@ func (m *tuiModel) resize(w, h int) {
 	for _, s := range screens {
 		s.cacheW = 0
 		if a, ok := anchors[s]; ok {
-			if m.blogMode {
+			if s.blog {
 				s.printHeight = min(24, m.docBodyHeight(s)-2)
 			}
 			r := s.doc(m.screenTextWidth(s))
@@ -252,7 +266,7 @@ func (m *tuiModel) resize(w, h int) {
 	}
 }
 func (m *tuiModel) screenTextWidth(s *screen) int {
-	if m.blogMode {
+	if s.blog {
 		return min(76, m.inner()-2)
 	}
 	if !m.welcomeScreen(s) {
@@ -340,7 +354,10 @@ func (m *tuiModel) letterFrame() []string {
 			body = append(body, line)
 		}
 		if len(m.stack) == 1 {
-			keys = "tab links · enter open · p portfolio · ctrl-b menu · q leave"
+			keys = "B blog · p portfolio · tab links · enter open · ctrl-b menu · q leave"
+			if w < 75 {
+				keys = "B blog · p portfolio · tab/enter · ctrl-b menu · q leave"
+			}
 		}
 		if m.maxScroll() > 0 {
 			lines[h-3] = "   " + clip(fmt.Sprintf("%d%% · ↑↓ read · space page", s.scroll*100/max(1, m.maxScroll())), w-6)
@@ -387,9 +404,9 @@ func (m *tuiModel) letterFrame() []string {
 		} else if s.kind == "letter-sending" {
 			keys = "q leave"
 		} else if len(m.stack) == 1 {
-			keys = "q leave · tab/enter"
-			if w < 26 {
-				keys = "q leave · tab ↵"
+			keys = "B blog · tab/enter · q leave"
+			if w < 34 {
+				keys = "B blog · q leave"
 			}
 		} else {
 			keys = "q leave · esc back"

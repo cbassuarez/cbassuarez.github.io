@@ -96,10 +96,18 @@ needed. A deployment/restart ends temporary visits and requires a new link.
 
 ## Reading the blog
 
-Use the arrows and Enter or type a post number. Space pages forward, b
-pages back, n jumps to the notes and Escape returns to your place. Press w
-for the web address or q to leave. The equivalent command on the ordinary
-account is `ssh -t ssh.cbassuarez.com blog`.
+Start with the same command on Windows, Linux and macOS in an interactive
+terminal with SSH.
+
+```sh
+ssh ssh.cbassuarez.com
+```
+
+Press **B** on the welcome letter or select **blog** from the Ctrl-B menu.
+Use the arrows and Enter or type a post number. Space pages forward, lowercase
+b pages back, n jumps to the notes and Escape returns to your place. Press w
+for the web address or q to leave. Escape from the index returns to the letter.
+Direct visits with `ssh blog@ssh.cbassuarez.com` still open at the index.
 
 Continue shows the original inline prints in terminals that answer the
 Kitty graphics query. Others use true-color half blocks. Press i to enlarge
@@ -108,6 +116,23 @@ The Ledger image uses its still frame. The plain text edition keeps the
 image descriptions.
 
 ### Jean Rondeau and the Bowery
+
+Press **p** in Continue. Ctrl-click **Open the sound walk** (Command-click
+on Mac) or scan the code with your phone. The code appears when it fits,
+including at 80×24. The y key copies the link in terminals that permit
+clipboard access. Keep the link private. It pairs one player to your visit.
+
+Choose **Listen** and keep the player visible. The terminal automatically
+returns to your place when playback starts. Press p again to pause or resume
+and [ or ] to skip 15 seconds. Leaving the essay ends the pairing and pauses
+playback. The link expires when the SSH visit ends or after 30 minutes.
+
+The browser plays both official YouTube embeds and the synchronized stereo
+or six-channel field recording over HTTPS. The terminal exchanges playback
+controls and elapsed time with that player. Plain SSH cannot start an app on
+the reader's machine. This route needs no launcher or second command.
+
+#### Optional Mac window
 
 For a single visit on a Mac, use the system shell and WebKit. This runs
 the site's launcher locally with your user account, so use it only if you
@@ -131,13 +156,7 @@ embed. The launcher needs no developer tools and leaves your SSH configuration
 alone. If you already have the [Swift launcher](https://cbassuarez.com/ssh-blog),
 you can keep using `ssh-blog`.
 
-With plain SSH, press p in Continue. Open the link (y copies
-it), click Listen, and leave the player visible beside your terminal. Escape
-returns to the essay. Press p to pause or resume, [ or ] to skip 15 seconds.
-The clock comes from the web player. The official embeds and the stereo or
-six-channel street mix play there. No browser opens automatically. Leaving
-the essay ends the pairing and pauses playback. Each link accepts one tab
-and expires when the SSH visit ends or after 30 minutes.
+#### Street sound only
 
 For the 16:32 stereo street recording alone, pipe the SSH stream into a
 local player. The server refuses to send audio to an interactive terminal.

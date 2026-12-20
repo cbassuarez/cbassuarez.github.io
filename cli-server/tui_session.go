@@ -56,6 +56,13 @@ var toolTicks = map[string]func(m *tuiModel, s *screen, dt float64) bool{}
 // tick advances whatever moves on the current screen; true means redraw.
 func (m *tuiModel) tick(dt float64) bool {
 	if m.walkRoom != nil {
+		// A socket alone doesn't mean the listener has started the walk.
+		// Leave other screens alone if the visitor already pressed Escape.
+		if m.top().kind == "walk" && m.walkRoom.walkPlaying() {
+			m.pop()
+			m.status = ""
+			return true
+		}
 		label := m.walkRoom.walkLabel()
 		if label != m.lastWalk {
 			m.lastWalk = label

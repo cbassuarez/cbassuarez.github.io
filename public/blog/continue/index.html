@@ -102,7 +102,8 @@ article blockquote.succession p{line-height:1.4}
  article blockquote.moves code{font-size:.8em;word-spacing:-.1em}
 }
 @media print{article blockquote,article .voice-turn,.passage-quote{break-inside:avoid}.passage-quote,.voice-turn{break-after:avoid}}
-/* The Mac SSH reader gives the official embed its own 480 × 270 viewport. */
+/* The SSH reader keeps the essay in the terminal. The native Mac panel
+   has a fixed 480 × 270 video area. Linked players fit the browser. */
 html.walk-panel body,html.walk-panel #bowery{margin:0;padding:0}
 html.walk-panel body>center,html.walk-panel .headpiece,html.walk-panel #bowery #walk-close,
 html.walk-panel.walk-open #colophon{display:none}
@@ -114,6 +115,16 @@ html.walk-panel #walk-dock.active .walk-desk{
 }
 html.walk-panel #walk-more{display:contents}
 html.walk-panel :is(#walk-track,#walk-status){grid-area:1/1/2/-1;min-height:36px;align-content:center}
+html.walk-linked body{display:grid;min-height:100svh;place-items:center}
+html.walk-linked #bowery{width:min(100%,640px);box-sizing:border-box}
+html.walk-linked #colophon{padding-inline:1em}
+html.walk-linked #walk-dock.active{width:100%}
+html.walk-linked #walk-screen,html.walk-linked #walk-screen iframe{height:clamp(200px,min(56.25vw,100svh - 100px),360px)}
+@media(max-width:380px){
+ html.walk-linked #walk-dock.active .walk-desk{grid-template-columns:auto minmax(0,1fr);gap:0 5px}
+ html.walk-linked .walk-rail{grid-row:3;grid-column:1/-1}
+ html.walk-linked #walk-counter{text-align:right}
+}
 </style>
 <script defer src="/blog/page.js"></script>
 </head>
@@ -1045,18 +1056,28 @@ html.walk-panel :is(#walk-track,#walk-status){grid-area:1/1/2/-1;min-height:36px
   paint();
   // In a browser the reader clicks Listen. The local Mac player opens
   // specifically for a press of p in the terminal. Keep one transport for both.
-  const pairing=/^#ssh=((?:local|[a-f0-9]{14,32})\.[a-f0-9]{64})(&panel)?$/.exec(location.hash);
+  // The phone code encodes the same 32 bytes more compactly so the entire
+  // symbol fits into 24 terminal rows. Both credentials stay in the fragment.
+  const pairing=/^#ssh=(local|[a-f0-9]{14,32})\.([a-f0-9]{64}|[A-Za-z0-9_-]{43})(&panel)?$/.exec(location.hash);
   if(pairing){
-    const panel=!!pairing[2]&&navigator.userAgent.includes("ContinueSSH/1");
+    const panel=!!pairing[3]&&navigator.userAgent.includes("ContinueSSH/1");
     history.replaceState(history.state,"",location.pathname+location.search);
+    const token=pairing[2].length===64?pairing[2]:Array.from(
+      atob(pairing[2].replace(/-/g,"+").replace(/_/g,"/")+"="),
+      c=>c.charCodeAt(0).toString(16).padStart(2,"0")).join("");
     get("prelude").hidden=true;
     const caption=get("colophon").querySelector("small");
     caption.textContent="Connecting to your SSH reader…";
-    if(panel){
-      root.classList.add("walk-panel");
-      document.body.append(figure);
+    root.classList.add("walk-panel");
+    if(!panel){
+      root.classList.add("walk-linked");
+      document.title="Jean Rondeau and the Bowery";
+      const title=document.createElement("strong");
+      title.textContent=document.title;
+      caption.before(title,document.createElement("br"));
     }
-    const socket=new WebSocket("wss://cbassuarez-cli.fly.dev/walk/listen/"+pairing[1]);
+    document.body.append(figure);
+    const socket=new WebSocket("wss://cbassuarez-cli.fly.dev/walk/listen/"+pairing[1]+"."+token);
     let enabled=false,last="";
     function report(){
       if(socket.readyState!==1)return;
@@ -1090,7 +1111,7 @@ html.walk-panel :is(#walk-track,#walk-status){grid-area:1/1/2/-1;min-height:36px
         else requestAnimationFrame(start);
         return;
       }
-      caption.textContent="Click Listen, then use p in your SSH reader to pause or resume. Keep this player visible.";
+      caption.textContent="Click Listen and keep this player visible. Press p in SSH to pause or resume.";
       report();
     };
     button.addEventListener("click",e=>{
@@ -1126,6 +1147,7 @@ html.walk-panel :is(#walk-track,#walk-status){grid-area:1/1/2/-1;min-height:36px
       if(panel)delete window.playSSHWalk;
       const ended=panel?"Disconnected. Press p in the reader to reconnect.":"The SSH connection has ended. You can keep listening here.";
       if(enabled&&running)pause(ended);
+      else if(!panel&&open)say(ended);
       enabled=false;
       caption.textContent=ended;
     };
