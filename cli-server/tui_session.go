@@ -72,7 +72,7 @@ func runLetterTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string) {
 	runTUI(s, c, v, keys, true)
 }
 func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter bool, tool ...string) {
-	pty, winCh, _ := s.Pty()
+	pty, _, _ := s.Pty()
 	if letter && (pty.Term == "dumb" || pty.Window.Width < 24 || pty.Window.Height < 10) {
 		fmt.Fprint(crlfWriter{s}, c.Letter()+"\nplain reading edition. interactive reading needs an ANSI terminal, at least 24 columns and 10 rows.\n")
 		return
@@ -90,6 +90,11 @@ func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter boo
 	} else {
 		m = newTUIModel(c.Portfolio("portfolio"), c.Portfolio("portfolio-nus"), pty.Window.Width, pty.Window.Height)
 	}
+	runModel(s, c, v, keys, m, tool...)
+}
+
+func runModel(s ssh.Session, c *Content, v Visitor, keys <-chan string, m *tuiModel, tool ...string) {
+	_, winCh, _ := s.Pty()
 	m.c, m.v = c, v
 	m.browserOpener = browserOpenerCommand(s.Command())
 	defer func() {
@@ -109,7 +114,7 @@ func runTUI(s ssh.Session, c *Content, v Visitor, keys <-chan string, letter boo
 	graphics := newTerminalGraphics(s)
 	defer graphics.Close()
 	var graphicsChanged <-chan struct{}
-	if letter {
+	if m.letterMode {
 		keys, graphicsChanged = graphics.FilterKeys(keys, m.done)
 		_ = graphics.Probe()
 		go c.Letter()

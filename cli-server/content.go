@@ -69,6 +69,7 @@ const (
 )
 
 type Content struct {
+	blog         blogPage[[]blogPost]
 	WorkerURL    string
 	LetterURL    string
 	PortfolioURL string // base URL holding portfolio.gmi and portfolio-<name>.gmi
@@ -200,6 +201,7 @@ func (c *Content) renderHelp() string {
 		"  board     lines people left, fading over ten days",
 		"  status    seb's latest public line",
 		"  portfolio [nus]   my portfolio as text (interactive: ssh portfolio@ssh.cbassuarez.com)",
+		"  blog [post]       essays and papers (interactive: ssh blog@ssh.cbassuarez.com)",
 		"  contact   how to reach me",
 		"  version   build label and recent commits",
 		"  humans    /humans.txt",

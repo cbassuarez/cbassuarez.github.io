@@ -86,6 +86,7 @@ type tuiModel struct {
 	v                 Visitor
 	clock             func() time.Time // set in a session; nil in tests
 	letterMode        bool
+	blogMode          bool
 	graphicsSupported bool
 	draft             []rune
 	composer          *letterComposer
@@ -181,6 +182,9 @@ func (m *tuiModel) blockRows() int {
 
 // contentW is the width of the text beside the bar and the marks' column.
 func (m *tuiModel) contentW() int {
+	if m.blogMode {
+		return m.screenTextWidth(m.top())
+	}
 	if m.welcomeScreen(m.top()) && m.top().kind == "doc" {
 		return m.letterTextWidth()
 	}
@@ -600,6 +604,9 @@ var keyHandlers = map[string]func(m *tuiModel, s *screen, key string) bool{}
 func (m *tuiModel) handle(key string) {
 	m.status = ""
 	s := m.top()
+	if m.blogMode && m.blogKey(s, key) {
+		return
+	}
 	if m.letterMode && (key == "\x02" || m.railFocus) {
 		if s.kind == "letter-sending" {
 			m.status = "sending is already in progress; leaving cannot recall it."
@@ -1003,6 +1010,12 @@ func (m *tuiModel) listContent(s *screen) ([]string, string) {
 		out = append(out, all[i])
 	}
 	keys := m.keysWithRange(tuiText.ListKeys)
+	if m.blogMode {
+		keys = "↑↓ choose · enter read · q leave"
+		if cw < 34 {
+			keys = "↑↓  enter read  q quit"
+		}
+	}
 	if s.page {
 		keys = m.keysWithRange(tuiText.PageKeys)
 	}
@@ -1032,6 +1045,15 @@ func (m *tuiModel) docContent(s *screen) ([]string, string, string) {
 		content = append(content, line)
 	}
 	keys := m.keysWithRange(tuiText.DocKeys)
+	if m.blogMode {
+		keys = "↑↓ scroll · space page · n notes · w web · esc back · q leave"
+		if cw < 64 {
+			keys = "space page · esc back · q quit"
+		}
+		if cw < 33 {
+			keys = "↑↓  esc back  q"
+		}
+	}
 	if s.focus >= 0 && s.focus < len(r.links) {
 		l := r.links[s.focus]
 		action := tuiText.OpenHere

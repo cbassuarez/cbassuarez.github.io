@@ -11,6 +11,10 @@ Both surfaces share a content layer that fetches state from the Cloudflare worke
 ssh ssh.cbassuarez.com              # interactive welcome; q leaves
 ssh -T ssh.cbassuarez.com           # plain-text greeting, then close
 ssh portfolio@ssh.cbassuarez.com    # interactive portfolio; q leaves
+ssh blog@ssh.cbassuarez.com         # interactive blog
+ssh -T blog@ssh.cbassuarez.com      # plain index with commands
+ssh blog@ssh.cbassuarez.com continue | less
+ssh blog@ssh.cbassuarez.com zeroth-order | less
 ssh -t ssh.cbassuarez.com string    # play String; q leaves
 ssh -t ssh.cbassuarez.com tenney    # small Tenney instrument; browser sound tab
 ssh ssh.cbassuarez.com feed         # what's been happening online today
@@ -89,6 +93,21 @@ internal HTTP port 8080. `TENNEY_PUBLIC_URL` is the public HTTPS origin;
 The URL carries the originating Fly machine ID so the proxy can replay a
 WebSocket handshake to that machine before upgrading; no shared state store is
 needed. A deployment/restart ends temporary visits and requires a new link.
+
+## Reading the blog
+
+Use the arrows and Enter or type a post number. Space pages forward, b
+pages back, n jumps to the notes and Escape returns to your place. Press w
+for the web address, including the sound walk and images. Press q to leave.
+The server sends text and image descriptions. It never starts a browser.
+The equivalent command on the ordinary account is `ssh -t ssh.cbassuarez.com blog`.
+
+The SSH reader follows the public links in `/blog/`. Add posts to the
+site’s index using the existing paragraph, link and small description format,
+and keep the piece in an `article` with a heading. Only listed paths under
+`/blog/` are eligible. The index and each article refresh on demand after
+five minutes. A failed refresh keeps the last good copy and retries after
+30 seconds. Published copy edits require no SSH deployment.
 
 ## Owner status line
 
