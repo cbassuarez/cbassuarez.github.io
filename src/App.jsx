@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { mountEye } from './eye';
 import { flushSync } from 'react-dom';
 import { replaceSiteLocation, useSiteLocation } from './site-navigation';
 import TmaydLabsPage from './tmayd/TmaydLabsPage';
@@ -34,15 +35,20 @@ const SOCIAL_LINKS = [
   { label: 'email', url: 'mailto:hello@cbassuarez.com' }
 ];
 
-const WEBSAFE_LINK_COLORS = [
+// Keep purple for visited links. Every fresh color clears 4.5:1 on white.
+const LINK_COLORS = [
   '#0000CC',
   '#0033CC',
+  '#0066CC',
   '#006699',
   '#008080',
-  '#009933',
+  '#007733',
+  '#336600',
+  '#996600',
   '#993300',
+  '#CC3300',
   '#CC0033',
-  '#CC3300'
+  '#CC0066'
 ];
 const VISITED_LINK_COLOR = '#551A8B';
 
@@ -172,8 +178,8 @@ function openRandomLabsRoute(event) {
   event.preventDefault();
   window.location.href = pickRandomLabsRoute();
 }
-function pickWebsafeLinkColor(previous) {
-  const colors = WEBSAFE_LINK_COLORS.filter((color) => color !== previous);
+function pickLinkColor(previous) {
+  const colors = LINK_COLORS.filter((color) => color !== previous);
   const index = Math.floor(Math.random() * colors.length);
   return colors[index] || '#0000CC';
 }
@@ -3718,7 +3724,7 @@ function NotFoundPage({ isRoomPage = false }) {
   const reconnectTimerRef = useRef(null);
   const pingTimerRef = useRef(null);
   const backoffRef = useRef(800);
-  const roomHighlightColor = useMemo(() => highlightFromLinkColor(pickWebsafeLinkColor()), []);
+  const roomHighlightColor = useMemo(() => highlightFromLinkColor(pickLinkColor()), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -3896,7 +3902,16 @@ function LegacyFeedHashRedirect() {
 export default function App() {
   const { pathname, search, hash } = useSiteLocation();
   const locationKey = `${pathname}${search}`;
-  const [linkColor, setLinkColor] = useState(() => pickWebsafeLinkColor());
+  const [linkColor, setLinkColor] = useState(() => pickLinkColor());
+  const eye = useRef(null);
+  useLayoutEffect(() => {
+    eye.current = mountEye();
+    return () => eye.current.dispose();
+  }, []);
+  useLayoutEffect(() => {
+    eye.current.color(linkColor);
+  }, [linkColor]);
+
   const previousLocation = useRef(locationKey);
   const isMobile = useIsMobile();
   const siteBody = useRef(null);
@@ -3904,7 +3919,7 @@ export default function App() {
   useLayoutEffect(() => {
     if (previousLocation.current === locationKey) return;
     previousLocation.current = locationKey;
-    setLinkColor((previous) => pickWebsafeLinkColor(previous));
+    setLinkColor((previous) => pickLinkColor(previous));
   }, [locationKey]);
 
   // Print a one-time-per-session greeting in the dev console enumerating the
