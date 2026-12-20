@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"fmt"
 	"io"
 	"strconv"
@@ -10,6 +11,9 @@ import (
 )
 
 const blogCommand = "ssh blog@ssh.cbassuarez.com"
+
+//go:embed ssh-blog-mac.sh
+var blogMacLauncher []byte
 
 func writeBlogIndex(w io.Writer, posts []blogPost) {
 	fmt.Fprintln(w, "seb suarez / blog")
@@ -52,6 +56,16 @@ func blogPlayerCommand(s ssh.Session, args []string) bool {
 }
 
 func serveBlog(s ssh.Session, c *Content, v Visitor, w io.Writer, args []string) {
+	// Only the exact non-PTY request serves the launcher. Write it verbatim
+	// before loading the blog so a page outage cannot send prose to a shell.
+	if len(args) == 1 && args[0] == "mac" && s.User() == "blog" && s.RawCommand() == "mac" {
+		if _, _, interactive := s.Pty(); interactive {
+			fmt.Fprintln(w, "Omit -t to request the Mac launcher.")
+			return
+		}
+		_, _ = w.Write(blogMacLauncher)
+		return
+	}
 	if len(args) == 1 && args[0] == "walk" {
 		serveStreet(s, c)
 		return

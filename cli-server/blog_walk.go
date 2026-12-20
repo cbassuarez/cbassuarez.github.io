@@ -189,7 +189,9 @@ func (m *tuiModel) walkContent() ([]string, string, string) {
 	}
 	out = append(out, "")
 	add("Esc returns to the text. Press p to pause or resume, [ or ] to skip 15 seconds.")
-	add("On a Mac, start the reader with ssh-blog for a built-in player. Get it at https://cbassuarez.com/ssh-blog")
+	out = append(out, "")
+	add("Next time on a Mac, run the site’s launcher locally without installing it.")
+	out = append(out, hardWrap(blogCommand+" mac | sh", w)...)
 	out = append(out, "")
 	add("For the street alone, in another terminal")
 	out = append(out, hardWrap(streetPipe, w)...)
