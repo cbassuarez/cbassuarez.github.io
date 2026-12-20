@@ -110,6 +110,14 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		return
 	}
 	args := strings.Fields(strings.TrimSpace(strings.Join(s.Command(), " ")))
+	if len(args) > 0 && strings.EqualFold(args[0], "blog") {
+		serveBlog(s, content, visitor, out, args[1:])
+		return
+	}
+	if strings.EqualFold(s.User(), "blog") {
+		serveBlog(s, content, visitor, out, args)
+		return
+	}
 	if len(args) == 0 {
 		// ssh portfolio@ssh.cbassuarez.com: no command, so OpenSSH asks for a
 		// terminal by default, and the portfolio opens interactive.

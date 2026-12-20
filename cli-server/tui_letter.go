@@ -249,6 +249,9 @@ func (m *tuiModel) resize(w, h int) {
 	}
 }
 func (m *tuiModel) screenTextWidth(s *screen) int {
+	if m.blogMode {
+		return min(76, m.inner()-2)
+	}
 	if !m.welcomeScreen(s) {
 		if w := m.markW(); w > 0 {
 			return m.inner() - w - 4

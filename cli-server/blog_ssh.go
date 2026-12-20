@@ -1,0 +1,142 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+
+	"github.com/gliderlabs/ssh"
+)
+
+const blogCommand = "ssh blog@ssh.cbassuarez.com"
+
+func writeBlogIndex(w io.Writer, posts []blogPost) {
+	fmt.Fprintln(w, "seb suarez / blog")
+	var date string
+	for i, p := range posts {
+		if p.date != date {
+			date = p.date
+			fmt.Fprintln(w, "\n"+date)
+		}
+		fmt.Fprintf(w, "\n%d. %s\n", i+1, p.title)
+		if p.detail != "" {
+			fmt.Fprintln(w, "   "+p.detail)
+		}
+		fmt.Fprintf(w, "   %s %s\n", blogCommand, p.slug)
+	}
+	fmt.Fprintln(w, "\n"+blogURL)
+}
+
+func writeBlogArticle(w io.Writer, p blogPost, blocks []gemBlock) {
+	fmt.Fprintln(w, p.address+"\n")
+	for _, b := range blocks {
+		if b.kind == "blank" {
+			fmt.Fprintln(w)
+			continue
+		}
+		indent := ""
+		if b.kind == "quote" {
+			indent = "> "
+		}
+		for _, line := range wrapWords(b.text, gemtextWidth, indent, indent) {
+			fmt.Fprintln(w, line)
+		}
+	}
+}
+
+// A command or a pipe is a single plain-text read. Only the interactive index
+// owns the terminal. Neither route starts any audio or opens a browser.
+func serveBlog(s ssh.Session, c *Content, v Visitor, w io.Writer, args []string) {
+	posts := c.blogIndex()
+	if len(posts) == 0 {
+		fmt.Fprintln(w, "The blog is unavailable right now. "+blogURL)
+		return
+	}
+	if len(args) > 0 {
+		i := blogChoice(posts, args[0])
+		if len(args) == 1 && i >= 0 {
+			p := posts[i]
+			blocks := p.blocks(c)
+			if len(blocks) == 0 {
+				fmt.Fprintln(w, "Couldn’t load this piece. "+p.address)
+				return
+			}
+			writeBlogArticle(w, p, blocks)
+			return
+		}
+		if args[0] != "help" && args[0] != "--help" {
+			fmt.Fprint(w, "Choose a title by number or name.\n\n")
+		}
+		writeBlogIndex(w, posts)
+		return
+	}
+	pty, _, interactive := s.Pty()
+	if !interactive || pty.Term == "dumb" || pty.Window.Width < 24 || pty.Window.Height < 10 {
+		writeBlogIndex(w, posts)
+		return
+	}
+	m := newBlogModel(posts, pty.Window.Width, pty.Window.Height)
+	runModel(s, c, v, startKeys(s, s.Context().Done()), m)
+}
+
+func newBlogModel(posts []blogPost, w, h int) *tuiModel {
+	index := &screen{kind: "list", title: "index", accent: mtaBlue, focus: -1}
+	m := &tuiModel{w: w, h: h, blogMode: true, doc: gemDoc{title: "blog"}, stack: []*screen{index}}
+	for i, p := range posts {
+		detail := strings.TrimSuffix(p.date+" · "+p.detail, " · ")
+		if p.date == "" {
+			detail = p.detail
+		}
+		index.items = append(index.items, listItem{
+			key: strconv.Itoa(i + 1), label: p.title, detail: detail,
+			enter: func(m *tuiModel) {
+				c := m.c
+				m.async(p.slug, func() (*screen, string) {
+					blocks := p.blocks(c)
+					if len(blocks) == 0 {
+						return nil, "Couldn’t load this piece. " + p.address
+					}
+					return &screen{kind: "doc", title: p.slug, accent: mtaBlue, blocks: blocks,
+						info: docLink{kind: linkWeb, label: p.title, url: p.address, target: p.address}}, ""
+				})
+			},
+		})
+	}
+	return m
+}
+
+func (m *tuiModel) blogKey(s *screen, key string) bool {
+	// The blog is a read-only visit.
+	if key == "m" {
+		return true
+	}
+	switch s.kind {
+	case "list":
+		if i := digitKey(key, len(s.items)); i >= 0 {
+			s.sel = i
+			s.items[i].enter(m)
+			return true
+		}
+		if isBack(key) || isLeft(key) {
+			m.quit = true
+			return true
+		}
+	case "doc":
+		switch key {
+		case "w":
+			m.open(s.info)
+			return true
+		case "n":
+			// Push a separate view so Escape returns to the exact reading line.
+			for i, b := range s.blocks {
+				if i > 0 && b.kind == "title" && b.text == "Notes" {
+					m.push(&screen{kind: "doc", title: s.title, accent: s.accent, blocks: s.blocks[i:], info: s.info})
+					break
+				}
+			}
+			return true
+		}
+	}
+	return false
+}

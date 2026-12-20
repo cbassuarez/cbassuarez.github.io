@@ -317,6 +317,15 @@ type rendered struct {
 func renderDoc(blocks []gemBlock, width, accent int) rendered {
 	var r rendered
 	add := func(s string) { r.lines = append(r.lines, s) }
+	// Long unbroken words (for instance program identifiers) must not
+	// trigger a terminal soft wrap. Split before adding the ANSI styling.
+	prose := func(text string, w int, prefix, suffix string) {
+		for _, line := range wrapWords(text, w, "", "") {
+			for _, part := range hardWrap(line, w) {
+				add(prefix + part + suffix)
+			}
+		}
+	}
 	for _, b := range blocks {
 		r.blockRows = append(r.blockRows, len(r.lines))
 		switch b.kind {
@@ -325,17 +334,13 @@ func renderDoc(blocks []gemBlock, width, accent int) rendered {
 				add("")
 			}
 		case "title":
-			for _, l := range wrapWords(b.text, width, "", "") {
-				add(sgrBold + l + sgrReset)
-			}
+			prose(b.text, width, sgrBold, sgrReset)
 		case "head":
 			add(fg(accent) + "■ " + sgrReset + sgrBold + strings.ToUpper(clip(b.text, width-2)) + sgrReset)
 		case "sub":
 			add(sgrBold + clip(b.text, width) + sgrReset)
 		case "text":
-			for _, l := range wrapWords(b.text, width, "", "") {
-				add(l)
-			}
+			prose(b.text, width, "", "")
 		case "plain":
 			indent := b.text[:len(b.text)-len(strings.TrimLeft(b.text, " "))]
 			if len(indent) > width/2 {
@@ -353,9 +358,7 @@ func renderDoc(blocks []gemBlock, width, accent int) rendered {
 				}
 			}
 		case "quote":
-			for _, l := range wrapWords(b.text, width-2, "", "") {
-				add(fg(accent) + "│ " + sgrReset + sgrItalic + l + sgrReset)
-			}
+			prose(b.text, width-2, fg(accent)+"│ "+sgrReset+sgrItalic, sgrReset)
 		case "pre":
 			// "command   what it does" that doesn't fit: the command, then its words under it.
 			if utf8.RuneCountInString(b.text) > width-2 {
