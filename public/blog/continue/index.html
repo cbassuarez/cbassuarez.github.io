@@ -908,6 +908,7 @@ html.walk-panel :is(#walk-track,#walk-status){grid-area:1/1/2/-1;min-height:36px
     });
     return api;
   }
+  let onPanelReady;
   function prepare(startNow=false){
     const token=++generation;
     fallback.hidden=true;delete fallback.dataset.youtubeError;
@@ -933,7 +934,10 @@ html.walk-panel :is(#walk-track,#walk-status){grid-area:1/1/2/-1;min-height:36px
         if(running)begin();
         else {allowNative=true;paint();}
       }
-      else set(position>=end?"ended":"idle",false);
+      else {
+        set(position>=end?"ended":"idle",false);
+        onPanelReady?.();
+      }
     }
     part(pageFor(position)).pending.then(buffer=>{
       if(token!==generation)return;
@@ -1065,13 +1069,22 @@ html.walk-panel :is(#walk-track,#walk-status){grid-area:1/1/2/-1;min-height:36px
     socket.onopen=()=>{
       if(panel){
         caption.textContent="Press p in the reader to play or pause.";
-        // mark() needs the essay's section cues. Wait for layout and a
-        // visible window before starting, even on a fast local connection.
+        // The first p belongs to the Mac app. Deliver it only after the
+        // street, iframe, essay cues and socket are all ready.
         const start=()=>{
+          onPanelReady=undefined;
           if(enabled||socket.readyState!==1)return;
           if(document.hidden){document.addEventListener("visibilitychange",start,{once:true});return;}
-          enabled=true;
-          button.click();
+          if(phase==="preparing"){onPanelReady=start;return;}
+          const play=()=>{
+            delete window.playSSHWalk;
+            if(enabled||socket.readyState!==1||document.hidden)return;
+            enabled=true;
+            button.click();
+          };
+          const app=window.webkit?.messageHandlers?.walkReady;
+          if(app){window.playSSHWalk=play;app.postMessage("ready");}
+          else play();
         };
         if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
         else requestAnimationFrame(start);
@@ -1109,6 +1122,8 @@ html.walk-panel :is(#walk-track,#walk-status){grid-area:1/1/2/-1;min-height:36px
     dismiss.addEventListener("click",()=>{enabled=false;report();});
     socket.onclose=()=>{
       clearInterval(timer);
+      onPanelReady=undefined;
+      if(panel)delete window.playSSHWalk;
       const ended=panel?"Disconnected. Press p in the reader to reconnect.":"The SSH connection has ended. You can keep listening here.";
       if(enabled&&running)pause(ended);
       enabled=false;
