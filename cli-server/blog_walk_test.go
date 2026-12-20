@@ -86,6 +86,46 @@ func TestWalkProgress(t *testing.T) {
 	}
 }
 
+func TestWalkReturnsToPlaceWhenPlaying(t *testing.T) {
+	hub, _ := soundTestHub(t)
+	m := newLetterModel(FallbackLetter, 80, 24)
+	m.c = &Content{tenneySound: hub}
+	m.push(blogIndexScreen(nil))
+	essay := &screen{kind: "doc", info: docLink{url: walkPage}, blocks: []gemBlock{
+		{kind: "text", text: strings.Repeat("Walk another block. ", 300)},
+	}}
+	m.push(essay)
+	m.handle(" ")
+	scroll := essay.scroll
+	m.handle("p")
+	defer m.endWalk()
+	r := m.walkRoom
+	r.updateWalk(strings.NewReader("playing 1"))
+	m.tick(0)
+	if scroll == 0 || m.top().kind != "walk" {
+		t.Fatal("a stale clock without a listener closed the pairing screen")
+	}
+	walkDial(t, walkSocket(t, r), testWalkOrigin, http.StatusSwitchingProtocols)
+	waitSoundListeners(t, r, 1)
+	for _, state := range []string{"listen", "loading", "waiting", "blocked", "paused"} {
+		r.updateWalk(strings.NewReader(state + " 0"))
+		m.tick(0)
+		if m.top().kind != "walk" {
+			t.Fatalf("closed the pairing screen on %s", state)
+		}
+	}
+	m.status = "Copied"
+	r.updateWalk(strings.NewReader("playing 0"))
+	if !m.tick(0) || m.top() != essay || essay.scroll != scroll || m.status != "" {
+		t.Fatal("playback should restore the exact reading position")
+	}
+	m.push(&screen{kind: "doc", title: "notes"})
+	m.tick(0)
+	if m.top().title != "notes" {
+		t.Fatal("a playing clock dismissed another screen")
+	}
+}
+
 func TestWalkReaderSession(t *testing.T) {
 	hub, _ := soundTestHub(t)
 	m := newBlogModel(nil, 86, 32)

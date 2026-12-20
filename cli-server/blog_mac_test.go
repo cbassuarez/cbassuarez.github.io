@@ -51,15 +51,23 @@ func TestBlogMacLauncher(t *testing.T) {
 	}
 }
 
-func TestBlogMacTip(t *testing.T) {
+func TestPlainWalkNeedsNoLauncher(t *testing.T) {
 	hub, _ := soundTestHub(t)
 	m := newBlogModel(nil, 80, 24)
 	m.c = &Content{tenneySound: hub}
 	m.push(&screen{kind: "doc", info: docLink{url: walkPage}})
 	m.handle("p")
 	defer m.endWalk()
-	frame := strings.Join(m.fullFrame(), "\n")
-	if !strings.Contains(frame, "Open the sound walk") || !strings.Contains(frame, "ssh blog@ssh.cbassuarez.com mac | sh") {
-		t.Fatal("the pairing screen should offer both the player link and the no-install Mac command")
+	for _, size := range [][2]int{{80, 24}, {24, 10}, {70, 22}, {100, 35}} {
+		m.resize(size[0], size[1])
+		checkNavigationFrame(t, m, "pairing")
+		frame := strings.Join(m.fullFrame(), "\n")
+		if !strings.Contains(frame, "Open the sound walk") || !strings.Contains(frame, m.walkRoom.walkURL()) ||
+			!strings.Contains(frame, "Listen") || strings.Contains(frame, "ssh ") || strings.Contains(frame, "| sh") {
+			t.Fatalf("expected only in-session instructions at %v", size)
+		}
+		if strings.Contains(frame, "scan") != (size[0] >= 74 && size[1] >= 23) {
+			t.Fatalf("phone option must fit the screen at %v", size)
+		}
 	}
 }

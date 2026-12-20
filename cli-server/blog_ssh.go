@@ -107,8 +107,11 @@ func serveBlog(s ssh.Session, c *Content, v Visitor, w io.Writer, args []string)
 }
 
 func newBlogModel(posts []blogPost, w, h int) *tuiModel {
-	index := &screen{kind: "list", title: "index", accent: mtaBlue, focus: -1}
-	m := &tuiModel{w: w, h: h, blogMode: true, doc: gemDoc{title: "blog"}, stack: []*screen{index}}
+	return &tuiModel{w: w, h: h, blogMode: true, doc: gemDoc{title: "blog"}, stack: []*screen{blogIndexScreen(posts)}}
+}
+
+func blogIndexScreen(posts []blogPost) *screen {
+	index := &screen{kind: "list", title: "index", accent: mtaBlue, focus: -1, blog: true}
 	for i, p := range posts {
 		detail := strings.TrimSuffix(p.date+" · "+p.detail, " · ")
 		if p.date == "" {
@@ -129,7 +132,7 @@ func newBlogModel(posts []blogPost, w, h int) *tuiModel {
 			},
 		})
 	}
-	return m
+	return index
 }
 
 func (m *tuiModel) blogKey(s *screen, key string) bool {
@@ -154,7 +157,7 @@ func (m *tuiModel) blogKey(s *screen, key string) bool {
 			return true
 		}
 	}
-	if s.kind == "doc" && len(m.stack) == 2 && (isBack(key) || isLeft(key)) {
+	if s.kind == "doc" && len(m.stack) >= 2 && m.stack[len(m.stack)-2].kind == "list" && (isBack(key) || isLeft(key)) {
 		m.endWalk()
 	}
 	switch s.kind {
@@ -167,7 +170,14 @@ func (m *tuiModel) blogKey(s *screen, key string) bool {
 			return true
 		}
 		if isBack(key) || isLeft(key) {
-			m.quit = true
+			if len(m.stack) == 1 {
+				m.quit = true
+			} else {
+				m.pop()
+				if m.top().kind == "doc" {
+					m.ensureVisible()
+				}
+			}
 			return true
 		}
 	case "doc":

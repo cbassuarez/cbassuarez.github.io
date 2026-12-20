@@ -33,6 +33,7 @@ type screen struct {
 	accent    int
 	proj      int  // 1-based project whose mark stays beside this screen; 0 for none
 	portfolio bool // belongs to the nested project browser
+	blog      bool // blog index or a descendant, including visits from the welcome letter
 	page      bool // a project's own page
 	// list
 	head  []gemBlock // above the rows
@@ -88,7 +89,7 @@ type tuiModel struct {
 	v                 Visitor
 	clock             func() time.Time // set in a session; nil in tests
 	letterMode        bool
-	blogMode          bool
+	blogMode          bool // direct blog login
 	nativePlate       *blogPlate
 	nativePos         terminalImagePlacement
 	graphicsSupported bool
@@ -122,6 +123,9 @@ func newTUIModel(portfolio, caseStudy string, w, h int) *tuiModel {
 func (m *tuiModel) top() *screen { return m.stack[len(m.stack)-1] }
 
 func (m *tuiModel) push(s *screen) {
+	if m.top().blog {
+		s.blog = true
+	}
 	if p, ok := s.tool.(portfolioPayload); ok {
 		m.doc = p.doc
 		m.caseDoc = p.caseDoc
@@ -135,7 +139,7 @@ func (m *tuiModel) push(s *screen) {
 	}
 	m.stack = append(m.stack, s)
 	if s.kind == "doc" {
-		if m.blogMode {
+		if s.blog {
 			s.printHeight = min(24, m.docBodyHeight(s)-2)
 		}
 		m.autoFocus()
@@ -193,7 +197,7 @@ func (m *tuiModel) blockRows() int {
 
 // contentW is the width of the text beside the bar and the marks' column.
 func (m *tuiModel) contentW() int {
-	if m.blogMode {
+	if m.top().blog {
 		return m.screenTextWidth(m.top())
 	}
 	if m.welcomeScreen(m.top()) && m.top().kind == "doc" {
@@ -615,9 +619,6 @@ var keyHandlers = map[string]func(m *tuiModel, s *screen, key string) bool{}
 func (m *tuiModel) handle(key string) {
 	m.status = ""
 	s := m.top()
-	if m.blogMode && m.blogKey(s, key) {
-		return
-	}
 	if m.letterMode && (key == "\x02" || m.railFocus) {
 		if s.kind == "letter-sending" {
 			m.status = "sending is already in progress; leaving cannot recall it."
@@ -630,6 +631,9 @@ func (m *tuiModel) handle(key string) {
 		if m.handleRail(key) {
 			return
 		}
+	}
+	if s.blog && m.blogKey(s, key) {
+		return
 	}
 	if h, ok := keyHandlers[s.kind]; ok && h(m, s, key) {
 		return
@@ -784,7 +788,11 @@ func ornament(width int) string {
 }
 
 func (m *tuiModel) siteBand() string {
-	return band(strings.TrimSpace(tuiText.Band)+"  ·  "+m.doc.title, colCobalt, m.width())
+	title := m.doc.title
+	if m.top().blog {
+		title = "blog"
+	}
+	return band(strings.TrimSpace(tuiText.Band)+"  ·  "+title, colCobalt, m.width())
 }
 
 func (m *tuiModel) keysWithRange(keys string) string {
@@ -820,6 +828,9 @@ func (m *tuiModel) fill(lines, footer []string) []string {
 // barRows rows when chosen, the marks' column, two spaces, then the text.
 func (m *tuiModel) block(chosen bool, colour, markColour int, left, right []string, rows, barRows int) []string {
 	markW := m.markW()
+	if m.top().blog {
+		markW = 0
+	}
 	out := make([]string, rows)
 	for r := range out {
 		bar := " "
@@ -860,7 +871,7 @@ func (m *tuiModel) frame() []string {
 	case "doc":
 		content, keys, position = m.docContent(s)
 	case "walk":
-		content, keys, position = m.walkContent()
+		return m.walkFrame()
 	case "plates":
 		content, keys, position = m.plateContent(s)
 	case "image":
@@ -1026,10 +1037,16 @@ func (m *tuiModel) listContent(s *screen) ([]string, string) {
 		out = append(out, all[i])
 	}
 	keys := m.keysWithRange(tuiText.ListKeys)
-	if m.blogMode {
+	if s.blog {
 		keys = "↑↓ choose · enter read · q leave"
 		if cw < 34 {
 			keys = "↑↓  enter read  q quit"
+		}
+		if m.letterMode {
+			keys = "↑↓ choose · enter read · esc back · q leave"
+			if cw < 44 {
+				keys = "enter read · esc back"
+			}
 		}
 	}
 	if s.page {
@@ -1064,7 +1081,7 @@ func (m *tuiModel) docContent(s *screen) ([]string, string, string) {
 		m.paintPlate(&r.plates[i], content[1:], s.scroll)
 	}
 	keys := m.keysWithRange(tuiText.DocKeys)
-	if m.blogMode {
+	if s.blog {
 		keys = "↑↓ scroll · space page · n notes · w web · esc back · q leave"
 		if cw < 64 {
 			keys = "space page · esc back · q quit"

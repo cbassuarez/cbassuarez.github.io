@@ -68,6 +68,12 @@ func (r *tenneySoundRoom) updateWalk(reader io.Reader) bool {
 	return true
 }
 
+func (r *tenneySoundRoom) walkPlaying() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return !r.closed && len(r.clients) > 0 && r.progress.state == "playing"
+}
+
 func (r *tenneySoundRoom) walkLabel() string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -79,7 +85,7 @@ func (r *tenneySoundRoom) walkLabel() string {
 	}
 	where := r.progress.at
 	action := map[string]string{
-		"listen": "Click Listen in the browser", "loading": "loading",
+		"listen": "Choose Listen in the player", "loading": "loading",
 		"playing": "p pause", "paused": "p resume", "waiting": "buffering",
 		"ended": "p replay", "blocked": "Check the player",
 	}[r.progress.state]
@@ -150,6 +156,9 @@ func (m *tuiModel) controlWalk(key string) {
 			return
 		}
 		m.walkRoom = r
+		if m.top().kind == "walk" {
+			m.top().note = nil // An expired room's code belongs to the old link.
+		}
 	}
 	if m.walkPlayer != nil {
 		// The header tracks asynchronous progress. Keep the footer useful
@@ -172,32 +181,72 @@ func (m *tuiModel) controlWalk(key string) {
 	}
 }
 
-func (m *tuiModel) walkContent() ([]string, string, string) {
-	w := m.contentW()
-	url := m.walkRoom.walkURL()
-	out := []string{chip(clip("16:32 · the Bowery", w-2), mtaBlue), ""}
-	add := func(txt string) { out = append(out, wrapWords(txt, w, "", "")...) }
-	out = append(out, link(url, sgrUnder+clip("Open the sound walk ↗", w)+sgrReset))
-	if m.walkRoom.Listeners() == 0 {
-		add("Open this link and click Listen. Keep the player visible beside your terminal.")
+// Use the full height here so the QR code, including its quiet zone, fits
+// beside the link in an ordinary 80×24 terminal. Never crop a code.
+func (m *tuiModel) walkFrame() []string {
+	room, s := m.walkRoom, m.top()
+	w, h := m.width(), m.height()
+	paired := room.Listeners() > 0
+	var qr []string
+	if !paired && w >= 74 && h >= 23 {
+		if s.note == nil {
+			s.note = room.walkQR()
+		}
+		if len(s.note) > 0 && len(s.note) <= h && visibleWidth(s.note[0])+29 <= w {
+			qr = s.note
+			w -= visibleWidth(qr[0]) + 1
+		}
+	}
+	width := min(61, w-4)
+	var lines []string
+	add := func(txt string) { lines = append(lines, wrapWords(txt, width, "", "")...) }
+	if h >= 15 {
+		lines = append(lines, chip(clip("16:32 · the Bowery", width-2), mtaBlue), "")
+	}
+	keys := "esc read"
+	if paired {
+		add("Player connected")
+		lines = append(lines, "")
+		add(room.walkLabel())
 	} else {
-		add(m.walkRoom.walkLabel())
-	}
-	out = append(out, "")
-	for _, row := range hardWrap(url, w) {
-		out = append(out, link(url, row))
-	}
-	out = append(out, "")
-	add("Esc returns to the text. Press p to pause or resume, [ or ] to skip 15 seconds.")
-	out = append(out, "")
-	add("Next time on a Mac, run the site’s launcher locally without installing it.")
-	out = append(out, hardWrap(blogCommand+" mac | sh", w)...)
-	out = append(out, "")
-	add("For the street alone, in another terminal")
-	out = append(out, hardWrap(streetPipe, w)...)
-	keys := "y copy link · esc read · p play/pause · q quit"
-	if w < 48 {
+		url := room.walkURL()
+		lines = append(lines, link(url, sgrUnder+clip("Open the sound walk ↗", width)+sgrReset))
+		add("Ctrl-click or ⌘-click the link.")
+		if qr != nil {
+			add("Or scan with your phone.")
+		}
 		keys = "y copy · esc read"
 	}
-	return out, keys, ""
+	if !paired {
+		lines = append(lines, "")
+		add("Choose Listen and keep the player visible.")
+	}
+	if h >= 15 {
+		lines = append(lines, "")
+		add("The essay returns when the walk starts.")
+	}
+	if !paired && qr == nil {
+		url := room.walkURL()
+		rows := hardWrap(url, width)
+		if len(lines)+len(rows)+3 <= h {
+			lines = append(lines, "")
+			for _, row := range rows {
+				lines = append(lines, link(url, row))
+			}
+		}
+	}
+	if m.status != "" {
+		keys = m.status
+	}
+	frame := make([]string, h)
+	start := max(0, (h-len(lines)-2)/2)
+	for i, line := range lines[:min(len(lines), h-1)] {
+		frame[start+i] = "  " + line
+	}
+	frame[h-1] = "  " + clip(keys, width)
+	for i, row := range qr {
+		y := (h-len(qr))/2 + i
+		frame[y] = padTo(frame[y], w) + row
+	}
+	return frame
 }
