@@ -45,8 +45,12 @@ func writeBlogArticle(w io.Writer, p blogPost, blocks []gemBlock) {
 	}
 }
 
-// A command or a pipe is a single plain-text read. Only the interactive index
-// owns the terminal. Neither route starts any audio or opens a browser.
+// Only the blog account's explicit --player command can pair on stderr.
+// Other accounts can also enter serveBlog through a "blog ..." command.
+func blogPlayerCommand(s ssh.Session, args []string) bool {
+	return len(args) == 1 && args[0] == "--player" && s.User() == "blog" && s.RawCommand() == "--player"
+}
+
 func serveBlog(s ssh.Session, c *Content, v Visitor, w io.Writer, args []string) {
 	if len(args) == 1 && args[0] == "walk" {
 		serveStreet(s, c)
@@ -57,7 +61,8 @@ func serveBlog(s ssh.Session, c *Content, v Visitor, w io.Writer, args []string)
 		fmt.Fprintln(w, "The blog is unavailable right now. "+blogURL)
 		return
 	}
-	if len(args) > 0 {
+	player := blogPlayerCommand(s, args)
+	if len(args) > 0 && !player {
 		i := blogChoice(posts, args[0])
 		if len(args) == 1 && i >= 0 {
 			p := posts[i]
@@ -81,6 +86,9 @@ func serveBlog(s ssh.Session, c *Content, v Visitor, w io.Writer, args []string)
 		return
 	}
 	m := newBlogModel(posts, pty.Window.Width, pty.Window.Height)
+	if player {
+		m.walkPlayer = s.Stderr()
+	}
 	runModel(s, c, v, startKeys(s, s.Context().Done()), m)
 }
 

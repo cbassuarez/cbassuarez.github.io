@@ -6,11 +6,13 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
-	walkPage = blogURL + "continue/"
-	walkPath = "/walk/listen/"
+	walkPage        = blogURL + "continue/"
+	walkPath        = "/walk/listen/"
+	localPlayerKeys = "p pause/resume · [ ] ±15s · esc back"
 )
 
 // Only elapsed seconds and the player's state travel back from the page.
@@ -25,7 +27,24 @@ func walkOrigin(req *http.Request) bool {
 }
 
 func (r *tenneySoundRoom) walkURL() string {
-	return walkPage + "#ssh=" + r.hub.machineID + "." + r.token
+	return walkPage + "#ssh=" + r.walkKey()
+}
+
+func (r *tenneySoundRoom) walkKey() string {
+	return r.hub.machineID + "." + r.token
+}
+
+// The hub clears progress when a listener attaches. Even a very short
+// connection therefore lets the reader immediately reopen a dropped player.
+func (r *tenneySoundRoom) requestPlayer(retryAt time.Time) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed || len(r.clients) != 0 || r.pending != 0 ||
+		(r.progress.state == "opening" && time.Now().Before(retryAt)) {
+		return false
+	}
+	r.progress = walkProgress{state: "opening"}
+	return true
 }
 
 func (r *tenneySoundRoom) updateWalk(reader io.Reader) bool {
@@ -53,6 +72,9 @@ func (r *tenneySoundRoom) walkLabel() string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed || len(r.clients) == 0 {
+		if !r.closed && r.progress.state == "opening" {
+			return "Opening local player · p retry"
+		}
 		return "p reconnect · 16:32"
 	}
 	where := r.progress.at
@@ -89,6 +111,10 @@ func (r *tenneySoundRoom) command(key string) bool {
 
 func (m *tuiModel) endWalk() {
 	if m.walkRoom != nil {
+		if m.walkPlayer != nil {
+			_, _ = io.WriteString(m.walkPlayer, "WALK_CLOSE\n")
+			m.walkOpeningUntil = time.Time{}
+		}
 		m.walkRoom.Close()
 		m.walkRoom = nil
 		m.lastWalk = ""
@@ -99,17 +125,47 @@ func (m *tuiModel) controlWalk(key string) {
 	if m.walkRoom != nil && m.walkRoom.command(key) {
 		return
 	}
+	if m.walkPlayer != nil && key != "p" {
+		m.status = localPlayerKeys
+		if m.walkRoom == nil {
+			m.status = "Press p to connect the local player."
+		}
+		return
+	}
 	if m.walkRoom == nil || m.walkRoom.Ended() {
 		if m.c == nil || m.c.tenneySound == nil {
+			if m.walkPlayer != nil {
+				m.status = "Sound unavailable. Press p to retry."
+				return
+			}
 			m.open(docLink{kind: linkWeb, url: walkPage, target: walkPage, label: "Jean Rondeau and the Bowery"})
 			return
 		}
 		r, err := m.c.tenneySound.newRoom(true)
 		if err != nil {
 			m.status = "Sound is busy. Press w for the web edition."
+			if m.walkPlayer != nil {
+				m.status = "Sound is busy. Press p to retry."
+			}
 			return
 		}
 		m.walkRoom = r
+	}
+	if m.walkPlayer != nil {
+		// The header tracks asynchronous progress. Keep the footer useful
+		// after the listener connects even if the reader presses p twice.
+		m.status = localPlayerKeys
+		if !m.walkRoom.requestPlayer(m.walkOpeningUntil) {
+			return
+		}
+		if _, err := io.WriteString(m.walkPlayer, "WALK_OPEN\t"+m.walkRoom.walkKey()+"\n"); err != nil {
+			m.walkRoom.Close()
+			m.walkRoom = nil
+			m.status = "Couldn’t reach the local player. Press p to retry."
+			return
+		}
+		m.walkOpeningUntil = time.Now().Add(5 * time.Second)
+		return
 	}
 	if m.top().kind != "walk" {
 		m.push(&screen{kind: "walk", accent: mtaBlue})
@@ -133,6 +189,7 @@ func (m *tuiModel) walkContent() ([]string, string, string) {
 	}
 	out = append(out, "")
 	add("Esc returns to the text. Press p to pause or resume, [ or ] to skip 15 seconds.")
+	add("On a Mac, start the reader with ssh-blog for a built-in player. Get it at https://cbassuarez.com/ssh-blog")
 	out = append(out, "")
 	add("For the street alone, in another terminal")
 	out = append(out, hardWrap(streetPipe, w)...)

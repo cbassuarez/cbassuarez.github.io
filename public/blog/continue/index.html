@@ -102,6 +102,18 @@ article blockquote.succession p{line-height:1.4}
  article blockquote.moves code{font-size:.8em;word-spacing:-.1em}
 }
 @media print{article blockquote,article .voice-turn,.passage-quote{break-inside:avoid}.passage-quote,.voice-turn{break-after:avoid}}
+/* The Mac SSH reader gives the official embed its own 480 × 270 viewport. */
+html.walk-panel body,html.walk-panel #bowery{margin:0;padding:0}
+html.walk-panel body>center,html.walk-panel .headpiece,html.walk-panel #bowery #walk-close,
+html.walk-panel.walk-open #colophon{display:none}
+html.walk-panel #walk-dock.active{position:static;display:block;width:100vw;transform:none;padding:0}
+html.walk-panel #walk-screen,html.walk-panel #walk-screen iframe{height:270px}
+html.walk-panel #walk-dock.active .walk-desk{
+ display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 10px;
+ padding:2px 10px;height:auto;max-height:none
+}
+html.walk-panel #walk-more{display:contents}
+html.walk-panel :is(#walk-track,#walk-status){grid-area:1/1/2/-1;min-height:36px;align-content:center}
 </style>
 <script defer src="/blog/page.js"></script>
 </head>
@@ -1027,14 +1039,19 @@ article blockquote.succession p{line-height:1.4}
   figure.classList.add("enabled");
   figure.classList.toggle("before-reading",unread);
   paint();
-  // One SSH reader can use this visible player. The first play always comes
-  // from a click here. Only transport commands and elapsed seconds cross over.
-  const pairing=/^#ssh=((?:local|[a-f0-9]{14,32})\.[a-f0-9]{64})$/.exec(location.hash);
+  // In a browser the reader clicks Listen. The local Mac player opens
+  // specifically for a press of p in the terminal. Keep one transport for both.
+  const pairing=/^#ssh=((?:local|[a-f0-9]{14,32})\.[a-f0-9]{64})(&panel)?$/.exec(location.hash);
   if(pairing){
+    const panel=!!pairing[2]&&navigator.userAgent.includes("ContinueSSH/1");
     history.replaceState(history.state,"",location.pathname+location.search);
     get("prelude").hidden=true;
     const caption=get("colophon").querySelector("small");
     caption.textContent="Connecting to your SSH reader…";
+    if(panel){
+      root.classList.add("walk-panel");
+      document.body.append(figure);
+    }
     const socket=new WebSocket("wss://cbassuarez-cli.fly.dev/walk/listen/"+pairing[1]);
     let enabled=false,last="";
     function report(){
@@ -1046,6 +1063,20 @@ article blockquote.succession p{line-height:1.4}
       if(last!==update){last=update;socket.send(update);}
     }
     socket.onopen=()=>{
+      if(panel){
+        caption.textContent="Press p in the reader to play or pause.";
+        // mark() needs the essay's section cues. Wait for layout and a
+        // visible window before starting, even on a fast local connection.
+        const start=()=>{
+          if(enabled||socket.readyState!==1)return;
+          if(document.hidden){document.addEventListener("visibilitychange",start,{once:true});return;}
+          enabled=true;
+          button.click();
+        };
+        if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
+        else requestAnimationFrame(start);
+        return;
+      }
       caption.textContent="Click Listen, then use p in your SSH reader to pause or resume. Keep this player visible.";
       report();
     };
@@ -1057,7 +1088,8 @@ article blockquote.succession p{line-height:1.4}
       if(!enabled||scrubbing||document.hidden)return;
       if(e.data==="toggle"){
         if(running)pause();
-        else if(phase==="ended"||(open&&inFrame()&&phase!=="blocked"&&phase!=="retry"))button.click();
+        else if(phase==="ended"||(panel&&phase==="retry"))button.click();
+        else if(open&&inFrame()&&(panel||(phase!=="blocked"&&phase!=="retry")))button.click();
       }else if(open&&ready&&readyField&&yt&&(e.data==="back"||e.data==="ahead")){
         const to=limit(position+(e.data==="back"?-15:15));
         // Seeking a paused performance must leave the video loaded. Cueing
@@ -1077,9 +1109,10 @@ article blockquote.succession p{line-height:1.4}
     dismiss.addEventListener("click",()=>{enabled=false;report();});
     socket.onclose=()=>{
       clearInterval(timer);
-      if(enabled&&running)pause("SSH disconnected. You can keep listening here.");
+      const ended=panel?"Disconnected. Press p in the reader to reconnect.":"The SSH connection has ended. You can keep listening here.";
+      if(enabled&&running)pause(ended);
       enabled=false;
-      caption.textContent="The SSH connection has ended. You can keep listening here.";
+      caption.textContent=ended;
     };
     window.addEventListener("pagehide",()=>socket.close(),{once:true});
   }
