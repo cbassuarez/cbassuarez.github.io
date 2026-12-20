@@ -1,52 +1,7 @@
-// The iris moves in whole pixels inside a fixed 16 × 16 outline.
-export function eyeSvg(ink, x = 0, y = 0) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
-  <path d="M5 3H11V4H13V5H14V6H15V7H16V9H15V10H14V11H13V12H11V13H5V12H3V11H2V10H1V9H0V7H1V6H2V5H3V4H5Z"/>
-  <clipPath id="lid"><path d="M5 4H11V5H13V6H14V7H15V9H14V10H13V11H11V12H5V11H3V10H2V9H1V7H2V6H3V5H5Z"/></clipPath>
-  <g clip-path="url(#lid)">
-    <rect width="16" height="16" fill="white"/>
-    <g transform="translate(${x} ${y})">
-      <path fill="${ink}" d="M6 4H10V5H11V6H12V10H11V11H10V12H6V11H5V10H4V6H5V5H6Z"/>
-      <path fill="white" opacity=".22" d="M6 10H10V12H6Z"/>
-      <path d="M6 6H10V10H6Z"/>
-      <path fill="white" d="M6 6H8V8H6Z"/>
-    </g>
-  </g>
-</svg>`;
-}
+import { dreamSvg, objects, objectSvg, steps } from './eye-dream.js';
+export { eyeSvg } from './eye-dream.js';
 
-function frame(art) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">${art}</svg>`;
-}
-
-function closedEye(ink) {
-  return frame(`
-    <path fill="white" d="M0 4H2V5H3V6H5V7H11V6H13V5H14V4H16V8H14V10H11V11H5V10H2V8H0Z"/>
-    <path fill="${ink}" d="M0 5H2V6H3V7H5V8H11V7H13V6H14V5H16V7H14V8H12V9H4V8H2V7H0Z"/>
-    <path d="M0 6H2V7H3V8H5V9H11V8H13V7H14V6H16V8H14V9H15V10H13V9H11V10H12V12H11V11H10V10H6V11H5V12H4V10H5V9H3V10H1V9H2V8H0Z"/>`);
-}
-
-// Hold the lid closed long enough and a smaller eye looks out of Anteroom.
-function door(ink, stage) {
-  const ajar = stage === 1;
-  const panel = ajar
-    ? 'M8 3H10V2H12V1H14V15H13V14H11V13H9V12H8Z'
-    : 'M11 3H12V2H13V1H14V15H13V14H12V13H11Z';
-  const peek = stage < 3 ? '' : `
-    <g transform="translate(${stage === 3 ? 3 : 0} 0)">
-      <path d="M6 4H10V5H11V6H12V9H11V10H10V11H6V10H5V9H4V6H5V5H6Z"/>
-      <path fill="white" d="M6 5H10V6H11V9H10V10H6V9H5V6H6Z"/>
-      <path fill="${ink}" d="M6 5H9V6H10V9H9V10H6Z"/>
-      <path d="M7 6H9V9H7Z"/><path fill="white" d="M6 6H8V7H6Z"/>
-    </g>`;
-  return frame(`
-    <path d="M2 0H15V16H13V15H12V14H11V13H10V14H9V15H8V16H0V13H1V12H2Z"/>
-    <path fill="#ffdc6a" d="${ajar ? 'M3 1H14V12H7V15H1V13H2V12H3Z' : 'M3 1H14V12H10V13H9V14H8V15H1V13H2V12H3Z'}"/>
-    <path fill="#fff4bf" d="M3 2H12V11H3Z"/>
-    ${peek}
-    <path fill="${ink}" d="${panel}"/>
-    <path fill="white" d="M${ajar ? 9 : 12} 7h1v1h-1Z"/>`);
-}
+const preference = 'seb.favicon';
 
 // The app supplies its unvisited link color directly. No history lookup.
 export function mountEye() {
@@ -64,8 +19,12 @@ export function mountEye() {
   let painted;
   let hold;
 
-  // Only the next frame is scheduled. The last frame stays still until release.
-  const delays = [2200, 260, 320, 240];
+  let choice = 'eye';
+  let localOnly = false;
+  const lastStage = steps * (objects.length - 1);
+
+  // Visit each other object once, beginning just after the current choice.
+  // A single timeout runs only while a real press is still active.
   function beginHold(pointerId) {
     const press = { pointerId, stage: 0 };
     hold = press;
@@ -73,26 +32,48 @@ export function mountEye() {
       if (hold !== press || !active() || reduced.matches) return;
       press.stage++;
       paint(dx, dy);
-      if (press.stage < delays.length) press.timer = setTimeout(advance, delays[press.stage]);
+      if (press.stage < lastStage) {
+        press.timer = setTimeout(advance, press.stage % steps === 0 ? 520 : 70);
+      }
     }
-    press.timer = setTimeout(advance, delays[0]);
+    press.timer = setTimeout(advance, 2200);
   }
 
-  function release() {
+  function release(commit = false) {
     if (!hold) return;
     clearTimeout(hold.timer);
+    if (commit) {
+      // Snap between frames to the nearer complete drawing.
+      const offset = Math.round(hold.stage / steps);
+      if (offset) {
+        choice = objects[(objects.indexOf(choice) + offset) % objects.length];
+        saveChoice();
+      }
+    }
     hold = undefined;
+  }
+
+  function saveChoice() {
+    if (localOnly) return;
+    try {
+      if (choice === 'eye') window.localStorage.removeItem(preference);
+      else window.localStorage.setItem(preference, choice);
+    } catch {
+      // Storage can be disabled. The current page still keeps the choice.
+      localOnly = true;
+    }
   }
 
   function paint(x, y) {
     if (!ink || !active()) return;
     dx = x;
     dy = y;
-    const key = hold ? ink + ':' + hold.stage : ink + ':' + x + ',' + y;
+    const key = ink + choice + (hold ? ':' + hold.stage : ':' + x + ',' + y);
     if (painted === key) return;
     painted = key;
-    const svg = !hold ? eyeSvg(ink, x, y)
-      : hold.stage === 0 ? closedEye(ink) : door(ink, hold.stage);
+    const svg = hold?.stage
+      ? dreamSvg(ink, objects.indexOf(choice) * steps + hold.stage)
+      : objectSvg(ink, choice, x, y, Boolean(hold));
     icon.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
     if (!icon.isConnected) fallback.replaceWith(icon);
   }
@@ -111,7 +92,17 @@ export function mountEye() {
 
   // Restoring focus only reconnects input. Wait for a real gesture to redraw.
   function start() {
-    if (session || !active() || reduced.matches) return;
+    if (session || !active()) return;
+    // Pick up a swap from another tab without listening in the background.
+    if (!localOnly) {
+      try {
+        const name = window.localStorage.getItem(preference);
+        choice = objects.includes(name) ? name : 'eye';
+      } catch {
+        localOnly = true;
+      }
+    }
+    if (reduced.matches) return;
     session = new AbortController();
     const options = { capture: true, passive: true, signal: session.signal };
     let keyboard = false;
@@ -129,7 +120,7 @@ export function mountEye() {
           break;
         case 'pointerup':
           if (!hold) return;
-          release();
+          release(event.button === 0);
           break;
         case 'pointerout':
           if (event.relatedTarget !== null) return;
