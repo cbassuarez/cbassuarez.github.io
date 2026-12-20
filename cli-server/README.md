@@ -98,9 +98,33 @@ needed. A deployment/restart ends temporary visits and requires a new link.
 
 Use the arrows and Enter or type a post number. Space pages forward, b
 pages back, n jumps to the notes and Escape returns to your place. Press w
-for the web address, including the sound walk and images. Press q to leave.
-The server sends text and image descriptions. It never starts a browser.
-The equivalent command on the ordinary account is `ssh -t ssh.cbassuarez.com blog`.
+for the web address or q to leave. The equivalent command on the ordinary
+account is `ssh -t ssh.cbassuarez.com blog`.
+
+Continue shows the original inline prints in terminals that answer the
+Kitty graphics query. Others use true-color half blocks. Press i to enlarge
+the nearest print, ← or → to change prints and Escape to return to the essay.
+The Ledger image uses its still frame. The plain text edition keeps the
+image descriptions.
+
+For Jean Rondeau and the Bowery, press p in Continue. Open the link (y copies
+it), click Listen, and leave the player visible beside your terminal. Escape
+returns to the essay. Press p to pause or resume, [ or ] to skip 15 seconds.
+The clock comes from the web player. The official embeds and the stereo or
+six-channel street mix play there. No browser opens automatically. Leaving
+the essay ends the pairing and pauses playback. Each link accepts one tab
+and expires when the SSH visit ends or after 30 minutes.
+
+For the 16:32 stereo street recording alone, pipe the SSH stream into a
+local player. The server refuses to send audio to an interactive terminal.
+
+```sh
+ssh -T blog@ssh.cbassuarez.com walk | ffplay -nodisp -autoexit -loglevel error -
+```
+
+`public/blog/continue/bowery.mp3` is the field-only headphone mix with the
+web player's filter and level changes. Update this file when the mix changes.
+It contains neither YouTube performance.
 
 The SSH reader follows the public links in `/blog/`. Add posts to the
 site’s index using the existing paragraph, link and small description format,

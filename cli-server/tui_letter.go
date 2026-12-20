@@ -232,6 +232,9 @@ func (m *tuiModel) resize(w, h int) {
 	for _, s := range screens {
 		s.cacheW = 0
 		if a, ok := anchors[s]; ok {
+			if m.blogMode {
+				s.printHeight = min(24, m.docBodyHeight(s)-2)
+			}
 			r := s.doc(m.screenTextWidth(s))
 			if a.block < len(r.blockRows) {
 				end := len(r.lines)

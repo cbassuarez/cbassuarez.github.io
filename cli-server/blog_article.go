@@ -106,6 +106,7 @@ func articleInline(n *html.Node) string {
 }
 
 type articleReader struct {
+	pixels int
 	blocks []gemBlock
 }
 
@@ -142,7 +143,21 @@ func (a *articleReader) walk(n *html.Node, kind string) {
 	case "h1", "h2", "h3", "h4", "h5", "h6", "caption":
 		a.add("title", articleInline(n))
 		return
-	case "p", "footer", "pre", "img", "small":
+	case "img":
+		a.addPlate(n, kind)
+		return
+	case "p":
+		// A manuscript plate is wrapped in a link in the last paragraph.
+		if n.FirstChild != nil && n.FirstChild == n.LastChild && n.FirstChild.Data == "a" {
+			link := n.FirstChild
+			if link.FirstChild != nil && link.FirstChild == link.LastChild && link.FirstChild.Data == "img" {
+				a.addPlate(link.FirstChild, kind)
+				return
+			}
+		}
+		a.add(kind, articleInline(n))
+		return
+	case "footer", "pre", "small":
 		a.add(kind, articleInline(n))
 		return
 	case "div":
