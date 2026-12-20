@@ -8,6 +8,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -98,6 +99,8 @@ type tuiModel struct {
 	portfolioVisit    []*screen
 	tenneyRoom        *tenneySoundRoom
 	walkRoom          *tenneySoundRoom
+	walkPlayer        io.Writer // opt-in local player consumes pairing events on SSH stderr
+	walkOpeningUntil  time.Time
 	lastWalk          string
 	browserOpener     bool // opt-in local launcher consumes browser requests on SSH stderr
 }

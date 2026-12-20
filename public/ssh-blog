@@ -1,0 +1,139 @@
+#!/usr/bin/swift
+// ssh-blog for macOS. Run directly from a terminal with the Swift tools installed.
+import AppKit
+import WebKit
+
+func logLine(_ text: String) {
+    FileHandle.standardError.write(Data((text + "\n").utf8))
+}
+
+if CommandLine.arguments.count > 1 {
+    logLine("Usage: ssh-blog\nOpen Continue, then press p for Jean Rondeau and the Bowery. [ and ] skip 15 seconds.")
+    exit(CommandLine.arguments[1] == "--help" ? 0 : 2)
+}
+guard isatty(STDOUT_FILENO) != 0, isatty(STDIN_FILENO) != 0 else {
+    logLine("Run ssh-blog in an interactive terminal.")
+    exit(2)
+}
+
+// Keep OpenSSH in the terminal's foreground process group, including during
+// host-key confirmation and window changes. Only its stderr goes to the helper.
+let events = Pipe()
+let args = ["/usr/bin/ssh", "-t", "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no",
+            "-o", "ForwardX11=no", "-o", "IdentityAgent=none", "-o", "PubkeyAuthentication=no",
+            "--", "blog@ssh.cbassuarez.com", "--player"]
+func startReader() -> pid_t {
+    var child: pid_t = 0
+    var actions: posix_spawn_file_actions_t?
+    guard posix_spawn_file_actions_init(&actions) == 0 else { return -1 }
+    defer { posix_spawn_file_actions_destroy(&actions) }
+    let writer = events.fileHandleForWriting.fileDescriptor
+    guard posix_spawn_file_actions_adddup2(&actions, writer, STDERR_FILENO) == 0,
+          posix_spawn_file_actions_addclose(&actions, writer) == 0,
+          posix_spawn_file_actions_addclose(&actions, events.fileHandleForReading.fileDescriptor) == 0
+    else { return -1 }
+    var argv = args.map { strdup($0) } + [nil]
+    defer { argv.forEach { free($0) } }
+    guard posix_spawn(&child, args[0], &actions, nil, &argv, environ) == 0 else { return -1 }
+    return child
+}
+
+final class Player: NSObject, NSWindowDelegate, WKNavigationDelegate {
+    private var panel: NSPanel?
+    private let page = "https://cbassuarez.com/blog/continue/"
+
+    func receive(_ line: String) {
+        if line == "WALK_CLOSE" { close(); return }
+        guard line.hasPrefix("WALK_OPEN\t") else {
+            // Preserve OpenSSH diagnostics without interpreting terminal escapes.
+            logLine(String(line.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }))
+            return
+        }
+        // The peer can supply only a session key, never a URL, path or command.
+        let key = String(line.dropFirst("WALK_OPEN\t".count))
+        guard key.range(of: #"^(local|[a-f0-9]{14,32})\.[a-f0-9]{64}\z"#,
+                        options: .regularExpression) != nil,
+              let url = URL(string: page + "#ssh=" + key + "&panel") else { return }
+        close()
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.applicationNameForUserAgent = "ContinueSSH/1"
+        config.mediaTypesRequiringUserActionForPlayback = []
+        let frame = NSRect(x: 0, y: 0, width: 480, height: 358)
+        let view = WKWebView(frame: frame, configuration: config)
+        view.navigationDelegate = self
+        let window = NSPanel(contentRect: frame, styleMask: [.titled, .closable, .nonactivatingPanel],
+                             backing: .buffered, defer: false)
+        window.title = "Jean Rondeau and the Bowery"
+        window.isReleasedWhenClosed = false
+        window.hidesOnDeactivate = false
+        window.level = .floating
+        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        window.delegate = self
+        window.contentView = view
+        if let area = NSScreen.main?.visibleFrame {
+            window.setFrameOrigin(NSPoint(x: area.maxX - frame.width - 16, y: area.minY + 16))
+        }
+        panel = window
+        window.orderFrontRegardless()
+        view.load(URLRequest(url: url))
+    }
+
+    func close() { panel?.close() }
+    func windowWillClose(_ notification: Notification) {
+        (panel?.contentView as? WKWebView)?.stopLoading()
+        panel?.contentView = nil
+        panel = nil
+    }
+
+    // Leave the official iframe alone. Only an explicit link click can leave
+    // the player for a web page in another app.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if action.targetFrame?.isMainFrame == false { decisionHandler(.allow); return }
+        guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if url.absoluteString.split(separator: "#").first.map(String.init) == page {
+            decisionHandler(.allow)
+        } else {
+            decisionHandler(.cancel)
+            if action.navigationType == .linkActivated && url.scheme == "https" {
+                NSWorkspace.shared.open(url)
+            }
+        }
+    }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
+                 withError error: Error) {
+        panel?.title = "Couldn’t connect. Press p in the reader to retry."
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { close() }
+}
+
+let child = startReader()
+guard child > 0 else { logLine("Couldn’t start OpenSSH."); exit(1) }
+events.fileHandleForWriting.closeFile()
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+let player = Player()
+DispatchQueue.global().async {
+    var line = Data()
+    var overflow = false
+    while true {
+        let chunk = events.fileHandleForReading.availableData
+        if chunk.isEmpty { break }
+        for byte in chunk {
+            if byte == 10 {
+                if !overflow, let text = String(data: line, encoding: .utf8) {
+                    DispatchQueue.main.async { player.receive(text) }
+                }
+                line.removeAll(keepingCapacity: true)
+                overflow = false
+            } else if line.count < 4096 { line.append(byte) }
+            else { overflow = true }
+        }
+    }
+    var status: Int32 = 0
+    while waitpid(child, &status, 0) == -1 && errno == EINTR {}
+    let result = status & 0x7f == 0 ? status >> 8 : 1
+    DispatchQueue.main.async { player.close(); exit(result) }
+}
+app.run()

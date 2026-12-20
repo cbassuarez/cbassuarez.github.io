@@ -107,7 +107,30 @@ the nearest print, ← or → to change prints and Escape to return to the essay
 The Ledger image uses its still frame. The plain text edition keeps the
 image descriptions.
 
-For Jean Rondeau and the Bowery, press p in Continue. Open the link (y copies
+### Jean Rondeau and the Bowery
+
+On macOS with the Swift command line tools, use the [ssh-blog launcher](https://cbassuarez.com/ssh-blog).
+Download it into an empty directory, inspect the source, then run it in a terminal.
+
+```sh
+curl -fsSLO https://cbassuarez.com/ssh-blog
+less ssh-blog
+chmod +x ssh-blog
+./ssh-blog
+```
+
+Open Continue and press p. A small WebKit window plays the official YouTube
+embeds and the synchronized street mix. Keep it visible. The essay stays in
+the terminal. Press p again to pause or resume and [ or ] to skip 15 seconds.
+Leaving the essay closes the player. Close the window and press p to start over.
+
+The launcher runs OpenSSH with the blog account's `--player` command. It
+accepts only a session key and a close signal over SSH stderr. It builds the
+player URL locally on cbassuarez.com. The media come directly over HTTPS.
+The Mac needs internet access, and playback depends on YouTube allowing each
+embed. The launcher leaves your SSH configuration alone.
+
+With plain SSH, press p in Continue. Open the link (y copies
 it), click Listen, and leave the player visible beside your terminal. Escape
 returns to the essay. Press p to pause or resume, [ or ] to skip 15 seconds.
 The clock comes from the web player. The official embeds and the stereo or
