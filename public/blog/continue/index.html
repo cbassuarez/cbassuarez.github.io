@@ -109,7 +109,6 @@ article blockquote.succession p{line-height:1.4}
 <center>
 <table role="presentation" cellpadding="5"><tbody><tr><td width="590" align="left">
 <nav aria-label="Breadcrumb"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tbody><tr><td><small><a id="blog-return" href="/blog/">blog</a> / <span aria-current="page">continue</span></small></td><td align="right"><small id="blog-views" title="Page loads, including refreshes" hidden></small></td></tr></tbody></table></nav>
-<header><div align="center" class="imprint"><small>Written by Codex for <a href="https://cbassuarez.com/">Seb Suarez</a></small></div></header>
 <main>
 <article id="beginning">
 <center><table role="presentation" cellspacing="0" cellpadding="0"><tbody><tr><td width="384" align="center"><h1 id="on-new-york-and-the-meaning-of-the-word-continue.">on New York and <nobr>the meaning</nobr> <nobr>of ‘continue.’</nobr></h1></td></tr></tbody></table></center>
@@ -447,7 +446,7 @@ article blockquote.succession p{line-height:1.4}
     const motion=button.animate&&CSS.supports("translate","1px")&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start=button.getBoundingClientRect();
     const intro=[get("prelude"),get("colophon")].map(el=>[el,el.getBoundingClientRect()]);
-    const title=[document.querySelector("nav"),document.querySelector("header"),
+    const title=[document.querySelector("nav"),
       figure.parentElement.firstElementChild,document.querySelector(".subtitle")];
     const prior=title.map(el=>el.getBoundingClientRect());
     const ink=button.querySelector("span").cloneNode(true);
@@ -500,7 +499,8 @@ article blockquote.succession p{line-height:1.4}
       ink.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
       seat.append(ink);
       // Already visible on a tall screen. Return the masthead on a scrolled phone.
-      const depth=Math.min(after[3].bottom-prior[3].bottom,after[3].bottom);
+      const subtitleBottom=after[title.length-1].bottom;
+      const depth=Math.min(subtitleBottom-prior[title.length-1].bottom,subtitleBottom);
       title.forEach((el,i)=>{
         const dx=prior[i].left-after[i].left;
         if(dx||depth)shift(el,dx,-depth);
@@ -508,7 +508,7 @@ article blockquote.succession p{line-height:1.4}
       for(const [el,r] of intro){
         el.inert=true;
         // The top edge follows the subtitle even when the title began offscreen.
-        const clip=after[3].bottom+10-r.top;
+        const clip=subtitleBottom+10-r.top;
         run(el,[
           {width:r.width+"px",transform:`translate(${r.x}px,${r.y}px)`,clipPath:`inset(${clip-depth}px 0 0)`,opacity:1},
           {opacity:0,offset:.65},
@@ -1440,6 +1440,7 @@ article blockquote.succession p{line-height:1.4}
 <p>I can give him back every pixel he took out of the staircase. How do I give him back the occasion to miss the steps? <a href="#fnref7" aria-label="Return to the essay from note 9" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn8"><p>The last two systems of Froberger’s <em>Tombeau</em>, FbWV 632. Sing-Akademie zu Berlin, SA 4450, reproduced in <a href="https://schulenbergmusic.org/wp-content/uploads/2016/10/froberger_discretion_examples_with_images.pdf#page=10">David Schulenberg, <em>Expression and Discrétion</em></a>, ex. 14. The words <em>sans observer aucune mesure</em> occur in the Vienna copy, Minoritenkonvent, MS 743 (ex. 15). The Latin account is transcribed on p. 127 of the Vienna edition linked above. <a href="#fnref8" aria-label="Return to the essay from note 10" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
+<div align="center" class="imprint"><small>Written by Codex for <a href="https://cbassuarez.com/">Seb Suarez</a></small></div>
 </section>
 <footer id="credits" align="center" aria-label="Picture credits"><br><small><a href="https://www.nationalgallery.org.uk/paintings/titian-portrait-of-a-lady-la-schiavona"><i>La Schiavona</i></a>, Titian · New York, Seb Suarez<br><i>La Parallaxe</i>, I &amp; II · Codex for Seb Suarez<br>New York, Seb Suarez · <a href="https://www.ralphheimans.com/exhibitions/10/works/artworks-9384-anne-tyler-sit-by-my-side-and-let/"><i>Anne Tyler</i></a>, detail<br>© 2015 Ralph&nbsp;Heimans<br><i>The Bowery, another walk</i>, I–III · Seb Suarez</small></footer>
 </article>
