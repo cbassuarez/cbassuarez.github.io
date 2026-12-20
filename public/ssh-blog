@@ -38,9 +38,14 @@ func startReader() -> pid_t {
     return child
 }
 
-final class Player: NSObject, NSWindowDelegate, WKNavigationDelegate {
+final class Player: NSObject, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     private var panel: NSPanel?
+    private var pendingPlay = false
     private let page = "https://cbassuarez.com/blog/continue/"
+
+    private func isPlayerPage(_ url: URL) -> Bool {
+        url.absoluteString.split(separator: "#").first.map(String.init) == page
+    }
 
     func receive(_ line: String) {
         if line == "WALK_CLOSE" { close(); return }
@@ -59,6 +64,7 @@ final class Player: NSObject, NSWindowDelegate, WKNavigationDelegate {
         config.websiteDataStore = .nonPersistent()
         config.applicationNameForUserAgent = "ContinueSSH/1"
         config.mediaTypesRequiringUserActionForPlayback = []
+        config.userContentController.add(self, name: "walkReady")
         let frame = NSRect(x: 0, y: 0, width: 480, height: 358)
         let view = WKWebView(frame: frame, configuration: config)
         view.navigationDelegate = self
@@ -75,12 +81,24 @@ final class Player: NSObject, NSWindowDelegate, WKNavigationDelegate {
             window.setFrameOrigin(NSPoint(x: area.maxX - frame.width - 16, y: area.minY + 16))
         }
         panel = window
+        pendingPlay = true
         window.orderFrontRegardless()
         view.load(URLRequest(url: url))
     }
 
+    // Deliver the reader's initial p through WebKit once both sources are
+    // ready. Accept a single readiness signal from our top-level page only.
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard pendingPlay, message.name == "walkReady", message.frameInfo.isMainFrame,
+              let view = message.webView, view === panel?.contentView,
+              let url = view.url, isPlayerPage(url) else { return }
+        pendingPlay = false
+        view.evaluateJavaScript("window.playSSHWalk()")
+    }
+
     func close() { panel?.close() }
     func windowWillClose(_ notification: Notification) {
+        pendingPlay = false
         (panel?.contentView as? WKWebView)?.stopLoading()
         panel?.contentView = nil
         panel = nil
@@ -92,7 +110,7 @@ final class Player: NSObject, NSWindowDelegate, WKNavigationDelegate {
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if action.targetFrame?.isMainFrame == false { decisionHandler(.allow); return }
         guard let url = action.request.url else { decisionHandler(.cancel); return }
-        if url.absoluteString.split(separator: "#").first.map(String.init) == page {
+        if isPlayerPage(url) {
             decisionHandler(.allow)
         } else {
             decisionHandler(.cancel)
