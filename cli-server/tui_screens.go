@@ -40,11 +40,12 @@ type screen struct {
 	tail  []gemBlock // below the rows
 	sel   int
 	// doc
-	blocks []gemBlock
-	scroll int
-	focus  int // focused link in a doc, -1 for none
-	cacheW int
-	cache  rendered
+	blocks      []gemBlock
+	scroll      int
+	focus       int // focused link in a doc, -1 for none
+	cacheW      int
+	printHeight int
+	cache       rendered
 	// image, info
 	imgURL, caption string
 	info            docLink
@@ -58,7 +59,7 @@ type screen struct {
 
 func (s *screen) doc(width int) rendered {
 	if s.cacheW != width {
-		s.cache, s.cacheW = renderDoc(s.blocks, width, s.accent), width
+		s.cache, s.cacheW = renderDocWithPrints(s.blocks, width, s.accent, s.printHeight), width
 	}
 	return s.cache
 }
@@ -87,6 +88,8 @@ type tuiModel struct {
 	clock             func() time.Time // set in a session; nil in tests
 	letterMode        bool
 	blogMode          bool
+	nativePlate       *blogPlate
+	nativePos         terminalImagePlacement
 	graphicsSupported bool
 	draft             []rune
 	composer          *letterComposer
@@ -94,6 +97,8 @@ type tuiModel struct {
 	railSel           int
 	portfolioVisit    []*screen
 	tenneyRoom        *tenneySoundRoom
+	walkRoom          *tenneySoundRoom
+	lastWalk          string
 	browserOpener     bool // opt-in local launcher consumes browser requests on SSH stderr
 }
 
@@ -127,6 +132,9 @@ func (m *tuiModel) push(s *screen) {
 	}
 	m.stack = append(m.stack, s)
 	if s.kind == "doc" {
+		if m.blogMode {
+			s.printHeight = min(24, m.docBodyHeight(s)-2)
+		}
 		m.autoFocus()
 	}
 }
@@ -833,6 +841,7 @@ func (m *tuiModel) block(chosen bool, colour, markColour int, left, right []stri
 
 // frame draws the whole screen: every line at most m.w wide, exactly m.h lines.
 func (m *tuiModel) frame() []string {
+	m.nativePlate = nil
 	s := m.top()
 	if m.welcomeScreen(s) && (s.kind == "doc" || s.kind == "image" || s.kind == "letter-compose" || s.kind == "letter-sending" || s.kind == "loading" || s.kind == "info") {
 		return m.letterFrame()
@@ -847,6 +856,10 @@ func (m *tuiModel) frame() []string {
 		content, keys = m.listContent(s)
 	case "doc":
 		content, keys, position = m.docContent(s)
+	case "walk":
+		content, keys, position = m.walkContent()
+	case "plates":
+		content, keys, position = m.plateContent(s)
 	case "image":
 		content, keys = m.imageContent(s), tuiText.ImageKeys
 	case "info":
@@ -1044,6 +1057,9 @@ func (m *tuiModel) docContent(s *screen) ([]string, string, string) {
 		}
 		content = append(content, line)
 	}
+	for i := range r.plates {
+		m.paintPlate(&r.plates[i], content[1:], s.scroll)
+	}
 	keys := m.keysWithRange(tuiText.DocKeys)
 	if m.blogMode {
 		keys = "↑↓ scroll · space page · n notes · w web · esc back · q leave"
@@ -1052,6 +1068,27 @@ func (m *tuiModel) docContent(s *screen) ([]string, string, string) {
 		}
 		if cw < 33 {
 			keys = "↑↓  esc back  q"
+		}
+		if s.info.url == walkPage {
+			keys = "space page · p sound · i prints · n notes · w web · esc back · q quit"
+			if cw < 74 {
+				keys = "p sound · i prints · n notes · w web · esc back · q"
+			}
+			if cw < 58 {
+				keys = "p sound · i prints · esc back"
+			}
+			if cw < 36 {
+				keys = "p sound  i art  q"
+			}
+			if len(r.plates) == 0 {
+				keys = "space page · p sound · esc back"
+				if cw < 36 {
+					keys = "p sound · esc back"
+				}
+			}
+			if m.walkRoom != nil {
+				content[0] = chip(clip(m.walkRoom.walkLabel(), cw-2), s.accent)
+			}
 		}
 	}
 	if s.focus >= 0 && s.focus < len(r.links) {

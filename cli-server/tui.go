@@ -104,9 +104,10 @@ func padTo(s string, width int) string {
 // ── gemtext as a document ────────────────────────────────────────────────
 
 type gemBlock struct {
-	kind string // text, link, pre, plain, item, quote, sub, head, title, blank
-	text string
-	url  string
+	plate *blogPlate
+	kind  string // text, link, pre, plain, item, quote, sub, head, title, blank
+	text  string
+	url   string
 }
 
 type gemSection struct {
@@ -309,12 +310,16 @@ type docLink struct {
 }
 
 type rendered struct {
+	plates    []plateLayout
 	lines     []string
 	links     []docLink
 	blockRows []int // semantic block starts; retained across reflow
 }
 
 func renderDoc(blocks []gemBlock, width, accent int) rendered {
+	return renderDocWithPrints(blocks, width, accent, 0)
+}
+func renderDocWithPrints(blocks []gemBlock, width, accent, printHeight int) rendered {
 	var r rendered
 	add := func(s string) { r.lines = append(r.lines, s) }
 	// Long unbroken words (for instance program identifiers) must not
@@ -328,6 +333,14 @@ func renderDoc(blocks []gemBlock, width, accent int) rendered {
 	}
 	for _, b := range blocks {
 		r.blockRows = append(r.blockRows, len(r.lines))
+		if b.plate != nil && printHeight > 0 {
+			p := fitPlate(b.plate, width, printHeight, len(r.lines))
+			r.plates = append(r.plates, p)
+			for range p.rows {
+				add(" ")
+			}
+			continue
+		}
 		switch b.kind {
 		case "blank":
 			if len(r.lines) > 0 && r.lines[len(r.lines)-1] != "" {

@@ -1027,6 +1027,62 @@ article blockquote.succession p{line-height:1.4}
   figure.classList.add("enabled");
   figure.classList.toggle("before-reading",unread);
   paint();
+  // One SSH reader can use this visible player. The first play always comes
+  // from a click here. Only transport commands and elapsed seconds cross over.
+  const pairing=/^#ssh=((?:local|[a-f0-9]{14,32})\.[a-f0-9]{64})$/.exec(location.hash);
+  if(pairing){
+    history.replaceState(history.state,"",location.pathname+location.search);
+    get("prelude").hidden=true;
+    const caption=get("colophon").querySelector("small");
+    caption.textContent="Connecting to your SSH reader…";
+    const socket=new WebSocket("wss://cbassuarez-cli.fly.dev/walk/listen/"+pairing[1]);
+    let enabled=false,last="";
+    function report(){
+      if(socket.readyState!==1)return;
+      const state=!enabled?"listen":phase==="blocked"||phase==="retry"?"blocked":
+        phase==="ended"?"ended":!running?"paused":phase==="buffer"?"waiting":
+        phase==="playing"||phase==="gap"?"playing":"loading";
+      const update=state+" "+Math.floor(limit(position));
+      if(last!==update){last=update;socket.send(update);}
+    }
+    socket.onopen=()=>{
+      caption.textContent="Click Listen, then use p in your SSH reader to pause or resume. Keep this player visible.";
+      report();
+    };
+    button.addEventListener("click",e=>{
+      if(e.isTrusted)enabled=true;
+      report();
+    });
+    socket.onmessage=e=>{
+      if(!enabled||scrubbing||document.hidden)return;
+      if(e.data==="toggle"){
+        if(running)pause();
+        else if(phase==="ended"||(open&&inFrame()&&phase!=="blocked"&&phase!=="retry"))button.click();
+      }else if(open&&ready&&readyField&&yt&&(e.data==="back"||e.data==="ahead")){
+        const to=limit(position+(e.data==="back"?-15:15));
+        // Seeking a paused performance must leave the video loaded. Cueing
+        // the same ID again can strand a subsequent play in BUFFERING.
+        if(!running&&phase==="paused"&&to<end&&!gapAt(to)&&clipAt(to)===index&&yt.getPlayerState()===2){
+          position=to;
+          yt.seekTo(to-clips[index].at,true);
+          paint();
+        }else{
+          cue(to,running);
+          if(!running&&phase==="paused")reloadOnPlay=true;
+        }
+      }
+      report();
+    };
+    const timer=setInterval(report,300);
+    dismiss.addEventListener("click",()=>{enabled=false;report();});
+    socket.onclose=()=>{
+      clearInterval(timer);
+      if(enabled&&running)pause("SSH disconnected. You can keep listening here.");
+      enabled=false;
+      caption.textContent="The SSH connection has ended. You can keep listening here.";
+    };
+    window.addEventListener("pagehide",()=>socket.close(),{once:true});
+  }
   if(preflight&&!document.hidden)prepare();
 })();
 </script>

@@ -43,13 +43,15 @@ type tenneySoundHub struct {
 }
 
 type tenneySoundRoom struct {
-	hub     *tenneySoundHub
-	token   string
-	mu      sync.Mutex
-	clients map[*tenneySoundClient]struct{}
-	pending int
-	closed  bool
-	timer   *time.Timer
+	walk     bool         // immutable, pairs one SSH reader with the official web player
+	progress walkProgress // guarded by mu
+	hub      *tenneySoundHub
+	token    string
+	mu       sync.Mutex
+	clients  map[*tenneySoundClient]struct{}
+	pending  int
+	closed   bool
+	timer    *time.Timer
 }
 
 type tenneySoundClient struct {
@@ -68,6 +70,10 @@ func newTenneySoundHub(publicBaseURL, machineID string) *tenneySoundHub {
 }
 
 func (h *tenneySoundHub) NewRoom() (*tenneySoundRoom, error) {
+	return h.newRoom(false)
+}
+
+func (h *tenneySoundHub) newRoom(walk bool) (*tenneySoundRoom, error) {
 	var secret [32]byte
 	if _, err := rand.Read(secret[:]); err != nil {
 		return nil, err
@@ -80,7 +86,7 @@ func (h *tenneySoundHub) NewRoom() (*tenneySoundRoom, error) {
 	if len(h.rooms) >= tenneySoundMaxRooms {
 		return nil, errors.New("Tenney sound is busy; try again shortly")
 	}
-	r := &tenneySoundRoom{hub: h, token: hex.EncodeToString(secret[:]), clients: make(map[*tenneySoundClient]struct{})}
+	r := &tenneySoundRoom{walk: walk, hub: h, token: hex.EncodeToString(secret[:]), clients: make(map[*tenneySoundClient]struct{})}
 	h.rooms[r.token] = r
 	r.timer = time.AfterFunc(tenneySoundRoomLifetime, r.Close)
 	return r, nil
@@ -103,7 +109,7 @@ func (r *tenneySoundRoom) Ended() bool {
 }
 
 func (r *tenneySoundRoom) Play(wav []byte) bool {
-	if len(wav) < 44 || len(wav) > tenneySoundMaxWAV || string(wav[:4]) != "RIFF" || string(wav[8:12]) != "WAVE" {
+	if r.walk || len(wav) < 44 || len(wav) > tenneySoundMaxWAV || string(wav[:4]) != "RIFF" || string(wav[8:12]) != "WAVE" {
 		return false
 	}
 	r.mu.Lock()
@@ -207,7 +213,15 @@ func (h *tenneySoundHub) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		io.WriteString(w, tenneySoundHTML)
 		return
 	}
-	const prefix = "/tenney/listen/"
+	prefix := "/tenney/listen/"
+	checkOrigin := h.sameOrigin
+	maxListeners := tenneySoundMaxListeners
+	walk := strings.HasPrefix(req.URL.Path, walkPath)
+	if walk {
+		prefix = walkPath
+		checkOrigin = walkOrigin
+		maxListeners = 1
+	}
 	if !strings.HasPrefix(req.URL.Path, prefix) {
 		http.NotFound(w, req)
 		return
@@ -218,7 +232,7 @@ func (h *tenneySoundHub) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		http.Error(w, "this sound link has ended", http.StatusGone)
 		return
 	}
-	if !h.sameOrigin(req) {
+	if !checkOrigin(req) {
 		http.Error(w, "sound must connect from this page", http.StatusForbidden)
 		return
 	}
@@ -237,7 +251,7 @@ func (h *tenneySoundHub) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	h.mu.Lock()
 	room := h.rooms[parts[1]]
 	h.mu.Unlock()
-	if room == nil {
+	if room == nil || room.walk != walk {
 		http.Error(w, "this sound link has ended", http.StatusGone)
 		return
 	}
@@ -247,14 +261,14 @@ func (h *tenneySoundHub) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		http.Error(w, "this sound link has ended", http.StatusGone)
 		return
 	}
-	if len(room.clients)+room.pending >= tenneySoundMaxListeners {
+	if len(room.clients)+room.pending >= maxListeners {
 		room.mu.Unlock()
-		http.Error(w, "two sound tabs are already connected", http.StatusTooManyRequests)
+		http.Error(w, "sound already connected", http.StatusTooManyRequests)
 		return
 	}
 	room.pending++
 	room.mu.Unlock()
-	upgrader := websocket.Upgrader{ReadBufferSize: 1024, WriteBufferSize: 4096, HandshakeTimeout: 5 * time.Second, CheckOrigin: h.sameOrigin}
+	upgrader := websocket.Upgrader{ReadBufferSize: 1024, WriteBufferSize: 4096, HandshakeTimeout: 5 * time.Second, CheckOrigin: checkOrigin}
 	conn, err := upgrader.Upgrade(w, req, nil)
 	room.mu.Lock()
 	room.pending--
@@ -266,6 +280,7 @@ func (h *tenneySoundHub) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	client := &tenneySoundClient{room: room, conn: conn, notes: make(chan []byte, 1), done: make(chan struct{})}
+	room.progress = walkProgress{}
 	room.clients[client] = struct{}{}
 	room.mu.Unlock()
 	go client.write()
@@ -304,9 +319,15 @@ func (c *tenneySoundClient) read() {
 	c.conn.SetReadDeadline(time.Now().Add(60 * time.Second))
 	c.conn.SetPongHandler(func(string) error { return c.conn.SetReadDeadline(time.Now().Add(60 * time.Second)) })
 	for {
-		_, reader, err := c.conn.NextReader()
+		typ, reader, err := c.conn.NextReader()
 		if err != nil {
 			return
+		}
+		if c.room.walk {
+			if typ != websocket.TextMessage || !c.room.updateWalk(reader) {
+				return
+			}
+			continue
 		}
 		if _, err = io.Copy(io.Discard, reader); err != nil {
 			return
@@ -322,7 +343,11 @@ func (c *tenneySoundClient) write() {
 		select {
 		case note := <-c.notes:
 			c.conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
-			if c.conn.WriteMessage(websocket.BinaryMessage, note) != nil {
+			typ := websocket.BinaryMessage
+			if c.room.walk {
+				typ = websocket.TextMessage
+			}
+			if c.conn.WriteMessage(typ, note) != nil {
 				return
 			}
 		case <-ping.C:

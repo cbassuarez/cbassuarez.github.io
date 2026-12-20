@@ -48,6 +48,10 @@ func writeBlogArticle(w io.Writer, p blogPost, blocks []gemBlock) {
 // A command or a pipe is a single plain-text read. Only the interactive index
 // owns the terminal. Neither route starts any audio or opens a browser.
 func serveBlog(s ssh.Session, c *Content, v Visitor, w io.Writer, args []string) {
+	if len(args) == 1 && args[0] == "walk" {
+		serveStreet(s, c)
+		return
+	}
 	posts := c.blogIndex()
 	if len(posts) == 0 {
 		fmt.Fprintln(w, "The blog is unavailable right now. "+blogURL)
@@ -111,7 +115,29 @@ func (m *tuiModel) blogKey(s *screen, key string) bool {
 	if key == "m" {
 		return true
 	}
+	if s.kind == "walk" {
+		if key == "y" || isEnter(key) {
+			m.intent = &tuiIntent{kind: "copy", text: m.walkRoom.walkURL()}
+			return true
+		}
+		if isBack(key) || isLeft(key) {
+			m.pop()
+			return true
+		}
+	}
+	readingWalk := s.kind == "doc" && s.info.url == walkPage
+	if readingWalk || s.kind == "walk" || (s.kind == "plates" && m.walkRoom != nil) {
+		if key == "p" || key == "[" || key == "]" {
+			m.controlWalk(key)
+			return true
+		}
+	}
+	if s.kind == "doc" && len(m.stack) == 2 && (isBack(key) || isLeft(key)) {
+		m.endWalk()
+	}
 	switch s.kind {
+	case "plates":
+		return m.plateKey(s, key)
 	case "list":
 		if i := digitKey(key, len(s.items)); i >= 0 {
 			s.sel = i
@@ -123,7 +149,13 @@ func (m *tuiModel) blogKey(s *screen, key string) bool {
 			return true
 		}
 	case "doc":
+		if m.pagePrint(s, key) {
+			return true
+		}
 		switch key {
+		case "i":
+			m.showPlates(s)
+			return true
 		case "w":
 			m.open(s.info)
 			return true

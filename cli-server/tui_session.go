@@ -55,6 +55,13 @@ var toolTicks = map[string]func(m *tuiModel, s *screen, dt float64) bool{}
 
 // tick advances whatever moves on the current screen; true means redraw.
 func (m *tuiModel) tick(dt float64) bool {
+	if m.walkRoom != nil {
+		label := m.walkRoom.walkLabel()
+		if label != m.lastWalk {
+			m.lastWalk = label
+			return true
+		}
+	}
 	s := m.top()
 	if s.kind == "home" {
 		return m.theMarks().develop(m.sel)
@@ -98,6 +105,7 @@ func runModel(s ssh.Session, c *Content, v Visitor, keys <-chan string, m *tuiMo
 	m.c, m.v = c, v
 	m.browserOpener = browserOpenerCommand(s.Command())
 	defer func() {
+		m.endWalk()
 		if m.tenneyRoom != nil {
 			m.tenneyRoom.Close()
 		}
@@ -114,9 +122,11 @@ func runModel(s ssh.Session, c *Content, v Visitor, keys <-chan string, m *tuiMo
 	graphics := newTerminalGraphics(s)
 	defer graphics.Close()
 	var graphicsChanged <-chan struct{}
-	if m.letterMode {
+	if m.letterMode || m.blogMode {
 		keys, graphicsChanged = graphics.FilterKeys(keys, m.done)
 		_ = graphics.Probe()
+	}
+	if m.letterMode {
 		go c.Letter()
 	}
 
@@ -128,12 +138,17 @@ func runModel(s ssh.Session, c *Content, v Visitor, keys <-chan string, m *tuiMo
 		m.graphicsSupported = graphics.Supported()
 		lines := m.fullFrame()
 		img, col, row, cols, rows := m.letterPlate()
+		key := m.top().imgURL
+		if p := m.nativePlate; p != nil {
+			img, key = p.img, p.key
+			col, row, cols, rows = m.nativePos.Col, m.nativePos.Row, m.nativePos.Columns, m.nativePos.Rows
+		}
 		if img == nil {
 			_ = graphics.Clear()
 		}
 		sw.draw(lines)
 		if img != nil {
-			_ = graphics.Draw(m.top().imgURL, img, terminalImagePlacement{Row: row, Col: col + m.railWidth(), Columns: cols, Rows: rows})
+			_ = graphics.Draw(key, img, terminalImagePlacement{Row: row, Col: col + m.railWidth(), Columns: cols, Rows: rows})
 		}
 	}
 	draw()
