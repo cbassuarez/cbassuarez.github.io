@@ -113,6 +113,13 @@ const LAB_ENTRIES = [
     description: 'shared live string instrument'
   },
   {
+    key: 'continuonet',
+    label: 'ContinuoNet',
+    href: '/labs/continuonet/',
+    still: '/labs/stills/continuonet.webp',
+    description: 'a neural network that realizes your figured bass on harpsichord or organ'
+  },
+  {
     key: 'repl',
     label: "seb's REPL",
     href: '/labs/repl',

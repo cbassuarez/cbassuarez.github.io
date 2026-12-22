@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en" class="red">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ContinuoNet: a neural network that realizes figured bass</title>
+  <meta name="description" content="Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.">
+  <link rel="canonical" href="https://cbassuarez.com/labs/continuonet/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ContinuoNet: a neural network that realizes figured bass">
+  <meta property="og:description" content="Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.">
+  <meta property="og:url" content="https://cbassuarez.com/labs/continuonet/">
+  <meta property="og:image" content="https://cbassuarez.com/labs/continuonet/preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A figured bass written in red ink on two staves, being played, with medieval marginal figures on the buttons.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ContinuoNet", "url": "https://cbassuarez.com/labs/continuonet/", "description": "Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.", "image": "https://cbassuarez.com/labs/continuonet/preview.png", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "keywords": "figured bass, basso continuo, thoroughbass, realization, neural network, harpsichord, organ", "creator": {"@type": "Person", "name": "seb suarez", "url": "https://cbassuarez.com/"}}</script>
+  <style>
+    /* Two inks, as in a book of hours. Words are black, and a red bar, block or sign marks what can be used. Red all over is what has been chosen.
+       The arrangement is the Hours of Jeanne d'Evreux's: a word, a bar that fills out its line, and a creature growing from the end of it. */
+    /* The usual serif has no flat or sharp of its own, and the browser's substitute leaves a hole after the letter. */
+    @font-face { font-family: Signs; src: local('STIXTwoMath-Regular'), local('STIX Two Math'), local('Apple Symbols'), local('Arial Unicode MS'); unicode-range: U+266D-266F; }
+    /* --k is the size of every creature, as a part of the photographs. They are all drawn to it, so that their pen lines match. */
+    :root { --margin: clamp(18px, 5vw, 110px); --pen: #a01c10; --ink: #1d1613; --shade: color-mix(in srgb, var(--pen) 13%, transparent); --sound: color-mix(in srgb, var(--pen) 32%, transparent); --k: .36; --foot: 41px; --under: clamp(2px, 1.2vh, 14px); accent-color: var(--pen); }
+    /* One screen: a page of music, and under it what belongs to the shaded note. */
+    html { height: 100%; }
+    body { box-sizing: border-box; position: relative; display: flex; flex-direction: column; height: 100dvh; margin: 0; padding: 10px var(--margin) var(--under); color: var(--ink); background: #fff; font: 17px/1.25 Signs, 'Hoefler Text', Garamond, 'Times New Roman', serif; }
+    [hidden] { display: none !important; }
+    h1, h2 { margin: 0; font-weight: normal; line-height: 1.15; }
+    h1 { font-size: 32px; font-style: italic; }
+    h2 { font-size: 20px; }
+    p { margin: 8px 0; }
+    a { color: var(--pen); }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; }
+    .bar > output, .bar > .say { flex: 1 1 260px; }
+    button, select, input:not([type=checkbox]) { box-sizing: border-box; min-height: 32px; max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
+    button { display: inline-flex; align-items: center; white-space: nowrap; cursor: pointer; }
+    /* A choice inside a sentence stands on a hairline, and ends in a red block that opens it. */
+    select, input:not([type=checkbox], [type=radio]) { padding: 0 3px; background: linear-gradient(currentColor, currentColor) 0 calc(50% + 14px) / 100% 1px no-repeat; }
+    select { appearance: none; -webkit-appearance: none; padding: 0 28px 0 2px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='26'%3E%3Cpath d='M0 0H22V26H0Z' fill='%23a01c10'/%3E%3Cpath d='M6 10H16L11 17Z' fill='%23fff'/%3E%3C/svg%3E"), linear-gradient(currentColor, currentColor); background-position: right 0 top 50%, 0 calc(50% + 13px); background-size: 22px 26px, 100% 1px; text-overflow: ellipsis; cursor: pointer; }
+    option, optgroup { color: CanvasText; background: Canvas; }
+    :disabled { cursor: default; }
+    select:disabled { opacity: .45; }
+    :is(button, select, input, summary, a):focus-visible, .choices label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+    /* A button's word, with its sign. */
+    .w { display: inline-flex; align-items: center; gap: 8px; }
+    :is(.w > span, #name, #length, footer output, footer a) { position: relative; top: 1.5px; }
+    .w svg { flex: none; width: 20px; height: 20px; color: var(--pen); }
+    /* What a button does: a white sign on a block of the red bar, wherever there is no room for the creature. */
+    .does .w > svg { box-sizing: border-box; width: 24px; height: 26px; padding: 5px 4px; background: var(--pen); color: #fff; }
+    .does:active:enabled .w { background: var(--pen); color: #fff; }
+    :disabled > .w { color: #6b5f5a; }
+    :disabled > .w svg { filter: grayscale(1); opacity: .45; }
+    /* The drawing is as wide as its bar and creature. Only the bar takes up a line; the rest hangs in the margins round it. */
+    .art { position: relative; flex: none; width: calc(var(--w) * var(--k) * 1px); height: 48px; pointer-events: none; }
+    .art > span { position: absolute; left: 0; top: calc(24px - var(--at) * var(--k) * 1px); width: 100%; height: calc(var(--h) * var(--k) * 1px); }
+    .art.stands > span { top: auto; bottom: 2px; }
+    .art.stands::after { content: ''; position: absolute; right: -4px; bottom: 1px; left: -4px; border-top: 1px solid var(--ink); }
+    .art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .swing { position: absolute; inset: 0; }
+    :disabled > .art { filter: grayscale(1); opacity: .36; }
+    .drone { transform-origin: 77.5% 39.7%; } .bag { transform-origin: 79.6% 52.6%; } .swing { transform-origin: 67.3% 44%; } .swipple { transform-origin: 66.7% 2.1%; }
+    .bowl { transform-origin: 88.4% 78.6%; } .plate { transform-origin: 82.6% 9.1%; } .ape > span { transform-origin: 50% 55%; }
+
+    /* The bass goes in, Play realizes it. */
+    body > * { flex: none; }
+    header, #transport { display: contents; }
+    /* The bagpipe reaches to the top of the page, and everything else in the row is level with Play. */
+    #top { display: grid; grid-template: 'title about about' max(34px, calc(var(--k) * 321px - 24px)) 'play beside choose' 48px 'play status status' 26px / auto auto 1fr; column-gap: 16px; }
+    h1 { grid-area: title; align-self: start; padding-top: 10px; }
+    #top p { grid-area: about; justify-self: start; overflow: hidden; max-width: calc(100% - 118px - var(--k) * 370px); margin: 18px 0 0; line-height: 1.3; text-wrap: pretty; }
+    #play { grid-area: play; align-self: start; height: 48px; }
+    #play .w { box-sizing: border-box; width: 132px; height: 48px; gap: 12px; padding-left: 20px; background: var(--pen); color: #fff; font-size: 27px; }
+    #play .w svg { width: 20px; height: 20px; color: inherit; filter: none; opacity: 1; }
+    #play:disabled .w { opacity: .45; }
+    #choose { grid-area: choose; justify-self: end; display: flex; align-items: center; gap: 18px; }
+    #choose label { position: relative; display: flex; align-items: center; height: 48px; }
+    #choose .say { position: absolute; bottom: 38px; font-size: 15px; white-space: nowrap; }
+    #choose .king { margin-right: 10px; }
+    #choose .king ~ .say { left: calc(var(--k) * 370px + 10px); }
+    /* As wide as there is room for beside the creatures. */
+    #preset { width: clamp(112px, 112px + .8 * (100vw - 1600px), 270px); }
+    /* While it plays, the ways to end it take the sentence's place. */
+    #beside { grid-area: beside; display: grid; align-items: center; }
+    #beside > * { grid-area: 1 / 1; }
+    #setting { line-height: 34px; white-space: nowrap; }
+    #setting span { white-space: nowrap; }
+    #setting.away { visibility: hidden; }
+    #during { display: flex; gap: 22px; }
+    /* Fields are as wide as their longest choice, so that choosing never moves the words around them. */
+    #genre, #region, #timing, #florid, #closing { width: 13em; }
+    #status { grid-area: status; overflow: hidden; height: 24px; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Undoing and clearing are changes to the bass too, and have the corner under Add and Delete. */
+    #back { position: absolute; right: var(--margin); bottom: calc(var(--foot) + var(--under) + 8px); display: flex; flex-direction: column-reverse; justify-content: space-between; align-items: flex-end; width: calc(84px + var(--k) * 523px); height: calc(40px + var(--k) * 301px); }
+    #undo { gap: 18px; align-self: flex-start; }
+    #undo, #clear, .tiles button { height: 48px; }
+    #undo .w { order: 1; }
+
+    #scroll { flex: 1 1 0; display: grid; align-content: start; min-height: 150px; margin-top: max(6px, calc(var(--k) * 161px - 46px)); overflow: hidden auto; scrollbar-width: none; }
+    #scroll > * { grid-area: 1 / 1; }
+    /* While the staff is empty: the first note's place, and what a figured bass is. */
+    #intro a { pointer-events: auto; }
+    #intro { align-self: start; position: relative; z-index: 1; max-width: 46em; margin: 0; pointer-events: none; text-wrap: pretty; }
+    #hand, #staff, .choices svg, #flourish svg { display: block; }
+    #hand { overflow: visible; pointer-events: none; }
+    #staff { touch-action: pan-y; }
+    .red #hand, .red #staff, .red .choices svg, .red #flourish { color: var(--pen); }
+    #hand, #staff, .choices svg { color: var(--ink); }
+
+    /* The shaded note. Its place is kept while there is nothing to show, so that the score never moves. */
+    #note { padding: 8px 0 0; }
+    #note[hidden] { display: block !important; visibility: hidden; }
+    /* What a note has, on one line: pitch, figure and length. The one being chosen has its choices underneath. */
+    #head { display: flex; align-items: center; gap: 0 clamp(14px, 2.4vw, 40px); border-top: 1px solid; padding-top: max(6px, calc(var(--k) * 231px - 34px)); }
+    #which, .drawer { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    #name { flex: none; width: 42px; font-size: 17px; white-space: nowrap; }
+    #alters { flex: none; flex-wrap: nowrap; }
+    #alters label { display: grid; place-content: center; width: 52px; height: 44px; font-size: 22px; }
+    #alters span { padding: 0; }
+    #alters[hidden] { display: flex !important; visibility: hidden; }
+    #finish { width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -3px; }
+    .tiles { display: flex; flex: none; gap: 28px; margin-left: auto; }
+    .tiles .w { justify-content: flex-end; }
+    /* The word is as wide for a rest, which has another. */
+    #more .w { min-width: 7em; }
+    .tiles .w, #clear .w { padding-right: 8px; }
+
+    #which { flex: none; }
+    #figureDrawer { flex: 0 1 270px; }
+    #figureDrawer[hidden] { display: flex !important; visibility: hidden; }
+    #lengthDrawer { flex: 0 1 230px; }
+    #length { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pull, #tabs button { flex: none; height: 44px; padding: 0 12px 0 8px; }
+    #figure { flex: 1 1 0; min-width: 0; min-height: 40px; font-size: 22px; }
+    #figure::placeholder { color: #6b5f5a; font-size: 17px; opacity: 1; }
+    /* The kinds stand in a margin of their own, and the choices start level with one another. Both pages are as tall. */
+    #choices { min-height: 139px; padding: 14px calc(108px + var(--k) * 523px) 6px 0; }
+    #figures, #lengthsPage { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 0 20px; align-items: start; }
+    #lengthsPage:has(#lengths[hidden]) { display: none; }
+    #chord { display: block; height: 2.4em; overflow: hidden; font-size: 16px; line-height: 1.15; }
+    #tabs { display: grid; }
+    #tabs button { height: 33px; font-size: 16px; }
+    #after { display: block; }
+    :is(.pull[aria-expanded=true], #tabs [aria-pressed=true]) { background: var(--pen); color: #fff; }
+    :is(.pull[aria-expanded=true], #tabs [aria-pressed=true]) svg { color: inherit; }
+    .choices { display: flex; flex-wrap: wrap; row-gap: 4px; }
+    #lengths { display: grid; grid-template-columns: repeat(var(--columns), var(--cell)); }
+    .choices label { box-sizing: border-box; position: relative; width: var(--cell, 64px); font-size: 14px; line-height: 1.1; text-align: center; cursor: pointer; }
+    #choices .choices label { display: flex; flex-direction: column; }
+    .choices span, .choices small { display: block; padding: 0 1px 3px; }
+    #choices .choices span { padding-top: 3px; }
+    #figures .choices span { display: grid; place-content: center; min-height: 2.2em; }
+    .choices small { font-size: 13px; }
+    .choices input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+    /* The chosen one is shaded like the chosen note, and its name is red all over. */
+    #choices .choices label:has(:checked) { background: var(--shade); }
+    :is(#choices .choices label:has(:checked) :is(span, small), #alters label:has(:checked)) { background: var(--pen); color: #fff; }
+
+    /* What most people can leave alone opens over the page. */
+    footer { box-sizing: border-box; display: flex; align-items: center; gap: 4px 26px; height: var(--foot); border-top: 1px solid #cfc6c1; }
+    footer output { flex: 1; min-width: 0; margin-left: -10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sheet { inset: auto auto 56px var(--margin); box-sizing: border-box; width: min(860px, calc(100vw - 28px)); max-height: calc(100dvh - 70px); margin: 0; padding: 12px 22px 18px; overflow: auto; border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; background: #fff; color: inherit; box-shadow: 0 0 0 9px #fff; }
+    .title { display: flex; justify-content: space-between; align-items: center; }
+    dt { color: var(--pen); }
+    #shortcuts dl { columns: 2 300px; margin: 6px 0; }
+    #shortcuts dd { break-before: avoid; }
+    .sentence { margin: 0; line-height: 38px; }
+    .sentence span { white-space: nowrap; }
+    #bpm { width: 3.6em; }
+    #bpm::placeholder { color: inherit; opacity: 1; }
+    #flourish { width: 170px; margin: 22px auto 8px; }
+    td, th { padding: 2px 12px 2px 0; vertical-align: top; }
+
+    @media (hover: hover) {
+      select:hover:enabled, #choose label:hover select, :is(#undo, #clear, .tiles button):hover:enabled .w { color: var(--pen); }
+      #play:hover:enabled .w { background: #7f150b; }
+      :is(.does, footer button, .pull, #tabs button):hover:enabled .w > span:last-child { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+      .choices label:hover:not(:has(:checked)) { background: var(--shade); }
+    }
+    /* The creature does what the button does. */
+    @media (prefers-reduced-motion: no-preference) {
+      .choices label, .w, #tabs button, .pull { transition: background-color .14s, color .14s; }
+      .sheet { transition: opacity .16s, translate .16s, overlay .16s allow-discrete, display .16s allow-discrete; opacity: 0; translate: 0 10px; }
+      .sheet:popover-open { opacity: 1; translate: 0 0; }
+      @starting-style { .sheet:popover-open { opacity: 0; translate: 0 10px; } }
+      #play[data-on=true] .bag { animation: puff .8s ease-in-out infinite alternate; }
+      #play[data-on=true] .drone { animation: drone 1.6s ease-in-out infinite alternate; }
+      #play:not([data-on=true]):is(:hover, :focus-visible):enabled .bag { animation: puff .4s ease-in-out 2 alternate; }
+      button:is(:hover, :focus-visible):enabled .swing { animation: thresh 1.1s ease-in-out; }
+      button:is(:hover, :focus-visible):enabled .swipple { animation: swipple 1.1s ease-in-out; }
+      button:is(:hover, :focus-visible):enabled .tines { animation: rake .5s ease-in-out 2; }
+      button:is(:hover, :focus-visible):enabled .bowl { animation: sift .28s ease-in-out 3 alternate; }
+      button:is(:hover, :focus-visible):enabled > .ape > span { animation: wheel .9s cubic-bezier(.45, 0, .4, 1); }
+      label:is(:hover, :focus-within) .plate { animation: offer .5s ease-in-out 2 alternate; }
+      label:is(:hover, :focus-within) .jaw { animation: saw .34s ease-in-out 4 alternate; }
+    }
+    @keyframes puff { to { transform: scale(1.07); } }
+    @keyframes drone { from { transform: rotate(-2deg); } to { transform: rotate(3deg); } }
+    @keyframes thresh { 35% { transform: rotate(16deg); } 58% { transform: rotate(-60deg); } 74% { transform: rotate(-55deg); } }
+    @keyframes swipple { 35% { transform: rotate(-24deg); } 48% { transform: rotate(-70deg); } 62% { transform: rotate(-190deg); } 74% { transform: rotate(-178deg); } }
+    @keyframes rake { 55% { transform: translate(2.2%, -2%); } }
+    @keyframes sift { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+    @keyframes offer { to { transform: rotate(-5deg); } }
+    @keyframes saw { from { transform: translate(-2%, .5%); } to { transform: translate(3%, -.8%); } }
+    @keyframes wheel { to { transform: rotate(360deg); } }
+
+    /* Smaller windows have smaller creatures, all still to one size, and then fewer of them. */
+    @media (max-width: 1519px), (max-height: 859px) { :root { --k: .3; } }
+    @media (max-width: 1359px), (max-height: 779px) { :root { --k: .26; } }
+    @media (max-height: 719px) { :root { --k: .2; } #intro { max-width: none; } }
+    /* A long line about a bass turns before it reaches the leg of the servant. */
+    @media (min-width: 1380px) { #status { height: 38px; margin: 2px calc(144px + var(--k) * 610px) -12px 0; line-height: 19px; white-space: normal; } #scroll { margin-top: max(14px, calc(var(--k) * 161px - 46px)); } }
+    @media (max-width: 1553px) { #top p { font-size: 16px; } }
+    @media (max-width: 1429px) { #top p { font-size: 15px; } }
+    /* A short window has room for its first sentence only. The whole of it is in About. */
+    @media (max-height: 779px) { #top p { margin-top: 6px; } }
+    @media (max-height: 719px) { #top p span { display: none; } }
+    @media (max-width: 999px) and (max-height: 859px) { #intro span { display: none; } }
+    @media (max-width: 1379px) { #top p, .tray { display: none; } #preset { width: 168px; } }
+    @media (max-width: 1359px) { #length { display: none; } #lengthDrawer { flex: none; } #lengths label { font-size: 13px; } }
+    @media (max-width: 1279px) { #more .w { min-width: 0; } }
+    /* The creatures and their signs change places. */
+    @media (min-width: 1280px) { #back .w > svg { display: none; } }
+    @media (min-width: 761px) { .tiles .w > svg { display: none; } }
+    @media (max-width: 1279px) {
+      #top { grid-template: 'title choose' max(48px, calc(var(--k) * 321px - 24px)) 'play beside' auto 'status back' calc(34px + max(0px, var(--k) * 160px - 24px)) / auto 1fr; }
+      #choose { place-self: end; }
+      #choose label { gap: 8px; }
+      .king { display: none; }
+      #choose .say { position: static; font-size: inherit; }
+      #back { position: static; grid-area: back; flex-direction: row; justify-content: flex-end; align-items: center; gap: 22px; width: auto; height: auto; }
+      #back .art { display: none; }
+      #status { grid-column: 1 / -1; grid-row: 3; align-self: end; margin: 0 200px 5px 0; }
+      #back { align-self: end; }
+      #undo { align-self: auto; gap: 0; }
+      #choices { padding-right: 0; }
+    }
+    /* No name takes three lines. */
+    @media (max-width: 1459px) { #figures .choices label { font-size: 13px; } }
+    /* A narrow window has the kinds in a row over the choices, and the two buttons on a line with the pitch. */
+    @media (max-width: 999px) {
+      #setting { white-space: normal; }
+      #head { flex-wrap: wrap; gap: 8px 24px; }
+      #which { order: -2; }
+      .tiles { order: -1; }
+      #figureDrawer { flex: 1 1 260px; }
+      #figures, #lengthsPage { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .side { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
+      #tabs { display: flex; gap: 0 10px; white-space: nowrap; }
+      #tabs button { height: 38px; }
+      #chord { order: 1; flex: 1 1 0; height: auto; min-height: 1.3em; white-space: nowrap; text-overflow: ellipsis; }
+      #lengths label { grid-area: var(--row) / var(--column); }
+      #lengthsPage .side { order: 1; }
+      #choices { min-height: 236px; }
+      footer output { visibility: hidden; }
+    }
+    @media (max-width: 860px) { :root { --k: .2; } #choose { gap: 10px; } #preset { width: 102px; } footer { column-gap: 14px; } }
+    /* A phone keeps the score and the note's own controls in place, and the open drawer scrolls inside itself. */
+    @media (max-width: 760px) {
+      :root { --margin: clamp(14px, 4.6vw, 24px); --k: .19; }
+      body { font-size: 16px; }
+      #choose .say, footer output, .keyed { display: none; }
+      #top { grid-template: 'title choose' 44px 'play choose' 48px 'beside beside' auto 'status status' 40px / auto 1fr; column-gap: 0; }
+      h1 { padding-top: 0; font-size: 27px; }
+      #play .w { width: 108px; gap: 8px; padding-left: 14px; font-size: 24px; }
+      #choose { flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 4px; place-self: stretch; }
+      #choose label { height: 42px; }
+      #choose select { width: 106px; font-size: 15px; }
+      #beside { margin-top: 8px; align-items: start; }
+      #setting { line-height: 38px; }
+      #setting > span { display: block; }
+      #back { grid-area: beside; place-self: end; gap: 14px; height: 38px; }
+      #undo, #clear { height: 38px; }
+      #status { grid-area: status; height: 40px; margin: 0; font-size: 16px; line-height: 20px; white-space: normal; }
+      #scroll { flex: 0 0 clamp(150px, 24dvh, 320px); margin-top: 4px; }
+      #note { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; padding-top: 4px; }
+      #note[hidden] { display: flex !important; }
+      #head { gap: 4px 14px; padding-top: 4px; }
+      #figureDrawer { flex: 1 1 200px; }
+      #lengthDrawer { flex: none; }
+      .tiles .art { display: none; }
+      .side { gap: 5px 24px; }
+      #name { position: absolute; clip-path: inset(50%); }
+      .tiles { flex: 1; justify-content: flex-end; gap: 16px; }
+      .tiles .w { padding: 0; }
+      #alters label { width: 44px; font-size: 24px; }
+      #lengths label { grid-area: auto; font-size: 14px; }
+      #choices { flex: 1; min-height: 0; overflow: hidden auto; padding: 8px 0 0; }
+      .pull { height: 40px; }
+      #tabs { flex: 1 0 100%; justify-content: space-between; gap: 0; }
+      #tabs button { padding: 0 5px 0 4px; font-size: 15px; }
+      #tabs .w { gap: 4px; }
+      #tabs svg { width: 16px; height: 16px; }
+      footer { justify-content: space-between; gap: 4px 8px; }
+      footer svg { display: none; }
+      .sheet { left: var(--margin); width: calc(100vw - 2 * var(--margin)); padding: 10px 14px 14px; }
+      #intro { line-height: 19px; }
+      #intro span { display: none; }
+    }
+    @media (max-width: 760px) and (max-height: 719px) {
+      #chord { display: none; }
+      #head { gap: 0 14px; padding-top: 0; }
+      #alters label, .tiles button { height: 42px; }
+      #choices { padding-top: 4px; }
+      #figures { gap: 4px; }
+    }
+    @media (max-width: 379px) { :root { --k: .165; } #choose select { width: 96px; padding-right: 23px; font-size: 14px; } footer { gap: 4px; font-size: 15px; } #tabs svg { display: none; } }
+    @media (pointer: coarse) { :root { --foot: 47px; } button, select, input:not([type=checkbox]) { min-height: 38px; } .sentence, .sheet { line-height: 38px; } .sheet :is(p, dd, dt, td):not(.sentence) { line-height: 1.4; } }
+    /* Too small for one screen, or zoomed in a long way: an ordinary page, with nothing cut off. */
+    @media (max-height: 599px), (max-width: 349px) {
+      #intro span { display: none; }
+      body { height: auto; min-height: 100dvh; }
+      footer { flex-wrap: wrap; height: auto; }
+      #scroll { flex: 0 0 200px; }
+      #status { height: auto; white-space: normal; }
+      #note, #choices { flex: none; overflow: visible; }
+    }
+    @media (max-width: 349px) { #top { grid-template: 'title' auto 'choose' auto 'play' auto 'beside' auto 'back' auto 'status' auto / 1fr; } #choose { align-items: flex-start; } #back { grid-area: back; place-self: start; } #which, .tiles { flex: 1 0 100%; } .tiles { justify-content: flex-start; } #tabs, .drawer { flex-wrap: wrap; } #setting span { white-space: normal; } }
+  </style>
+</head>
+<body>
+  <div id="top">
+  <header>
+    <h1>ContinuoNet</h1>
+    <p>A recurrent neural network that realizes figured bass, trained by imitation, then by reinforcement on its own playing. <span>Each chord is sampled given the keys already down, and kept only if a hand can play it.</span></p>
+    <div id="choose">
+      <label data-art="tray"><span class="say">Start from</span><select id="preset" aria-label="Start from"></select></label>
+      <label data-art="king"><span class="say">Instrument</span><select id="instrument" aria-label="Instrument"><option value="harpsichord">harpsichord</option><option value="organ">organ</option></select></label>
+    </div>
+  </header>
+  <div id="transport">
+    <button id="play" type="button" data-art="piper">Play</button>
+    <div id="beside">
+      <div id="setting">in <select id="key" aria-label="Key"></select> and <select id="meter" aria-label="Meter"></select> time, <span><select id="passes" aria-label="How many times"></select></span></div>
+      <div id="during" hidden>
+        <button id="stop" class="does" type="button" data-icon="stop" disabled>Stop</button>
+        <button id="last" class="does" type="button" data-icon="flag" disabled>Last round</button>
+      </div>
+    </div>
+    <div id="back">
+      <button id="undo" class="does" type="button" data-art="ape" data-icon="undo" disabled>Undo</button>
+      <button id="clear" class="does" type="button" data-art="rake" data-icon="clear">Clear all notes</button>
+    </div>
+  </div>
+  <output id="status" aria-live="polite"></output>
+  </div>
+  <div id="scroll">
+    <svg id="staff" fill="currentColor" tabindex="0" role="application" aria-label="Bass staff" aria-describedby="keys"></svg>
+    <svg id="hand" fill="currentColor" role="img" aria-label="The realization, as it is played"><g id="lines"></g><g id="keys-struck"></g></svg>
+    <p id="intro">The model realizes a <a href="https://en.wikipedia.org/wiki/Figured_bass">figured bass</a> as written: an unfigured note is a plain triad. <span>Voicing, ornaments and timing are chosen afresh each time you press Play. A progression with no acceptable realization is declined.</span></p>
+  </div>
+
+  <section id="note" aria-labelledby="name" hidden>
+    <div id="head">
+      <div id="which">
+        <h2 id="name">Pitch</h2>
+        <div id="alters" class="choices" role="radiogroup" aria-label="Flat, natural or sharp"></div>
+      </div>
+      <div class="drawer" id="figureDrawer">
+        <button type="button" class="pull" data-icon="six" aria-expanded="true" aria-controls="figures">Figure</button>
+        <input id="figure" aria-label="Figures under this note" placeholder="such as #7/4/2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="drawer" id="lengthDrawer">
+        <button type="button" class="pull" data-icon="minim" aria-expanded="false" aria-controls="lengths">Length</button>
+        <output id="length"></output>
+      </div>
+      <div class="tiles">
+        <button id="more" class="does" type="button" data-icon="add" data-art="basket">Add a note</button>
+        <button id="delete" class="does" type="button" data-art="flail" data-icon="bin">Delete</button>
+      </div>
+    </div>
+    <div id="choices">
+      <div id="figures">
+        <div class="side">
+          <output id="chord"></output>
+          <div id="tabs" role="group" aria-label="Kinds of figure">
+            <button type="button" data-icon="held" aria-pressed="true" aria-controls="held">Common</button>
+            <button type="button" data-icon="signed" aria-pressed="false" aria-controls="signed">Sharp or flat</button>
+            <button type="button" data-icon="moving" aria-pressed="false" aria-controls="moving">One after the other</button>
+          </div>
+        </div>
+        <div id="held" class="choices" role="radiogroup" aria-label="Common figures"></div>
+        <div id="signed" class="choices" role="radiogroup" aria-label="Figures with a sharp or flat" hidden></div>
+        <div id="moving" class="choices" role="radiogroup" aria-label="Figures one after the other" hidden></div>
+      </div>
+      <div id="lengthsPage"><div class="side"><label id="after"><input id="finish" type="checkbox">Save this note for the very end</label></div>
+        <div id="lengths" class="choices" role="radiogroup" aria-label="Length" hidden></div></div>
+    </div>
+  </section>
+
+  <footer>
+    <button type="button" data-icon="quill" popovertarget="manner">Style and notation</button>
+    <output id="summary"></output>
+    <button type="button" data-icon="keys" popovertarget="shortcuts" class="keyed">Keyboard shortcuts</button>
+    <button type="button" data-icon="caret" popovertarget="typing">Figures you can type</button>
+    <button type="button" data-icon="info" popovertarget="about">About</button>
+    <a href="/labs">labs</a>
+  </footer>
+
+  <section id="manner" class="sheet" popover aria-labelledby="mannerTitle">
+    <div class="title"><h2 id="mannerTitle">Style and notation</h2><button type="button" class="does" data-icon="clear" popovertarget="manner" popovertargetaction="hide">Close</button></div>
+    <p class="sentence">Play it like <select id="genre" aria-label="Type of piece"></select> in the <select id="region" aria-label="National style"></select> style, with <select id="florid" aria-label="Amount of ornament"></select> ornaments, at <input id="bpm" type="number" min="30" max="200" step="1" aria-label="Quarter notes a minute"> quarter notes a minute. Short notes are <span><select id="timing" aria-label="Short notes"></select>.</span> The final chord <span><select id="closing" aria-label="Final chord"></select>.</span></p>
+    <div class="bar" style="margin: 4px 0 10px"><button id="auto" class="does" type="button" data-icon="undo">Set all to automatic</button><span class="say">Automatic choices follow the music as you write it.</span></div>
+    <p class="sentence">Write it in <select id="old" aria-label="Notation"><option value="1">historical</option><option value="0">modern</option></select> notation.</p>
+  </section>
+  <section id="shortcuts" class="sheet" popover aria-labelledby="shortcutsTitle">
+    <div class="title"><h2 id="shortcutsTitle">Keyboard shortcuts</h2><button type="button" class="does" data-icon="clear" popovertarget="shortcuts" popovertargetaction="hide">Close</button></div>
+    <dl id="keys">
+      <dt>A to G</dt><dd>Add a bass note after the selected one, or in place of a selected rest.</dd>
+      <dt>Up, down</dt><dd>Move the note by step, or by octave with Shift.</dd>
+      <dt>+ and =</dt><dd>Raise the note a semitone. Use _ or , to lower it.</dd>
+      <dt>[ and ]</dt><dd>Shorter, longer. A period adds or removes a dot. Later notes keep their places: a rest or an added bar takes up the difference.</dd>
+      <dt>0 to 9, #, (</dt><dd>Start typing figures under the note. b is flat and n is natural there.</dd>
+      <dt>Hyphen</dt><dd>Change the figures while the bass holds, as in 4-3.</dd>
+      <dt>Space</dt><dd>Play or pause. While typing figures, go to the next note.</dd>
+      <dt>Enter</dt><dd>Start or finish typing figures.</dd>
+      <dt>Backspace</dt><dd>Delete the note. Control-Z or Command-Z brings it back.</dd>
+    </dl>
+  </section>
+  <section id="typing" class="sheet" popover aria-labelledby="typingTitle">
+    <div class="title"><h2 id="typingTitle">Figures you can type</h2><button type="button" class="does" data-icon="clear" popovertarget="typing" popovertargetaction="hide">Close</button></div>
+    <table>
+      <tr><th align="left">Type</th><th align="left">Meaning</th></tr>
+      <tr><td nowrap>2 to 9</td><td>Intervals above the bass, in the key signature. 6/4 and 64 are the same.</td></tr>
+      <tr><td nowrap>10 to 15, X</td><td>The same intervals an octave wider. X is a tenth.</td></tr>
+      <tr><td nowrap>#6 or 6#</td><td>Sharp, flat (b), natural (n), double sharp (x or ##) and double flat (bb), before or after the number. A sharp on a note the signature flattens makes it natural, and so does a flat on a sharpened one.</td></tr>
+      <tr><td nowrap>#, b, n</td><td>With no number, the third. Under other figures, write 6/#.</td></tr>
+      <tr><td nowrap>6+, 6-</td><td>A half step above or below the signature's note. An interval already augmented or diminished stays as it is.</td></tr>
+      <tr><td nowrap>6/, 6\, 6*</td><td>A stroke through the number raises it. 5/ and 7/ are the diminished fifth and seventh. A slashed 6 over a 4 is 6//4.</td></tr>
+      <tr><td nowrap>4-3, 7/4-3</td><td>Voices moving while the bass holds.</td></tr>
+      <tr><td nowrap>_</td><td>Keep the last harmony over this bass note.</td></tr>
+      <tr><td nowrap>(6), 6^</td><td>Passing or optional, played without added ornaments. ^ draws Telemann's arc.</td></tr>
+      <tr><td nowrap>[6]</td><td>An editor's figure, played like any other.</td></tr>
+      <tr><td nowrap>t.s. or 0</td><td>Tasto solo, the bass alone. t.s. lasts until the next figure, 0 for one note.</td></tr>
+      <tr><td nowrap>unis. or 1</td><td>All'unisono, the bass doubled at the octave.</td></tr>
+      <tr><td nowrap>s.a.</td><td>Senza accompagnamento, no chords until the next figure.</td></tr>
+    </table>
+  </section>
+  <section id="about" class="sheet" popover aria-labelledby="aboutTitle">
+    <div class="title"><h2 id="aboutTitle">About</h2><button type="button" class="does" data-icon="clear" popovertarget="about" popovertargetaction="hide">Close</button></div>
+    <p><a href="https://github.com/cbassuarez/continuo">ContinuoNet</a> runs entirely in this page. It is a sequence model: a small recurrent network reads back the keys it has struck and predicts the next gesture. The network first learned by imitating 105 takes by the seven continuo players of the ACoRD dataset, and its choices were then adjusted by reinforcement over 2,520 complete performances of its own. Each chord is sampled from the hand positions its figure allows, given the keys already down, and kept only if a hand can play it. The timing of its ornaments was measured in 693 recordings by 20 harpsichordists.</p>
+    <p>Voicing, ornaments and timing are decided anew each time you press Play. The upper staff shows the keys it strikes, with a line for as long as each is held. A rest silences both hands. Some basses have no realization the player will accept, and it says so. Both instruments are tuned to A 415 in quarter-comma meantone, so some keys have sour thirds.</p>
+    <p>The type of piece sets the speed and how much ornament to expect. The national style sets the ornaments themselves: François Couperin's for French, Girolamo Diruta's (around 1600) for Italian and Tomás de Santa María's (1565) for Spanish. The tempo ranges are this page's own suggestions.</p>
+    <p>The line above the staff says what each figure asks for. It begins where Guillaume-Gabriel Nivers does in <a href="https://www.robertkelleyphd.com/home/nivers.pdf">L'Art d'accompagner sur la basse continue</a> (1689), with the third, fifth and octave of a plain note, and agrees with 28 of the 32 columns in the table of figures in Johann David Heinichen's <a href="https://archive.org/details/dergeneralbassin00hein_0">Der General-Bass in der Composition</a> (1728).</p>
+    <p>The first visit downloads up to 20 MB. The player is then kept on your device, so later visits start sooner and need no connection. The basses under Start from name their sources when you choose one. Those from <a href="https://www.mutopiaproject.org/">Mutopia</a> were read from editions by Nicolas Sceaux, Hajo Dezelski and other contributors, under Creative Commons licenses. Your music is kept in this page's address, so copying the address copies the piece.</p>
+    <p>Models adapted from <a href="https://hdl.handle.net/11234/1-5963">ACoRD</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>) and <a href="https://github.com/jcdevaney/TAVERN">TAVERN</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with <a href="https://github.com/cbassuarez/continuo/blob/main/player/SOURCES.md">full credits and changes</a>. The player's models are shared for noncommercial use, and the credits list the other scores and recordings behind them. Harpsichord and organ recordings from the <a href="https://versilian-studios.com/vcsl/">Versilian Community Sample Library</a>, CC0. Music symbols from <a href="https://github.com/steinbergmedia/bravura">Bravura</a>, SIL Open Font License. The historical staff uses its white mensural signs. The knot at the end of the settings is redrawn from page 121 of Jean-Henry d'Anglebert's <a href="https://gallica.bnf.fr/ark:/12148/bpt6k1280279x">Pièces de clavecin</a> (1689), and the historical clefs, meter signs and figures are traced from his own, several of each because he cut every one by hand.</p>
+    <p>The figures on the buttons are line endings from the <a href="https://www.metmuseum.org/art/collection/search/470309">Hours of Jeanne d'Evreux</a>, painted by Jean Pucelle in Paris about 1324 to 1328 and now in The Met Cloisters. They were lifted from the museum's public domain photographs, and some of the limbs were cut free so that they can move.</p>
+    <div id="flourish"></div>
+  </section>
+  <script type="module" src="./script.js"></script>
+</body>
+</html>
