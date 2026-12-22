@@ -16,6 +16,8 @@
     "test:string-bow-browser": "node scripts/test-string-bow-browser.mjs",
     "test:microwear": "node --test scripts/test-microwear.mjs scripts/test-microwear-meter.mjs scripts/test-microwear-wear.mjs",
     "test:microwear-browser": "node scripts/test-microwear-browser.mjs",
+    "test:continuo": "node --test scripts/test-continuo-figures.mjs scripts/test-continuo-explain.mjs",
+    "test:continuo-browser": "node scripts/test-continuo-browser.mjs",
     "test:chunk-surfer": "node --test scripts/test-chunk-surfer-page.mjs",
     "build:repl-cm": "node scripts/build-repl-cm.mjs",
     "build:corpus-motion": "node scripts/build-corpus-motion.mjs",
