@@ -270,7 +270,7 @@ export function PortfolioIndexPage() {
       <div style={MEASURE}>
         <p>
           Here are a couple pertinent projects I have been working
-          on. This was last updated December 1, 2026.
+          on. This was last updated December 22, 2026.
         </p>
 
         <p>
@@ -346,6 +346,37 @@ export function PortfolioIndexPage() {
               items={[
                 ['tenney.app', 'https://tenney.app'],
                 ['source', 'https://github.com/stagedevices/Tenney'],
+              ]}
+            />
+          </Entry>
+
+          <Entry
+            thumb={
+              <Thumb
+                href="/labs/continuonet/"
+                external={false}
+                src="/media/portfolio/continuonet.png"
+                alt="ContinuoNet: a figured bass on a staff, with the player's controls"
+              />
+            }
+          >
+            <b>
+              <a href="/labs/continuonet/">ContinuoNet</a>
+            </b> · 2026
+            <br />
+            A neural network that realizes figured bass. Give it
+            a bass line and its figures, and it plays the chords
+            on harpsichord or organ. Each chord is sampled given
+            the keys already down, and kept only if a hand can
+            play it. The network learned by imitating seven
+            recorded players, then by reinforcement on its own
+            playing. It runs in your browser.
+            <br />
+
+            <Links
+              items={[
+                ['play it', '/labs/continuonet/'],
+                ['source', 'https://github.com/cbassuarez/continuonet'],
               ]}
             />
           </Entry>
