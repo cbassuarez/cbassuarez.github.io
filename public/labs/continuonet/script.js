@@ -49,7 +49,8 @@ function open(params) {
   return {
     key, meter: METERS.includes(get('m')) ? get('m') : START.m, passes: whole('n', 0, 8),
     seed: whole('s', 1, 999999), notes: [...parse(get('b'), key), ...parse(finish, key)], finish: Boolean(finish),
-    instrument: params.get('i') === 'organ' ? 'organ' : 'harpsichord', ornaments: params.get('o') !== '0', old: params.get('h') !== '0', set: chosen(params),
+    // A link to a bass that names no instrument was made when the harpsichord went without saying.
+    instrument: params.get('i') === 'harpsichord' || (params.has('b') && params.get('i') !== 'organ') ? 'harpsichord' : 'organ', ornaments: params.get('o') !== '0', old: params.get('h') !== '0', set: chosen(params),
   };
 }
 let piece;
@@ -70,7 +71,7 @@ function save() {
   const { text, finish } = write(piece);
   const params = new URLSearchParams({ k: piece.key, m: piece.meter, n: piece.passes, s: piece.seed, b: text });
   if (finish) params.set('f', finish);
-  if (piece.instrument === 'organ') params.set('i', 'organ');
+  params.set('i', piece.instrument);
   if (!piece.ornaments) params.set('o', '0');
   if (!piece.old) params.set('h', '0');
   if (piece.set.bpm) params.set('q', piece.set.bpm);

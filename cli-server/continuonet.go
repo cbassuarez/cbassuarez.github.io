@@ -248,7 +248,7 @@ func continuoHelp() string {
 		"A bass note is a letter, with # or b and an octave if you like: G, F#3, Bb2.",
 		"A figure follows a colon: G2:6  D3:#  A2:4-3. A length in quarter notes follows a star: G2:6*2. r is a rest.",
 		"",
-		"  --key Gm  --meter 3/4  --rounds 2  --organ  --seed 7",
+		"  --key Gm  --meter 3/4  --rounds 2  --harpsichord  --seed 7",
 		"",
 		"Each playing is different unless you give a seed. On the web: " + continuoPage,
 		"",
@@ -256,7 +256,7 @@ func continuoHelp() string {
 }
 
 func parseContinuoArgs(args []string) (r continuoRequest, list, help bool, err error) {
-	r = continuoRequest{Key: "C", Meter: "4/4", Rounds: 2, Instrument: "harpsichord", Seed: continuoSeed()}
+	r = continuoRequest{Key: "C", Meter: "4/4", Rounds: 2, Instrument: "organ", Seed: continuoSeed()}
 	var bass []string
 	for i := 0; i < len(args); i++ {
 		name, value, joined := strings.Cut(args[i], "=")
@@ -269,8 +269,8 @@ func parseContinuoArgs(args []string) (r continuoRequest, list, help bool, err e
 			return r, false, true, nil
 		case "--list":
 			return r, true, false, nil
-		case "--organ":
-			r.Instrument = "organ"
+		case "--organ", "--harpsichord":
+			r.Instrument = name[2:]
 			continue
 		case "--browser-opener":
 			continue

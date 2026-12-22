@@ -10,11 +10,11 @@
   <meta property="og:title" content="ContinuoNet: a neural network that realizes figured bass">
   <meta property="og:description" content="Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.">
   <meta property="og:url" content="https://cbassuarez.com/labs/continuonet/">
-  <meta property="og:image" content="https://cbassuarez.com/labs/continuonet/preview.png">
+  <meta property="og:image" content="https://cbassuarez.com/labs/continuonet/preview.png?v=2">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A figured bass written in red ink on two staves, being played, with medieval marginal figures on the buttons.">
+  <meta property="og:image:alt" content="On a red field, a crowned creature from a medieval manuscript plays a jawbone to a dancing dog. They stand on a staff of figured bass.">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ContinuoNet", "url": "https://cbassuarez.com/labs/continuonet/", "description": "Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.", "image": "https://cbassuarez.com/labs/continuonet/preview.png", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "keywords": "figured bass, basso continuo, thoroughbass, realization, neural network, harpsichord, organ", "creator": {"@type": "Person", "name": "seb suarez", "url": "https://cbassuarez.com/"}}</script>
   <style>
@@ -329,7 +329,7 @@
     <p>A recurrent neural network that realizes figured bass, trained by imitation, then by reinforcement on its own playing. <span>Each chord is sampled given the keys already down, and kept only if a hand can play it.</span></p>
     <div id="choose">
       <label data-art="tray"><span class="say">Start from</span><select id="preset" aria-label="Start from"></select></label>
-      <label data-art="king"><span class="say">Instrument</span><select id="instrument" aria-label="Instrument"><option value="harpsichord">harpsichord</option><option value="organ">organ</option></select></label>
+      <label data-art="king"><span class="say">Instrument</span><select id="instrument" aria-label="Instrument"><option value="organ">organ</option><option value="harpsichord">harpsichord</option></select></label>
     </div>
   </header>
   <div id="transport">

@@ -47,6 +47,12 @@ func TestContinuoArguments(t *testing.T) {
 	if err != nil || r.Key != "Gm" || r.Text != "G2 | D3:#" || r.Instrument != "organ" || r.Rounds != 3 || r.Seed != 9 {
 		t.Fatalf("%+v %v", r, err)
 	}
+	if r, _, _, _ := parseContinuoArgs([]string{"C3"}); r.Instrument != "organ" {
+		t.Fatal("the organ is the default")
+	}
+	if r, _, _, _ := parseContinuoArgs([]string{"C3", "--harpsichord"}); r.Instrument != "harpsichord" {
+		t.Fatal("--harpsichord must choose the harpsichord")
+	}
 	for _, bad := range [][]string{{"--rounds", "99"}, {"--key"}, {"--nope", "1"}, {"--seed", "x"}} {
 		if _, _, _, err := parseContinuoArgs(bad); err == nil {
 			t.Errorf("%v must be refused", bad)
