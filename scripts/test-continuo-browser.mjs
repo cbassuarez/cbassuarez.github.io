@@ -91,7 +91,7 @@ const checks = {
     const levels = await Promise.all([BASS, `${BASS}&i=organ`].map(async (hash) => {
     const page = await visit(hash);
     const peak = await page.evaluate(async () => {
-      const [{ Keyboard }, s] = await Promise.all([import('./audio.js'), import('./script.js')]);
+      const [{ Keyboard }, s] = await Promise.all([import('./audio.js'), import(document.querySelector('script[src*="script.js"]').src)]);
       const r = await s.ask({ kind: 'realize', config: s.configuration() });
       const c = new OfflineAudioContext(2, 44100 * Math.ceil(r.length + 2), 44100), h = new Keyboard(c, s.piece.instrument);
       await h.load(new Set(r.notes.map((n) => n[0])));
@@ -169,7 +169,7 @@ const checks = {
   async 'browser MIDI matches both sealed hashes'() {
     const page = await visit();
     const got = await page.evaluate(async (configs) => {
-      const { ask } = await import('./script.js');
+      const { ask } = await import(document.querySelector('script[src*="script.js"]').src);
       return Promise.all(configs.map((config) => ask({ kind: 'realize', config })));
     }, [CONFIG, ORGAN]);
     assert.deepEqual(got.map((r) => r.sha256 ?? r.error), [SHA, ORGAN_SHA]);
@@ -178,7 +178,7 @@ const checks = {
   async 'ornaments and their amount reach the player'() {
     const page = await visit();
     const plucks = async () => page.evaluate(async () => {
-      const s = await import('./script.js');
+      const s = await import(document.querySelector('script[src*="script.js"]').src);
       const r = await s.ask({ kind: 'realize', config: s.configuration() });
       return r.plucks ?? r.error;
     });
@@ -201,7 +201,7 @@ const checks = {
     assert.match(guessed, /^an? .+ \(automatic\)$/);
     await page.select('#genre', 'toccata'); await page.select('#region', 'italian');
     await page.select('#closing', 'open'); await page.select('#timing', 'inegal'); await page.select('#instrument', 'organ');
-    const config = () => page.evaluate(async () => (await import('./script.js')).configuration());
+    const config = () => page.evaluate(async () => (await import(document.querySelector('script[src*="script.js"]').src)).configuration());
     const before = await config();
     assert.deepEqual([before.school, before.closing, before.timing, before.instrument], ['diruta', 'open', 'inegal', 'organ']);
     assert.ok(before.bpm <= 64, `toccata at ${before.bpm}`);
@@ -229,7 +229,7 @@ const checks = {
     assert.equal(await b(), 'C3*2 G2*3 D3*1 E3*2 | F3*2');
     // The player is silent for as long as the rest lasts.
     const [sounding, rest] = await page.evaluate(async () => {
-      const s = await import('./script.js');
+      const s = await import(document.querySelector('script[src*="script.js"]').src);
       const r = await s.ask({ kind: 'realize', config: { text: 'C3*2 C3*2 | F3*4', silent: [1], key: 'C', meter: 4, passes: 1, seed: 3, bpm: 80, instrument: 'harpsichord' } });
       const [, from, to] = r.bass;
       return [r.notes.filter((n) => n[1] < to - 0.02 && n[2] > from + 0.02).length, to - from];
@@ -240,7 +240,7 @@ const checks = {
   async 'every preset loads and is readable'() {
     const page = await visit();
     const [count, wrong] = await page.evaluate(async () => {
-      const [s, { PRESETS }] = await Promise.all([import('./script.js'), import('./presets.js')]);
+      const [s, { PRESETS }] = await Promise.all([import(document.querySelector('script[src*="script.js"]').src), import('./presets.js')]);
       const all = Object.values(PRESETS).flat(), wrong = [], select = document.getElementById('preset');
       for (const p of all) {
         select.value = p.name; select.dispatchEvent(new Event('change'));
@@ -423,7 +423,7 @@ const checks = {
     for (const [width, height] of [[360, 640], [390, 780], [820, 1106], [1024, 690], [1280, 665], [1554, 931], [2560, 1300]]) {
       await page.setViewport({ width, height });
       const [wrong, lines] = await page.evaluate(async () => {
-        const { PRESETS } = await import('./presets.js'), { piece } = await import('./script.js'), scroll = document.getElementById('scroll'), staff = document.getElementById('staff'), wrong = [];
+        const { PRESETS } = await import('./presets.js'), { piece } = await import(document.querySelector('script[src*="script.js"]').src), scroll = document.getElementById('scroll'), staff = document.getElementById('staff'), wrong = [];
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)));
         let most = 0;
         for (const old of ['1', '0']) for (const { name, b, f } of Object.values(PRESETS).flat()) {
@@ -456,7 +456,7 @@ const checks = {
     await page.waitForSelector('[data-sounding]', { timeout: 55000 });
     await page.waitForFunction(() => document.getElementById('during').hidden, { timeout: 30000 });
     const { heard, drawn, bass } = await page.evaluate(async () => {
-      const s = await import('./script.js'), { midiOf, signature } = await import('./music.js');
+      const s = await import(document.querySelector('script[src*="script.js"]').src), { midiOf, signature } = await import('./music.js');
       return { heard: window.heard.map(([m]) => m), bass: s.piece.notes.filter((n) => !n.rest).map((n) => midiOf(n, signature(s.piece.key))),
         drawn: [...document.querySelectorAll('#keys-struck [data-key]')].map((g) => [Number(g.dataset.key), Number(g.dataset.step)]) };
     });
@@ -530,7 +530,7 @@ const checks = {
       await page.evaluateOnNewDocument((n) => Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => n }), cores);
       await page.goto('about:blank'); await page.goto(url + BASS);
       taken[cores] = await page.evaluate(async () => {
-        const p = await import('./players.js'), { configuration } = await import('./script.js');
+        const p = await import('./players.js'), { configuration } = await import(document.querySelector('script[src*="script.js"]').src);
         await p.ask({ kind: 'read', text: 'C3', key: 'C' });
         const long = { kind: 'realize', config: { ...configuration(), passes: 30 } }, old = [p.request(long), p.request(long), p.request(long)];
         await new Promise((r) => setTimeout(r, 300));
