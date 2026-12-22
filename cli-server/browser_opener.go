@@ -13,12 +13,14 @@ const stringLobbyURL = "https://cbassuarez.com/labs/string/"
 // zero-install launcher explicitly enables this single-purpose stderr bridge.
 // The launcher validates the exact sound origin before invoking the OS opener.
 func browserOpenerCommand(args []string) bool {
-	if len(args) != 2 || args[1] != "--browser-opener" {
+	if len(args) < 2 || args[len(args)-1] != "--browser-opener" {
 		return false
 	}
 	switch args[0] {
+	case "continuonet":
+		return true // may carry a bass before the flag
 	case "portfolio", "tenney", "string", "letter":
-		return true
+		return len(args) == 2
 	}
 	return false
 }

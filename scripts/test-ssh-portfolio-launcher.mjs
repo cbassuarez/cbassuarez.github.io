@@ -121,6 +121,8 @@ try {
 
   const direct = await run('direct-tenney-mode', '', { mode: 'tenney' });
   assert.deepEqual(direct.args, ['-t', 'portfolio@ssh.cbassuarez.com', 'tenney', '--browser-opener']);
+  const continuo = await run('direct-continuonet-mode', '', { mode: 'continuonet' });
+  assert.deepEqual(continuo.args, ['-t', 'portfolio@ssh.cbassuarez.com', 'continuonet', '--browser-opener']);
   assert.deepEqual(direct.urls, []);
 
   const cannotOpen = await run('opener-failure', event(valid), { status: 23, openerStatus: 1 });

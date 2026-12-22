@@ -117,13 +117,16 @@ func runModel(s ssh.Session, c *Content, v Visitor, keys <-chan string, m *tuiMo
 			m.tenneyRoom.Close()
 		}
 	}()
-	if len(tool) > 0 && tool[0] == "tenney" {
-		openTenneyDemo(m)
-	}
 	m.clock = time.Now
 	m.later = make(chan func(), 16)
 	m.done = make(chan struct{})
 	defer close(m.done)
+	if len(tool) > 0 && tool[0] == "tenney" {
+		openTenneyDemo(m)
+	}
+	if len(tool) > 0 && tool[0] == "continuonet" {
+		openContinuoWith(m, tool[1:])
+	}
 	fmt.Fprint(s, "\x1b[?1049h"+bg(16)+fg(colWhite)+"\x1b[?25l\x1b[2J")
 	defer fmt.Fprint(s, sgrReset+"\x1b[?25h\x1b[?1049l"+tuiText.Bye+"\r\n")
 	graphics := newTerminalGraphics(s)

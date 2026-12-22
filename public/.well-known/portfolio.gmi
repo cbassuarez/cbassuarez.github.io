@@ -1,6 +1,6 @@
 # portfolio · Sebastian Suarez-Solis
 
-Designer and engineer. Nine projects, written up once for whoever is reading. Each one starts with the thing itself, so you can try it, and links to its source.
+Designer and engineer. Ten projects, written up once for whoever is reading. Each one starts with the thing itself, so you can try it, and links to its source.
 
 How I design: rules instead of boxes, shape before color, and nothing on screen that doesn't carry information.
 
@@ -33,6 +33,15 @@ A just-intonation tuner, lattice and scale builder for performers. Pitch ratios 
 => ssh://portfolio@ssh.cbassuarez.com/tenney/scales the scale library, in the SSH portfolio — Tenney's own scale packs: pick a scale, walk its ratios, see where each sits on the 3·5 lattice.
 => https://tenney.app tenney.app — The app, for iOS and macOS.
 => https://github.com/stagedevices/Tenney browse the source — The Swift app, read here: README, recent commits, every file.
+
+## ContinuoNet · 2026
+A neural network that realizes figured bass. Give it a bass line and its figures, and it plays the chords on harpsichord or organ. Each chord is sampled given the keys already down, and kept only if a hand can play it. The network learned by imitating seven recorded players, then by reinforcement on its own playing.
+=> ssh://portfolio@ssh.cbassuarez.com/continuonet play it, in the SSH portfolio — Choose a bass or write one, and watch the keys the player strikes. A browser tab adds the sound.
+=> https://cbassuarez.com/labs/continuonet/ the full player, in a browser — Write the bass on a staff and hear it on recorded instruments.
+=> https://github.com/cbassuarez/continuonet browse the source — The model and its training, read here: README, recent commits, every file.
+```
+ssh ssh.cbassuarez.com continuonet C3 G2 A2:6 F2 | mpv -    hear a bass you write
+```
 
 ## dmosh · 2025–2026
 A datamosher that runs in the browser. ffmpeg compiled to WebAssembly transcodes the clip, dmosh edits the raw frame stream, and it re-encodes to MP4 on static hosting with no server. Version 0.2.0 adds a desktop app built with Tauri and Rust.
