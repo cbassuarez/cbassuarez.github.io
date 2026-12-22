@@ -680,6 +680,62 @@ const checks = {
     }));
     return found.join('; ');
   },
+  async 'a shared take is the one that was heard'() {
+    const { readTake } = await import('../workers/seb-feed/src/continuonet/links.js');
+    const ended = (page) => page.waitForFunction(() => document.querySelector('#play').dataset.on !== 'true' && !document.querySelector('#take').hidden, { timeout: 45000 });
+    const keys = (page) => page.evaluate(async () => (await import('./audio.js')).Performance.heard);
+    // Keeps the keys of the last performance where the check can read them.
+    const listen = (page) => page.evaluate(async () => {
+      const { Performance } = await import('./audio.js'), { add } = Performance.prototype;
+      Performance.prototype.add = function (...all) { const out = add.apply(this, all); Performance.heard = this.notes.map((n) => n.slice(0, 3)); return out; };
+    });
+    const page = await visit(BASS.replace('n=0', 'n=1&q=170'));
+    await page.browser().defaultBrowserContext().setPermission(new URL(url).origin, { permission: { name: 'clipboard-write' }, state: 'granted' }, { permission: { name: 'clipboard-read' }, state: 'granted' });
+    await listen(page);
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = async (to, init) => { if (!String(to).includes('/api/continuonet')) return real(to, init); window.sent = init.body; return Response.json({ url: 'https://cbassuarez.com/continuonet/abcdefgh' }); };
+    });
+    await page.click('#play');
+    await page.waitForFunction(() => document.querySelector('#play').dataset.on === 'true', { timeout: 40000 });
+    await ended(page);
+    const heard = await keys(page);
+    await page.click('#share');
+    await page.waitForFunction(() => !document.querySelector('#copy').disabled, { timeout: 5000 });
+    await shot(page, 'share.png');
+    await page.click('#copy');
+    await page.waitForFunction(() => document.querySelector('#copy').textContent.trim() === 'Copied', { timeout: 3000 });
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'https://cbassuarez.com/continuonet/abcdefgh');
+    const stored = readTake(await page.evaluate(() => window.sent));
+    assert.ok(stored, 'the Worker accepts what the page sends');
+    // Someone else, on a phone, whose player never arrives.
+    const other = await (await launch()).newPage();
+    other.on('pageerror', (e) => errors.push(String(e)));
+    await other.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await other.setRequestInterception(true);
+    other.on('request', (r) => (/jsdelivr|player\.zip/.test(r.url()) ? r.abort() : r.continue()));
+    await other.goto(`${url}#${stored.query}`);
+    await listen(other);
+    assert.match(await other.$eval('#take', (e) => e.innerText), /^Someone shared this take/);
+    assert.ok(await other.$('#keys-struck [data-key]'), 'the take is on the staff before it plays');
+    await other.tap('#play');
+    await other.waitForFunction(() => document.querySelector('#play').dataset.on === 'true', { timeout: 20000 });
+    await ended(other);
+    const again = await keys(other), order = (all) => [...all].sort((a, b) => a[0] - b[0] || a[1] - b[1]), [a, b] = [order(heard), order(again)];
+    assert.deepEqual(b.map(([m]) => m), a.map(([m]) => m));
+    const worst = Math.max(...a.map((n, i) => Math.max(Math.abs(n[1] - b[i][1]), Math.abs(n[2] - b[i][2]))));
+    assert.ok(worst <= 0.0051, `${worst} s apart`);
+    await other.tap('#again');
+    await other.waitForFunction(() => document.querySelector('#play').dataset.on === 'true', { timeout: 10000 });
+    await other.tap('#stop');
+    // On a phone the link and its button are in view without scrolling.
+    await page.setViewport({ width: 390, height: 780, deviceScaleFactor: 2 });
+    await page.evaluate(() => { document.querySelector('#sharing').hidePopover(); document.querySelector('#share').click(); });
+    await page.waitForFunction(() => !document.querySelector('#copy').disabled, { timeout: 5000 });
+    await shot(page, 'share-phone.png');
+    assert.ok(await page.evaluate(() => { const s = document.querySelector('#sharing'), r = document.querySelector('#copy').getBoundingClientRect(), t = s.getBoundingClientRect(); return r.top > t.top && r.bottom < t.bottom && s.scrollWidth <= s.clientWidth + 1; }), 'Copy link is in view');
+    return `${a.length} keys, ${(worst * 1000).toFixed(1)} ms at most`;
+  },
   async 'pointer entry at phone width'() {
     const page = await visit('#k=G&m=4/4&n=1&b=', 390);
     let box;

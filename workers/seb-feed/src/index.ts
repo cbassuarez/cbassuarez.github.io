@@ -10,6 +10,7 @@ import {
 import { senderTag } from "./messages/core.js";
 import { countPageView, readShownPageViews } from "./page-views";
 import { blogOrigin, blogPage } from "./blog-views";
+import { handleContinuoNet } from "./continuonet/routes";
 export { BlogViews } from "./blog-views";
 import { gemtextToText } from "./cli/gemtext.js";
 import {
@@ -151,6 +152,7 @@ type Env = {
   RATE_LIMIT_FEED?: RateLimitBinding;
   RATE_LIMIT_HIT?: RateLimitBinding;
   RATE_LIMIT_BLOG_VIEWS?: RateLimitBinding;
+  RATE_LIMIT_CONTINUONET?: RateLimitBinding;
   BLOG_VIEWS: DurableObjectNamespace;
   RATE_LIMIT_GUESTBOOK_POST?: RateLimitBinding;
   RATE_LIMIT_MESSAGES_POST?: RateLimitBinding;
@@ -4919,6 +4921,17 @@ export default {
 
     const messageResponse = await handleMessages(request, env, url, allowOrigin, relay, messageDeps(env));
     if (messageResponse) return messageResponse;
+
+    // ContinuoNet's short links are pages for people and message apps alike, so they come before the CLI surface.
+    const takeResponse = await handleContinuoNet(request, url, {
+      store: env.HITS_KV,
+      ctx,
+      headers: jsonHeaders(allowOrigin),
+      trusted: blogOrigin(request),
+      allowed: () => checkRateLimit(env.RATE_LIMIT_CONTINUONET, clientKey(request)),
+      tooMany: () => tooManyRequests(allowOrigin),
+    });
+    if (takeResponse) return takeResponse;
 
     // CLI surface: catch curl/wget/httpie at the top, before any API routes,
     // so `curl <worker>/feed` and `curl <worker>/cli/feed` both serve text.

@@ -100,6 +100,9 @@
     #undo, #clear, .tiles button { height: 48px; }
     #undo .w { order: 1; }
 
+    /* After a take, the same line offers it. Its two choices are words in a sentence. */
+    #take { grid-area: status; height: 24px; line-height: 24px; white-space: nowrap; }
+    #take button { display: inline; min-height: 0; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
     #scroll { flex: 1 1 0; display: grid; align-content: start; min-height: 150px; margin-top: max(6px, calc(var(--k) * 161px - 46px)); overflow: hidden auto; scrollbar-width: none; }
     #scroll > * { grid-area: 1 / 1; }
     /* While the staff is empty: the first note's place, and what a figured bass is. */
@@ -172,6 +175,13 @@
     .sentence span { white-space: nowrap; }
     #bpm { width: 3.6em; }
     #bpm::placeholder { color: inherit; opacity: 1; }
+    #shown { display: block; margin: 8px 0 2px; }
+    .red #shown { color: var(--pen); }
+    #linking { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 12px 0 0; }
+    #link { flex: 1 1 300px; min-width: 0; height: 40px; text-overflow: ellipsis; }
+    #copy .w { box-sizing: border-box; justify-content: center; min-width: 158px; height: 46px; padding: 0 20px; gap: 12px; background: var(--pen); color: #fff; font-size: 20px; }
+    #copy .w svg { color: inherit; }
+    #copy:disabled .w { opacity: .45; }
     #flourish { width: 170px; margin: 22px auto 8px; }
     td, th { padding: 2px 12px 2px 0; vertical-align: top; }
 
@@ -234,7 +244,7 @@
       #choose .say { position: static; font-size: inherit; }
       #back { position: static; grid-area: back; flex-direction: row; justify-content: flex-end; align-items: center; gap: 22px; width: auto; height: auto; }
       #back .art { display: none; }
-      #status { grid-column: 1 / -1; grid-row: 3; align-self: end; margin: 0 200px 5px 0; }
+      #status, #take { grid-column: 1 / -1; grid-row: 3; align-self: end; margin: 0 200px 5px 0; }
       #back { align-self: end; }
       #undo { align-self: auto; gap: 0; }
       #choices { padding-right: 0; }
@@ -275,7 +285,10 @@
       #setting > span { display: block; }
       #back { grid-area: beside; place-self: end; gap: 14px; height: 38px; }
       #undo, #clear { height: 38px; }
-      #status { grid-area: status; height: 40px; margin: 0; font-size: 16px; line-height: 20px; white-space: normal; }
+      #status, #take { grid-area: status; height: 40px; margin: 0; font-size: 16px; line-height: 20px; white-space: normal; }
+      #take button { padding: 7px 0; margin: -7px 0; }
+      #link { flex-basis: 100%; }
+      #copy { flex: 1; } #copy .w { width: 100%; }
       #scroll { flex: 0 0 clamp(150px, 24dvh, 320px); margin-top: 4px; }
       #note { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; padding-top: 4px; }
       #note[hidden] { display: flex !important; }
@@ -347,6 +360,7 @@
     </div>
   </div>
   <output id="status" aria-live="polite"></output>
+  <div id="take" aria-live="polite" hidden><span id="taking"></span><button id="again" type="button"></button><span id="or"></span><button id="share" type="button">share it</button><span id="full">.</span></div>
   </div>
   <div id="scroll">
     <svg id="staff" fill="currentColor" tabindex="0" role="application" aria-label="Bass staff" aria-describedby="keys"></svg>
@@ -407,6 +421,13 @@
     <div class="bar" style="margin: 4px 0 10px"><button id="auto" class="does" type="button" data-icon="undo">Set all to automatic</button><span class="say">Automatic choices follow the music as you write it.</span></div>
     <p class="sentence">Write it in <select id="old" aria-label="Notation"><option value="1">historical</option><option value="0">modern</option></select> notation.</p>
   </section>
+  <section id="sharing" class="sheet" popover aria-labelledby="sharingTitle">
+    <div class="title"><h2 id="sharingTitle">Share this take</h2><button type="button" class="does" data-icon="clear" popovertarget="sharing" popovertargetaction="hide">Close</button></div>
+    <div><svg id="shown" fill="currentColor" role="img" aria-label="The first line of the take, written out over its bass"></svg></div>
+    <p class="sentence">The link plays <span id="only">the take</span><select id="rounds" aria-label="Rounds to share"></select><output id="extent"></output></p>
+    <div id="linking"><input id="link" readonly aria-label="Link"><button id="copy" type="button" data-icon="copy">Copy link</button><button id="send" type="button" class="does" data-icon="share">Send</button></div>
+    <p id="linked" aria-live="polite"></p>
+  </section>
   <section id="shortcuts" class="sheet" popover aria-labelledby="shortcutsTitle">
     <div class="title"><h2 id="shortcutsTitle">Keyboard shortcuts</h2><button type="button" class="does" data-icon="clear" popovertarget="shortcuts" popovertargetaction="hide">Close</button></div>
     <dl id="keys">
@@ -451,6 +472,6 @@
     <p>The figures on the buttons are line endings from the <a href="https://www.metmuseum.org/art/collection/search/470309">Hours of Jeanne d'Evreux</a>, painted by Jean Pucelle in Paris about 1324 to 1328 and now in The Met Cloisters. They were lifted from the museum's public domain photographs, and some of the limbs were cut free so that they can move.</p>
     <div id="flourish"></div>
   </section>
-  <script type="module" src="./script.js?v=2"></script>
+  <script type="module" src="./script.js?v=3"></script>
 </body>
 </html>
