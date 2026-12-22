@@ -116,8 +116,8 @@ const LAB_ENTRIES = [
     key: 'continuonet',
     label: 'ContinuoNet',
     href: '/labs/continuonet/',
-    still: '/labs/stills/continuonet.webp',
-    description: 'a neural network that realizes your figured bass on harpsichord or organ'
+    still: '/labs/stills/continuonet.webp?v=2',
+    description: 'a neural network that realizes your figured bass on organ or harpsichord'
   },
   {
     key: 'repl',
@@ -1944,11 +1944,10 @@ function HomePage({ shellMode = false }) {
   }, [spotifyNow?.isPlaying, spotifyNow?.durationMs, spotifyNow?.url, spotifyNow?.at]);
 
   const activeWorksEntries = [
-    tmaydActive
-      ? LAB_ENTRIES.find((entry) => entry.key === 'tell-me-about-your-day')
-      : LAB_ENTRIES.find((entry) => entry.key === 'morts'),
     LAB_ENTRIES.find((entry) => entry.key === 'to-complete'),
-    LAB_ENTRIES.find((entry) => entry.key === 'string')
+    LAB_ENTRIES.find((entry) => entry.key === 'continuonet'),
+    LAB_ENTRIES.find((entry) => entry.key === 'string'),
+    tmaydActive && LAB_ENTRIES.find((entry) => entry.key === 'tell-me-about-your-day')
   ].filter(Boolean);
 
   const activeWorksLines = <HomeProjectLinks entries={activeWorksEntries} />;

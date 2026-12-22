@@ -47,7 +47,7 @@ func openContinuo(m *tuiModel) {
 		m.status = tuiText.ContinuoMissing
 		return
 	}
-	d := &continuoDesk{rounds: 2}
+	d := &continuoDesk{rounds: 2, organ: true}
 	for i, b := range basses {
 		if b.Name == "Bourrée" {
 			d.bass = i

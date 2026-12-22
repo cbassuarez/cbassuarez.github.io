@@ -35,7 +35,7 @@ A just-intonation tuner, lattice and scale builder for performers. Pitch ratios 
 => https://github.com/stagedevices/Tenney browse the source — The Swift app, read here: README, recent commits, every file.
 
 ## ContinuoNet · 2026
-A neural network that realizes figured bass. Give it a bass line and its figures, and it plays the chords on harpsichord or organ. Each chord is sampled given the keys already down, and kept only if a hand can play it. The network learned by imitating seven recorded players, then by reinforcement on its own playing.
+A neural network that realizes figured bass. Give it a bass line and its figures, and it plays the chords on organ or harpsichord. Each chord is sampled given the keys already down, and kept only if a hand can play it. The network learned by imitating seven recorded players, then by reinforcement on its own playing.
 => ssh://portfolio@ssh.cbassuarez.com/continuonet play it, in the SSH portfolio — Choose a bass or write one, and watch the keys the player strikes. A browser tab adds the sound.
 => https://cbassuarez.com/labs/continuonet/ the full player, in a browser — Write the bass on a staff and hear it on recorded instruments.
 => https://github.com/cbassuarez/continuonet browse the source — The model and its training, read here: README, recent commits, every file.
