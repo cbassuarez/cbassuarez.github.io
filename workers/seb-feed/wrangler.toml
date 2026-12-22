@@ -11,6 +11,8 @@ workers_dev = true
 routes = [
   { pattern = "cbassuarez.com/cli", zone_name = "cbassuarez.com" },
   { pattern = "cbassuarez.com/cli/*", zone_name = "cbassuarez.com" },
+  # Short links to takes on ContinuoNet, and their preview pictures.
+  { pattern = "cbassuarez.com/continuonet/*", zone_name = "cbassuarez.com" },
 ]
 
 [observability]
@@ -120,6 +122,14 @@ namespace_id = "1013"
 
   [ratelimits.simple]
   limit = 120
+  period = 60
+
+[[ratelimits]]
+name = "RATE_LIMIT_CONTINUONET"
+namespace_id = "1014"
+
+  [ratelimits.simple]
+  limit = 20
   period = 60
 
 [[ratelimits]]

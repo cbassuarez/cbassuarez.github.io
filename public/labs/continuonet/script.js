@@ -1,4 +1,4 @@
-import { KEYS, LENGTHS, LETTERS, LONG, METERS, alterOf, barLength, chords, clean, forPlayer, inRange, keyAlter, layout, midiOf, nameOf, parse, repeats, restOf, signature, spell, voicing, write } from './music.js';
+import { KEYS, LENGTHS, LETTERS, LONG, METERS, alterOf, barLength, chords, clean, forPlayer, inRange, keyAlter, layout, midiOf, repeats, restOf, signature, voicing, write } from './music.js';
 import margin from './margins.js';
 import { ask, drop, hurry, request, spare, start } from './players.js';
 import NUMERALS from './numerals.js';
@@ -7,7 +7,9 @@ import { FIGURES_Y, SPACE, UNDER, castOff, cell, engrave, flourish, handNotes, h
 import { Keyboard, Performance } from './audio.js';
 import { PRESETS } from './presets.js';
 import { BEGIN, explain, next } from './explain.js';
-import { CLOSING, FLORID, GENRES, REGIONS, TIMING, characterOf, genreName } from './character.js';
+import { CLOSING, FLORID, REGIONS, TIMING, characterOf, genreName } from './character.js';
+import { CHOICES, address, open } from './address.js';
+import { body as roundOf, fitting, heard, inWriting, last as lastRounds, pack, placed, strike, unpack } from './take.js';
 
 const $ = (id) => document.getElementById(id);
 const staff = $('staff'), scroll = $('scroll'), field = $('figure'), status = $('status');
@@ -26,33 +28,8 @@ const same = (fig) => JSON.stringify(layout(fig) ?? fig);
 const NAMES = new Map(Object.values(COMMON).flat().map(([fig, name]) => [same(fig), [fig, name]]));
 const LENGTH_NAMES = { 0.25: 'sixteenth', 0.5: 'eighth', 0.75: 'dotted eighth', 1: 'quarter', 1.5: 'dotted quarter', 2: 'half', 3: 'dotted half', 4: 'whole', 6: 'dotted whole', 8: 'breve', 16: 'longa' };
 const OLD_NAMES = { 0.25: 'semifusa', 0.5: 'fusa', 0.75: 'dotted fusa', 1: 'semiminim', 1.5: 'dotted semiminim', 2: 'minim', 3: 'dotted minim', 4: 'semibreve', 6: 'dotted semibreve', 8: 'breve', 16: 'longa' };
-const START = { k: 'C', m: '4/4', n: '0', s: '71102', b: '', f: '' };           // an empty staff
 
 // ---- the piece, kept in the address ----
-const CHOICES = { genre: GENRES, region: REGIONS, florid: FLORID, timing: TIMING, closing: CLOSING };
-const SHORT = { genre: 'g', region: 'r', florid: 'e', timing: 't', closing: 'c' };
-function chosen(params) {
-  const set = {};
-  for (const [id, choices] of Object.entries(CHOICES)) {
-    const v = params.get(SHORT[id]);
-    if (v !== null && Object.hasOwn(choices, v)) set[id] = id === 'florid' ? Number(v) : v;
-  }
-  const q = Math.round(Number(params.get('q')));
-  if (q >= 30 && q <= 200) set.bpm = q;
-  return set;
-}
-function open(params) {
-  const get = (k) => params.get(k) ?? START[k];
-  const whole = (k, low, high) => Math.min(high, Math.max(low, Number.isFinite(Number(get(k))) ? Math.round(Number(get(k))) : Number(START[k])));
-  const key = KEYS.includes(get('k')) ? get('k') : START.k;
-  const finish = params.get('f') ?? (params.has('b') ? '' : START.f);
-  return {
-    key, meter: METERS.includes(get('m')) ? get('m') : START.m, passes: whole('n', 0, 8),
-    seed: whole('s', 1, 999999), notes: [...parse(get('b'), key), ...parse(finish, key)], finish: Boolean(finish),
-    // A link to a bass that names no instrument was made when the harpsichord went without saying.
-    instrument: params.get('i') === 'harpsichord' || (params.has('b') && params.get('i') !== 'organ') ? 'harpsichord' : 'organ', ornaments: params.get('o') !== '0', old: params.get('h') !== '0', set: chosen(params),
-  };
-}
 let piece;
 try { piece = open(new URLSearchParams(location.hash.slice(1))); } catch { piece = open(new URLSearchParams()); }
 let selected = piece.notes.length ? 0 : -1, sounding = -1, ghost = null, columns = [];
@@ -68,15 +45,7 @@ function begin() {
 }
 
 function save() {
-  const { text, finish } = write(piece);
-  const params = new URLSearchParams({ k: piece.key, m: piece.meter, n: piece.passes, s: piece.seed, b: text });
-  if (finish) params.set('f', finish);
-  params.set('i', piece.instrument);
-  if (!piece.ornaments) params.set('o', '0');
-  if (!piece.old) params.set('h', '0');
-  if (piece.set.bpm) params.set('q', piece.set.bpm);
-  for (const [id, key] of Object.entries(SHORT)) if (id in piece.set) params.set(key, piece.set[id]);
-  history.replaceState(history.state, '', '#' + params);
+  history.replaceState(history.state, '', '#' + address(piece));
 }
 
 // Every state of the piece, for Undo.
@@ -107,7 +76,8 @@ function boot() {
     // The later players only make it quicker, so their arrival is no news.
     if (state === workerState) return;
     workerState = state;
-    if (state === 'failed') say('The player could not load. Press Play to try again.');
+    // A take that was sent can be heard without the player.
+    if (state === 'failed') sent && !taken ? prompt() : say('The player could not load. Press Play to try again.');
     else { prepareSoon(); setTimeout(settle, 4000); }
   });
 }
@@ -131,7 +101,9 @@ function prompt() {
   // The first few seconds of the first playing say what is being shown.
   if (performance) done.played ??= performance;
   const first = performance && done.played === performance && performance.now < 8 && !ending;
-  status.value = news || (performance ? (first ? 'The upper staff shows the chords the player has chosen. Each playing chooses again.' : playing())
+  offer(news || performance || busy ? '' : sent && !taken ? 'sent' : !taken ? '' : taken.take === sent ? 'heard' : 'made');
+  status.value = news || (performance ? (first && replaying === sent && sent ? 'This is the take you were sent. The upper staff shows the chords the player chose.'
+    : replaying ? 'This is the same take again.' : first ? 'The upper staff shows the chords the player has chosen. Each playing chooses again.' : playing())
     : !note ? BEGIN(keys)
       : note.rest ? 'This is a rest. Type a letter to put a note here.'
         : whole && !looking ? whole.by : lesson(keys));
@@ -142,6 +114,59 @@ let looking = false;                                // a note of a ready-made ba
 function lesson(keys) {
   const [asks, others] = explain(piece.notes, selected, signature(piece.key)) ?? ['These figures cannot be read yet.', ''], step = next(done, keys);
   return [asks, step || others].filter(Boolean).join(' ');
+}
+
+// ---- takes ----
+// `sent` came with the address, and `taken` is what was heard last. An edit lets go of both.
+let sent = null, taken = null, replaying = null, nudged = false;
+const DEFAULT = 45, LIMIT = 180;                   // seconds offered to begin with, and at most
+const keep = (all) => { if (all) taken = { all, take: lastRounds(all, fitting(all, DEFAULT)) }; };
+// After a take the line above the staff offers it. Why it is worth keeping is said once.
+function offer(state) {
+  const line = $('take');
+  if (line.dataset.state === state) return;
+  if (line.dataset.state === 'made') nudged = true;
+  line.dataset.state = state;
+  line.hidden = !state;
+  status.hidden = Boolean(state);
+  if (!state) return;
+  $('taking').textContent = { sent: 'Someone shared this take with you. Press Play to hear it.', heard: 'Play makes new choices over the same bass. You can also ', made: nudged ? '' : 'The next playing will be different. ' }[state];
+  $('again').textContent = state === 'heard' ? 'hear this take again' : nudged ? 'Hear this take again' : 'Hear this one again';
+  $('again').hidden = state === 'sent';
+  $('or').textContent = { sent: '', heard: '.', made: ' or ' }[state];
+  $('share').hidden = $('full').hidden = state !== 'made';
+}
+// Plays the very notes of a take, which needs the instrument and not the player.
+async function replay(take) {
+  if (busy) return;
+  halt();
+  const turn = turns += 1;
+  busy = true;
+  replaying = take;
+  transport();
+  try {
+    const awake = wake(), board = keyboard();
+    say('Loading the instrument.');
+    await Promise.all([awake, board.load(new Set(take.notes.map((note) => note[0])), take.notes.some((note) => note[3]))]);
+    if (turn !== turns) return;
+    say('');
+    audition.bus?.gain.setTargetAtTime(0, context.currentTime, 0.03);
+    round = 1;
+    const mine = performance = new Performance(board, {
+      onBass: (i, n) => { sounding = i; round = n; draw({ follow: true }); },
+      onNeed() {},
+      onEnd: () => { if (performance === mine) { performance = replaying = null; taken ??= { all: null, take }; } sounding = -1; draw(); transport(); prepareSoon(); },
+    });
+    if (take === sent) done.played = mine;
+    mine.add(take, { count: body(), rounds: take.rounds, last: true });
+    record();
+  } catch (error) {
+    console.warn(error);
+    replaying = null;
+    if (turn === turns) say('The instrument could not load. Press Play to try again.');
+  } finally {
+    if (turn === turns) { busy = false; transport(); }
+  }
 }
 
 let checking = 0;
@@ -310,42 +335,9 @@ function penIn(i, { began, pens }) {
 // Each bass note keeps the keys last struck over it, until the bass comes round to it again.
 let written = [], follow = null;
 function struck(from) {
-  const { notes, bass, now } = performance, sig = signature(piece.key);
-  let changed = false;
-  while (from.bass + 1 < bass.length && bass[from.bass + 1][0] <= now + 0.02) {
-    from.bass += 1;
-    const [, i] = bass[from.bass];
-    if (i === 0) written.forEach((column) => column?.forEach((mark) => { mark.past = true; }));
-    written[i] = [];
-    changed = true;
-  }
-  // Where a moment falls: in which bass note, and how far through it.
-  const place = (t, k) => {
-    while (k + 1 < bass.length && bass[k + 1][0] <= t && bass[k + 1][1] > bass[k][1]) k += 1;
-    const next = bass[k + 1]?.[0] ?? performance.length;
-    return [bass[k][1], Math.min(1, Math.max(0, (t - bass[k][0]) / (next - bass[k][0])))];
-  };
-  while (from.note < notes.length && notes[from.note][1] <= now) {
-    const [m, on, off] = notes[from.note], k = from.bass, i = bass[k]?.[1], under = piece.notes[i];
-    from.note += 1;
-    if (!under || !columns[i]) continue;
-    if (!under.rest && m === midiOf(under, sig) && Math.abs(on - bass[k][0]) < 0.03) continue;     // the bass itself
-    const known = under.rest ? [] : (voicing(piece.notes, i, sig) ?? []).flat(), { step, alter, given } = spell(m, known, sig);
-    const shown = written[i].some((mark) => mark.step === step && mark.alter === alter);
-    written[i].push({ m, on: place(on, k), off: place(off, k), step, alter, sign: given || shown ? null : alter });
-    changed = true;
-  }
-  if (changed) inscribe();
+  if (strike(written, from, performance, piece)) inscribe();
 }
-// Those moments as places on the page, wherever its lines end now. A key held over the end of a line stops at the margin.
-function inscribe() {
-  const spot = ([i, share]) => {
-    const { parts } = columns[i], at = share * parts.reduce((sum, p) => sum + p.d, 0), p = parts.findLast((q) => q.from <= at + 1e-9);
-    return { line: p.line, x: p.x + (at - p.from) / p.d * (p.right - p.x - 8) };
-  };
-  const marks = written.flat().filter((mark) => mark && columns[mark.on[0]] && columns[mark.off[0]]);
-  $('keys-struck').innerHTML = handNotes(piece, marks.map((mark) => { const from = spot(mark.on), to = spot(mark.off); return { ...mark, ...from, to: to.line === from.line ? to.x : scroll.clientWidth / zoom - 4 }; }), cast.pitch);
-}
+function inscribe() { $('keys-struck').innerHTML = handNotes(piece, placed(written, columns, scroll.clientWidth / zoom - 4), cast.pitch); }
 function record() {
   cancelAnimationFrame(follow);
   const from = { bass: -1, note: 0 }, mine = performance;
@@ -380,6 +372,8 @@ function describe() {
 // Every edit passes through here.
 function changed({ hear = false, record = true, opened = false } = {}) {
   halt();
+  sent = taken = null;
+  if ($('sharing').matches(':popover-open')) $('sharing').hidePopover();
   erase();
   prepared?.cancel();
   prepared = null;
@@ -650,6 +644,7 @@ const numerals = (...all) => all.map(([name, x, y, size]) => `<path fill="curren
 const DRAWN = {
   six: numerals(['6', 7, 20.5, 15]), minim: '<path d="M12 13l4 4-4 4-4-4z" fill="currentColor"/><path d="M12 13V3l4 5"/>',
   held: numerals(['6', 7, 12, 9.5], ['4', 7, 22.5, 9.5]), signed: numerals(['sharp', 1.5, 17, 12], ['6', 12, 17.5, 12]), moving: numerals(['4', 0.5, 17.5, 11], ['3', 16, 17.5, 11]) + '<path d="M10.5 12.5H14"/>',
+  share: '<path d="M4 21v-6c0-4 2-6 6-6h10M14 3l6 6-6 6" stroke-width="3"/>', copy: '<path d="M9 8h12v13H9zM15 8V3H3v13h6" stroke-width="2.4"/>', done: '<path d="M4 13l5 5L20 6" stroke-width="3"/>',
   quill: '<path d="M20 3C12 4 7 9 6 18l-2 3M6 18c7 0 12-5 14-15M8 14h6"/>', keys: '<path d="M2.5 6h19v12h-19zM6 10h.5M10 10h.5M14 10h.5M18 10h.5M7 14h10"/>',
   caret: numerals(['7', 3, 18, 12]) + '<path d="M17 5h4M19 5v14M17 19h4"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.6" stroke-width="2.2"/>',
 };
@@ -784,7 +779,7 @@ function transport() {
   if (!during && $('during').contains(document.activeElement)) $('play').focus({ preventScroll: true });
   $('during').hidden = !during;
   $('setting').classList.toggle('away', during);
-  $('last').hidden = piece.passes !== 0;
+  $('last').hidden = piece.passes !== 0 || Boolean(replaying);
   $('last').disabled = !performance || Boolean(ending);
   prompt();
 }
@@ -818,6 +813,8 @@ function halt() {
   later = null;
   ending = '';
   const playing = performance;
+  if (playing) { if (replaying) taken ??= { all: null, take: replaying }; else keep(heard(playing, true)); }
+  replaying = null;
   performance = null;
   if (playing) { playing.stop(); context.resume(); }
   if (sounding >= 0) { sounding = -1; draw(); }
@@ -833,7 +830,7 @@ function playing() {
 }
 // Every playing has a seed of its own.
 const fresh = () => 1 + Math.floor(Math.random() * 999998);
-const body = () => piece.notes.length - (write(piece).finish ? 1 : 0);
+const body = () => roundOf(piece);
 const seconds = () => piece.notes.slice(0, body()).reduce((sum, n) => sum + n.dur, 0) * 60 / characterOf(piece).bpm;
 // A long piece is worked out a stretch at a time. The opening is short, so that it can start soon. Every later stretch has one
 // round too many: the player leads into that round, and the next stretch starts in its place.
@@ -923,7 +920,7 @@ async function play() {
     performance = new Performance(board, {
       onBass: (i, n) => { if (ending && performance?.closed && n === performance.rounds.length) ending = 'last'; sounding = i; round = n; draw({ follow: true }); },
       onNeed: more,
-      onEnd: () => { performance = null; ending = ''; sounding = -1; draw(); transport(); prepareSoon(); },
+      onEnd: () => { if (performance) keep(heard(performance)); performance = null; ending = ''; sounding = -1; draw(); transport(); prepareSoon(); },
     });
     join(result, first);
     record();
@@ -953,7 +950,7 @@ async function finishUp() {
   transport();
 }
 async function toggle() {
-  if (!performance) return play();
+  if (!performance) return sent && !taken ? replay(sent) : play();
   await (context.state === 'running' ? context.suspend() : context.resume());
   return transport();
 }
@@ -961,15 +958,81 @@ $('play').addEventListener('click', toggle);
 $('stop').addEventListener('click', halt);
 $('last').addEventListener('click', finishUp);
 
+// ---- sharing ----
+// A link holds the take itself. The Worker keeps it under a short name, and without the Worker the long one does as well.
+const SHORTEN = 'https://seb-feed.cbassuarez.workers.dev/api/continuonet', NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const shortened = new Map(), link = $('link');
+function longLink(take) { const params = address(piece); params.set('p', pack(take)); return params.toString(); }
+async function shorten(query) {
+  const answer = await fetch(SHORTEN, { method: 'POST', body: query, signal: AbortSignal.timeout(6000) });
+  if (!answer.ok) throw new Error(`short link ${answer.status}`);
+  return (await answer.json()).url;
+}
+function preview(take) {
+  const view = $('shown'), wide = view.parentElement.clientWidth, size = castOff(piece, wide, phone.matches ? 250 : 270);
+  const image = engrave(piece, { ...size, selected: -1, sounding: -1, unreadable: new Set(), ghost: null, width: wide / size.zoom });
+  view.innerHTML = image.svg + handStaff(piece, image) + handNotes(piece, placed(inWriting(take, piece), image.columns, wide / size.zoom - 4), image.pitch);
+  // The first line is enough to know it by, and leaves the link in view.
+  const tall = Math.min(image.pitch, image.height);
+  view.setAttribute('viewBox', `0 0 ${image.width} ${tall}`);
+  view.setAttribute('width', image.width * size.zoom); view.setAttribute('height', tall * size.zoom);
+}
+async function prepareLink(count) {
+  const { all } = taken, take = taken.take = lastRounds(all, count), query = longLink(take), several = count > 1;
+  $('extent').textContent = ` exactly as you heard ${several ? 'them' : 'it'}: ${Math.round(take.length)} seconds, on ${piece.instrument}.`;
+  preview(take);
+  label('copy', 'copy', 'Copy link');
+  link.value = location.href.split('#')[0] + '#' + query;
+  link.dataset.query = query;
+  $('copy').disabled = $('send').disabled = true;
+  $('linked').textContent = 'Making a short link.';
+  if (!shortened.has(query)) try { shortened.set(query, await shorten(query)); } catch (error) { console.warn(error); }
+  if (link.dataset.query !== query) return;       // Another choice was made in the meantime.
+  link.value = shortened.get(query) ?? link.value;
+  $('linked').textContent = shortened.has(query) ? 'The link opens this page with the take on the staff. It holds the music and nothing about you.'
+    : 'No short link could be made just now. This one is long because the whole take is written in it, and it works as well.';
+  $('copy').disabled = $('send').disabled = false;
+}
+function share() {
+  if (!taken?.all) return;
+  const { all } = taken, choices = Math.max(1, Math.min(8, fitting(all, LIMIT))), now = Math.min(choices, fitting(all, DEFAULT)), rounds = $('rounds');
+  rounds.replaceChildren(...Array.from({ length: choices }, (_, i) => new Option(i ? (i + 1 === all.starts.length ? (i === 1 ? 'both rounds' : `all ${NUMBERS[i + 1]} rounds`) : `the last ${NUMBERS[i + 1]} rounds`) : 'the last round', i + 1)));
+  rounds.value = now;
+  rounds.hidden = all.starts.length === 1;
+  $('only').hidden = !rounds.hidden;
+  $('send').hidden = !navigator.share;
+  $('sharing').showPopover();
+  prepareLink(now);
+}
+$('again').addEventListener('click', () => taken && replay(taken.take));
+$('share').addEventListener('click', share);
+$('rounds').addEventListener('change', (e) => prepareLink(Number(e.target.value)));
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(link.value); label('copy', 'done', 'Copied'); } catch { link.select(); $('linked').textContent = 'The link is selected. Copy it from here.'; }
+});
+$('send').addEventListener('click', () => navigator.share({ title: 'A take on ContinuoNet', url: link.value }).catch(() => {}));
+link.addEventListener('focus', () => link.select());
+
 addEventListener('hashchange', () => {
   try { piece = open(new URLSearchParams(location.hash.slice(1))); } catch { return; }
+  const params = new URLSearchParams(location.hash.slice(1));
   selected = piece.notes.length ? 0 : -1;
   show();
   changed();
+  receive(params);
 });
+// A take in the address goes on the staff at once, and Play begins with it.
+function receive(params) {
+  sent = unpack(params.get('p'), piece);
+  if (!sent) return;
+  written = inWriting(sent, piece);
+  inscribe();
+  prompt();
+}
 
 show();
 draw();
+receive(new URLSearchParams(location.hash.slice(1)));
 transport();
 boot();
 check();

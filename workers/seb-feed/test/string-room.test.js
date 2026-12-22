@@ -9,6 +9,7 @@ import { signRelay, sha256Hex } from "../src/messages/core.js";
 const compiled = await build({
   entryPoints: [new URL("../src/index.ts", import.meta.url).pathname],
   bundle: true, write: false, format: "esm", platform: "node", target: "node22", logLevel: "silent",
+  loader: { ".wasm": "binary" }, // the picture renderer, which nothing here draws with
 });
 const { default: worker, StringRoom } = await import(
   "data:text/javascript;base64," + Buffer.from(compiled.outputFiles[0].text).toString("base64")

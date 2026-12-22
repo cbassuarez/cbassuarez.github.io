@@ -61,6 +61,7 @@
     "@codemirror/state": "^6.6.0",
     "@codemirror/view": "^6.41.1",
     "@lezer/highlight": "^1.2.3",
+    "@resvg/resvg-wasm": "^2.6.2",
     "@vitejs/plugin-react": "^4.3.2",
     "puppeteer-core": "^25.3.0",
     "tailwindcss": "^4.3.2",
