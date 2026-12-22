@@ -6,6 +6,9 @@
 app = 'cbassuarez-cli'
 primary_region = 'iad'
 
+# Room for ContinuoNet's player beside the server on a 256 MB machine.
+swap_size_mb = 256
+
 [build]
   dockerfile = 'Dockerfile'
 

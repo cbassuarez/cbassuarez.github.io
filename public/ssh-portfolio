@@ -6,6 +6,7 @@
 #   curl -fsSL https://cbassuarez.com/ssh-portfolio | bash
 #   curl -fsSL https://cbassuarez.com/ssh-portfolio | bash -s -- tenney
 #   curl -fsSL https://cbassuarez.com/ssh-portfolio | bash -s -- string
+#   curl -fsSL https://cbassuarez.com/ssh-portfolio | bash -s -- continuonet
 
 set -u
 
@@ -55,13 +56,13 @@ read_browser_events() {
 main() {
   local mode=${1:-portfolio}
   case "$mode" in
-    portfolio|tenney|string) ;;
+    portfolio|tenney|string|continuonet) ;;
     --help|-h)
-      printf '%s\n' 'usage: curl -fsSL https://cbassuarez.com/ssh-portfolio | bash [-s -- tenney|string]' \
+      printf '%s\n' 'usage: curl -fsSL https://cbassuarez.com/ssh-portfolio | bash [-s -- tenney|string|continuonet]' \
         'Uses system SSH and the default browser. Configure sound opens the browser; entering an instrument does not. String opens its shared lobby.'
       return 0
       ;;
-    *) printf '%s\n' 'portfolio: choose portfolio, tenney or string (or --help).' >&2; return 2 ;;
+    *) printf '%s\n' 'portfolio: choose portfolio, tenney, string or continuonet (or --help).' >&2; return 2 ;;
   esac
   if [ "$#" -gt 1 ]; then
     printf '%s\n' 'portfolio: only one optional mode is accepted.' >&2

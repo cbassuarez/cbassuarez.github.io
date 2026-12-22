@@ -14,6 +14,7 @@ package main
 //   ssh://portfolio@ssh.cbassuarez.com/dmosh         → run dmosh here
 //   ssh://portfolio@ssh.cbassuarez.com/tenney/scales → Tenney's scale library
 //   ssh://portfolio@ssh.cbassuarez.com/tenney        → playable Tenney lattice
+//   ssh://portfolio@ssh.cbassuarez.com/continuonet   → ContinuoNet, the figured-bass player
 //   ssh://portfolio@ssh.cbassuarez.com/vpp           → the VPP runtime
 //   ssh://portfolio@ssh.cbassuarez.com/dex           → the Dex catalog
 //   https://github.com/owner/repo                    → browse the source here
@@ -57,6 +58,19 @@ var tuiText = struct {
 	WritePost       string
 	WriteSign       string
 	NothingSent     string
+
+	ContinuoHead      string
+	ContinuoWrite     string
+	ContinuoSound     string
+	ContinuoPlay      string
+	ContinuoKeys      string
+	ContinuoWriteKeys string
+	ContinuoHow       []string
+	ContinuoWaiting   string
+	ContinuoBusy      string
+	ContinuoFailed    string
+	ContinuoMissing   string
+	ContinuoNoWay     string
 
 	DmoshHead          string
 	DmoshIntensity     string
@@ -145,6 +159,24 @@ var tuiText = struct {
 	WritePost:       "a line for the board. seb approves it first; then it fades over ten days.",
 	WriteSign:       "one line for the guestbook.",
 	NothingSent:     "nothing sent.",
+
+	ContinuoHead:      "A figured bass is a bass line with numbers for the chords. A recurrent neural network decides the rest: each chord is sampled given the keys already down, and kept only if a hand can play it. It runs here, on this server.",
+	ContinuoWrite:     "Type a bass line and its figures.",
+	ContinuoSound:     "A browser tab plays what you see here. It closes with this visit.",
+	ContinuoPlay:      "Takes a few seconds. Every playing is different.",
+	ContinuoKeys:      "space play/stop · n play it another way · s sound · ←→ turn the page · esc back · q leave",
+	ContinuoWriteKeys: "enter play · ↑↓ key · tab meter · ctrl-u clear · esc back",
+	ContinuoHow: []string{
+		"A note is a letter, with # or b and an octave if you like: G, F#3, Bb2.",
+		"A figure follows a colon: G2:6  D3:#  A2:4-3. No figure means a plain chord.",
+		"A length in quarter notes follows a star: G2:6*2. r is a rest.",
+		"Try  C3 B2:6 C3 F2 | G2:4-3*2 C2*2",
+	},
+	ContinuoWaiting: "another visitor's piece is being worked out; yours is next.",
+	ContinuoBusy:    "the player is busy right now; try again in a minute.",
+	ContinuoFailed:  "the player stopped before it finished; try again.",
+	ContinuoMissing: "ContinuoNet isn't installed on this server right now.",
+	ContinuoNoWay:   "The player found no way to play this. Try other figures, or play it again.",
 
 	DmoshHead:          "dmosh's own engine runs here, on this server: the same Rust code as the desktop app. Pick a clip and an effect, then mosh it.",
 	DmoshIntensity:     "How hard: for bloom, the extra copies of each frame; for stutter, how often it repeats.",

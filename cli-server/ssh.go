@@ -145,6 +145,12 @@ func handleSSHSession(s ssh.Session, content *Content) {
 		fmt.Fprint(out, content.Letter())
 	case "repl":
 		handleSSHRepl(s, content, args[1:]) // binary WAV on stdout: never CRLF-translated
+	case "continuonet", "continuo":
+		if isPty {
+			runTUI(s, content, visitor, startKeys(s, s.Context().Done()), false, append([]string{"continuonet"}, args[1:]...)...)
+			return
+		}
+		handleSSHContinuo(s, args[1:]) // WAV on stdout: never CRLF-translated
 	case "tenney":
 		if isPty {
 			runTUI(s, content, visitor, startKeys(s, s.Context().Done()), false, "tenney")

@@ -17,6 +17,8 @@ ssh blog@ssh.cbassuarez.com continue | less
 ssh blog@ssh.cbassuarez.com zeroth-order | less
 ssh -t ssh.cbassuarez.com string    # play String; q leaves
 ssh -t ssh.cbassuarez.com tenney    # small Tenney instrument; browser sound tab
+ssh -t ssh.cbassuarez.com continuonet    # a neural network that realizes figured bass
+ssh ssh.cbassuarez.com continuonet C3 G2 A2:6 F2 | mpv -    # the same, as a WAV
 ssh ssh.cbassuarez.com feed         # what's been happening online today
 ssh ssh.cbassuarez.com room         # /404 anteroom state
 ssh ssh.cbassuarez.com works        # list of works
@@ -68,6 +70,26 @@ an SSH audio extension. The browser cannot issue terminal commands. Links are
 unguessable, temporary, limited to two sound tabs, and invalidated when the SSH
 visit ends (or after 30 minutes). Muting/closing the sound tab disconnects it.
 New notes replace old ones rather than accumulating a queue.
+
+## ContinuoNet: the page's player, on this server
+
+The reading of a bass comes from the page's own modules, bundled into
+`continuonet/core.js` by `scripts/build-continuonet.sh` and run in goja. The
+playing comes from the page's own `player.zip`, run by `continuonet/perform.py`
+with NumPy, which also mixes the page's recorded keys into one channel. The
+Dockerfile takes both from the published commit in `CONTINUONET_COMMIT`; after
+changing the page, push it, rebuild `core.js`, move that commit and deploy.
+
+A performance is a separate process that is stopped when its visitor leaves.
+One runs at a time, and never beside a mosh. In the terminal it lasts at most
+42 seconds and sounds in the same tab as Tenney; through a pipe, 60 seconds.
+
+To test the player itself, lay it out and point the tests at it:
+
+```sh
+python continuonet/prepare.py ../public/labs/continuonet /tmp/continuonet
+CONTINUONET_HOME=/tmp/continuonet CONTINUONET_PYTHON=python go test .
+```
 
 ## String: one shared lobby
 

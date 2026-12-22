@@ -218,6 +218,8 @@ func (c *Content) renderHelp() string {
 		"",
 		"  tenney           play Tenney's lattice; a browser tab supplies sound",
 		"  (interactive: ssh -t ssh.cbassuarez.com tenney)",
+		"  continuonet      a neural network that realizes figured bass (interactive with ssh -t)",
+		"  continuonet C3 G2 A2:6 F2 | mpv -    hear a bass you write",
 		"  repl <hash> | mpv -    render a /labs/repl patch to audio",
 		"",
 		"whoami      the hash this server knows your key by",
