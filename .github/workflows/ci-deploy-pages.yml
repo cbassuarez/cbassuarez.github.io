@@ -80,25 +80,21 @@ jobs:
           BUILD_AT: ${{ github.event.head_commit.timestamp }}
           BUILD_BEFORE: ${{ github.event.before }}
 
-      - name: SPA fallback for GitHub Pages
+      # Every page of the app gets an index.html with its text and head in it, so it
+      # answers 200 and crawlers and link previews can read it. The pages are listed
+      # in src/pages.js, to be kept in step with the route matchers in src/App.jsx.
+      # Also writes 404.html, the app's fallback for every other address.
+      - name: Write the app's pages
         if: github.event_name != 'pull_request'
-        run: cp dist/index.html dist/404.html
+        run: node scripts/prerender.mjs
+        env:
+          VITE_BUILD_SHA: ${{ github.sha }}
+          VITE_BUILD_AT: ${{ github.event.head_commit.timestamp }}
+          VITE_BUILD_REPO_URL: https://github.com/${{ github.repository }}
 
-      # Every known SPA route gets a real index.html so it answers 200 instead of
-      # the 404 fallback (link previews, crawlers and link checkers read the
-      # status code). Keep this list in step with the route matchers in
-      # src/App.jsx. A route that already ships its own static page is skipped.
-      - name: Static entry points for SPA routes
+      - name: Test what search engines get
         if: github.event_name != 'pull_request'
-        run: |
-          for route in portfolio portfolio/nus board works about press contact contact/sent colophon access dma-2026 recent events labs labs/feed labs/guestbook labs/tell-me-about-your-day room chu; do
-            if [ -e "dist/$route/index.html" ]; then
-              echo "skip $route (static page exists)"
-              continue
-            fi
-            mkdir -p "dist/$route"
-            cp dist/index.html "dist/$route/index.html"
-          done
+        run: npm run test:search
 
       - name: Upload GitHub Pages artifact
         if: github.event_name != 'pull_request'

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test:site-navigation": "node scripts/test-site-navigation.mjs",
+    "test:search": "node scripts/test-search.mjs",
     "test:string-pluck": "node scripts/test-string-pluck.mjs",
     "test:string-glissando": "node --test scripts/test-string-glissando.mjs",
     "test:string-audio-focus": "node --test scripts/test-string-audio-focus.mjs",
