@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import puppeteer from 'puppeteer-core';
 
 const root = new URL('../public/', import.meta.url).pathname, evidence = process.argv[2];
@@ -19,13 +20,17 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/labs/continuonet/index.html`;
 // A browser for each check: Chrome stalls the tabs behind the front one.
-const browsers = [], profiles = [];
+// Each is closed when its check is over: a page with its players takes half a gigabyte.
+const profiles = [], checking = new AsyncLocalStorage(), running = new Set();
+// Stopping the run stops them too.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => { for (const b of running) b.process()?.kill('SIGKILL'); process.exit(1); });
 const launch = async () => {
   const browser = await puppeteer.launch({
     executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     headless: true, args: ['--mute-audio'],
   });
-  browsers.push(browser);
+  checking.getStore().push(browser);
+  running.add(browser);
   return browser;
 };
 if (evidence) await mkdir(evidence, { recursive: true });
@@ -38,8 +43,22 @@ async function visit(hash = BASS, width = 1280) {
   await page.setViewport({ width, height: 780, deviceScaleFactor: 2 });
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(url + hash);
+  await open(page);
   return page;
 }
+// Nothing on the page answers until the player can play. It then takes its color, which is over in a moment.
+const open = async (page) => {
+  await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), { timeout: 40000 });
+  await new Promise((r) => setTimeout(r, 400));
+};
+// Writing needs no real player, so from the next visit on this page has one that only answers.
+const standIn = (page) => page.evaluateOnNewDocument(() => {
+  window.Worker = class {
+    constructor() { setTimeout(() => this.onmessage({ data: { ready: true } })); }
+    postMessage({ id, kind }) { setTimeout(() => this.onmessage({ data: { id, result: kind === 'read' ? [true] : { error: 'a stand-in' } } })); }
+    terminate() {}
+  };
+});
 const params = (page) => page.evaluate(() => Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
 
 // The two sealed performances and their hashes, from continuo player/check_chains.py at b91624a.
@@ -279,10 +298,12 @@ const checks = {
   },
   async 'nothing outside the music moves when a choice is made'() {
     const page = await visit(), wrong = [];
+    await standIn(page);
     for (const [width, height] of [[1554, 931], [1280, 780], [1200, 760], [1024, 690], [820, 1106], [390, 780]]) {
       await page.setViewport({ width, height });
       await page.goto('about:blank');
       await page.goto(url + BASS);
+      await open(page);
       await page.waitForSelector('[data-selected]');
       wrong.push(...await page.evaluate(async (width) => {
         const $ = (id) => document.getElementById(id), rest = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));
@@ -528,9 +549,9 @@ const checks = {
     // With one player, and with two.
     for (const cores of [2, 4]) {
       await page.evaluateOnNewDocument((n) => Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => n }), cores);
-      await page.goto('about:blank'); await page.goto(url + BASS);
+      await page.goto('about:blank'); await page.goto(url + BASS); await open(page);
       taken[cores] = await page.evaluate(async () => {
-        const p = await import('./players.js'), { configuration } = await import(document.querySelector('script[src*="script.js"]').src);
+        const p = await import(document.querySelector('link[href*="players.js"]').href), { configuration } = await import(document.querySelector('script[src*="script.js"]').src);
         await p.ask({ kind: 'read', text: 'C3', key: 'C' });
         const long = { kind: 'realize', config: { ...configuration(), passes: 30 } }, old = [p.request(long), p.request(long), p.request(long)];
         await new Promise((r) => setTimeout(r, 300));
@@ -550,7 +571,8 @@ const checks = {
     profiles.push(profile);
     const open = async (...args) => {
       const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: profile, args: ['--mute-audio', ...args] });
-      browsers.push(browser);
+      checking.getStore().push(browser);
+      running.add(browser);
       const page = await browser.newPage();
       page.on('pageerror', (e) => errors.push(String(e)));
       await page.goto(`http://127.0.0.1:${port}/labs/continuonet/index.html`);
@@ -562,6 +584,7 @@ const checks = {
     own.closeAllConnections(); own.close();
     // The page's server has gone and no name can be looked up.
     const [, later] = await open('--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1');
+    await later.waitForFunction(() => !document.documentElement.classList.contains('loading'), { timeout: 40000 });
     await later.select('#preset', 'Follia');
     await later.click('#play');
     await later.waitForFunction(() => /^Round/.test(document.getElementById('status').value), { timeout: 40000 });
@@ -630,9 +653,8 @@ const checks = {
     return 'marked';
   },
   async 'any first move begins a bass, and none is there before'() {
-    const page = await visit(''), b = async () => (await params(page)).b, fresh = async () => { await page.goto('about:blank'); await page.goto(url); };
-    // Writing needs no player, so none is loaded.
-    await page.evaluateOnNewDocument(() => { window.Worker = class { postMessage() {} terminate() {} addEventListener() {} }; });
+    const page = await visit(''), b = async () => (await params(page)).b, fresh = async () => { await page.goto('about:blank'); await page.goto(url); await open(page); };
+    await standIn(page);
     const moves = {
       'C3*1': () => page.keyboard.type('c'), 'C3:6*1': () => page.keyboard.type('6'), 'C3:7*1': () => page.click('#held label:has([value="7"])'), 'C3*1 ': () => page.click('#held label:has([value=""])'),
       'C#3*1': () => page.click('#alters label:nth-child(3)'), 'D3*1': () => page.keyboard.press('ArrowUp'), 'C3*1  ': () => page.click('#more'), 'C3:#*1': async () => { await page.click('#figure'); await page.keyboard.type('#'); },
@@ -652,6 +674,7 @@ const checks = {
       const page = await visit('', width), lines = [];
       await page.setViewport({ width, height, isMobile: Boolean(touch), hasTouch: Boolean(touch) });
       await page.reload();
+      await open(page);
       const intro = await page.evaluate(() => { const p = document.getElementById('intro').getBoundingClientRect(), s = document.getElementById('scroll').getBoundingClientRect(); return p.height > 0 && p.bottom <= s.bottom + 1 && document.getElementById('scroll').scrollHeight <= Math.ceil(s.height); });
       assert.ok(intro, `the explanation fits at ${width}`);
       for (let i = 0, n = 0; i < 9; i += 1) {
@@ -715,6 +738,7 @@ const checks = {
     await other.setRequestInterception(true);
     other.on('request', (r) => (/jsdelivr|player\.zip/.test(r.url()) ? r.abort() : r.continue()));
     await other.goto(`${url}#${stored.query}`);
+    await open(other);
     await listen(other);
     assert.match(await other.$eval('#take', (e) => e.innerText), /^Someone shared this take/);
     assert.ok(await other.$('#keys-struck [data-key]'), 'the take is on the staff before it plays');
@@ -735,6 +759,96 @@ const checks = {
     await shot(page, 'share-phone.png');
     assert.ok(await page.evaluate(() => { const s = document.querySelector('#sharing'), r = document.querySelector('#copy').getBoundingClientRect(), t = s.getBoundingClientRect(); return r.top > t.top && r.bottom < t.bottom && s.scrollWidth <= s.clientWidth + 1; }), 'Copy link is in view');
     return `${a.length} keys, ${(worst * 1000).toFixed(1)} ms at most`;
+  },
+  async 'the first paint stands where the finished page does'() {
+    // Once with the scripts withheld and once with them, at sizes on either side of every change of layout.
+    const sizes = [[1920, 1080], [1440, 900], [1280, 800], [1100, 700], [990, 800], [900, 1100], [820, 1180], [768, 1024], [430, 932], [390, 844], [360, 640]];
+    const parts = ['h1', '#choose', '#preset', '#instrument', '#play', '#setting', '#key', '#meter', '#passes', '#undo', '#clear', '#status', '#scroll', '#staff', '#hand', '#intro', '#note', 'footer'];
+    const browser = await launch(), shifts = [];
+    const look = async ([width, height], bare) => {
+      const page = await browser.newPage(), phone = width < 700;
+      await page.setViewport({ width, height, isMobile: phone, hasTouch: phone });
+      await page.evaluateOnNewDocument(() => { globalThis.moved = 0; new PerformanceObserver((list) => { for (const e of list.getEntries()) moved += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+      if (bare) { await page.setRequestInterception(true); page.on('request', (r) => (/\.js/.test(r.url()) ? r.abort() : r.continue())); }
+      await page.goto(url);
+      if (!bare) await page.waitForFunction(() => document.querySelector('#held svg') && document.querySelector('#staff [data-line] [opacity=".35"]'));
+      await new Promise((r) => setTimeout(r, 300));
+      const seen = await page.evaluate((all) => [all.map((at) => { const r = document.querySelector(at).getBoundingClientRect(); return [at, ...[r.x, r.y, r.width, r.height].map(Math.round)].join(' '); }), moved], parts);
+      await page.close();
+      return seen;
+    };
+    for (const size of sizes) {
+      const [first] = await look(size, true), [done, moved] = await look(size, false);
+      assert.deepEqual(first, done, `at ${size.join(' by ')}`);
+      assert.ok(moved <= 0.01, `at ${size.join(' by ')} the page moved by ${moved}`);
+      shifts.push(moved);
+    }
+    return `${sizes.length} sizes, moved by ${Math.max(...shifts).toFixed(4)} at most`;
+  },
+  async 'the page opens when Play will sound, and not before'() {
+    const said = [];
+    for (const [name, hash, width] of [['a bass', BASS, 1280], ['an empty staff', '', 390]]) {
+      const page = await (await launch()).newPage(), shut = () => page.evaluate(() => document.documentElement.classList.contains('loading'));
+      page.on('pageerror', (e) => errors.push(String(e)));
+      await page.setViewport({ width, height: 844 });
+      await page.evaluateOnNewDocument(() => {
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...a) { globalThis.sounded ??= performance.now(); return start.apply(this, a); };
+      });
+      await page.goto(url + hash);
+      await page.waitForFunction(() => document.querySelector('#held svg'));
+      const before = await params(page);
+      for (const at of ['#play', '#staff', '#more']) { const box = await (await page.$(at)).boundingBox(); await page.mouse.click(box.x + 30, box.y + 20); }
+      await page.keyboard.press('g'); await page.keyboard.press('Space');
+      assert.ok(await shut(), 'it opened before it could be tried');
+      assert.deepEqual([await params(page), await page.evaluate(() => globalThis.sounded)], [before, undefined], 'it answered while it was shut');
+      await open(page);
+      if (!hash) { await page.keyboard.press('d'); await new Promise((r) => setTimeout(r, 3000)); }
+      const pressed = await page.evaluate(() => { globalThis.sounded = undefined; return performance.now(); });
+      await page.click('#play');
+      await page.waitForFunction(() => globalThis.sounded, { timeout: 10000 });
+      const wait = await page.evaluate(() => globalThis.sounded) - pressed;
+      assert.ok(wait < 1000, `${name}: Play took ${Math.round(wait)} ms`);
+      said.push(`${name} sounds ${Math.round(wait)} ms after Play`);
+    }
+    return said.join(', ');
+  },
+  async 'without the player the page stays shut, and can be tried again'() {
+    const page = await (await launch()).newPage();
+    await page.setRequestInterception(true);
+    const block = (r) => (/jsdelivr|worker\.js/.test(r.url()) ? r.abort() : r.continue());
+    page.on('request', block);
+    await page.goto(url + BASS);
+    await page.waitForSelector('#status button', { timeout: 20000 });
+    assert.equal(await page.$eval('#status', (e) => e.textContent), 'The player could not load. Try again');
+    assert.ok(await page.evaluate(() => document.documentElement.classList.contains('loading') && document.getElementById('scroll').inert));
+    page.off('request', block);
+    await page.setRequestInterception(false);
+    await page.click('#status button');
+    await open(page);
+    return 'it said so, and opened on the second try';
+  },
+  async 'the site fetches it ahead, but not at the visitor’s cost'() {
+    // Any page with a link to it. What is fetched ahead is only counted here, not downloaded.
+    const QUICK = { effectiveType: '4g', downlink: 10 };
+    const look = async (line, act = () => {}) => {
+      const page = await (await launch()).newPage(), asked = new Set();
+      await page.evaluateOnNewDocument((line) => Object.defineProperty(Navigator.prototype, 'connection', { get: () => line ?? undefined }), line);
+      await page.setRequestInterception(true);
+      page.on('request', (r) => { if (/jsdelivr|player\.zip|\.mp3/.test(r.url())) { asked.add(r.url().split('/').pop()); r.abort(); } else r.continue(); });
+      await page.goto(new URL('./instrument.json', url).href);
+      await page.evaluate(() => { document.body.innerHTML = '<a href="/labs/continuonet/">ContinuoNet</a><p>something else</p>'; return import('/labs/continuonet/early.js'); });
+      await act(page);
+      await new Promise((r) => setTimeout(r, 4000));
+      await page.close();
+      return asked;
+    };
+    const reach = (page) => page.hover('a'), [seen, saving, slow, mobile, reached, never] = await Promise.all([
+      look(QUICK), look({ ...QUICK, saveData: true }, reach), look({ effectiveType: '3g', downlink: 1 }), look({ ...QUICK, type: 'cellular' }), look({ ...QUICK, type: 'cellular' }, reach), look({ effectiveType: '3g', downlink: 1 }, (page) => page.hover('p')),
+    ]);
+    for (const name of ['player.zip', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide.asm.mjs']) assert.ok(seen.has(name) && reached.has(name), `${name} is not fetched ahead`);
+    assert.deepEqual([saving.size, slow.size, mobile.size, never.size], [0, 0, 0, 0]);
+    return `${seen.size} large files on a quick line or when reached for, none otherwise`;
   },
   async 'pointer entry at phone width'() {
     const page = await visit('#k=G&m=4/4&n=1&b=', 390);
@@ -763,19 +877,20 @@ const checks = {
     return 'D3:65*1 A3*1';
   },
 };
-// Five at a time leaves the machine usable.
+// Five at a time leaves the machine usable. JOBS=3 suits one that is busy with other things.
 // A second argument runs only the checks whose names contain it.
 const queue = Object.entries(checks).filter(([name]) => name.includes(process.argv[3] ?? '')), results = [];
-await Promise.all(Array.from({ length: 5 }, async () => { while (queue.length) results.push(await attempt(queue.shift())); }));
+await Promise.all(Array.from({ length: Number(process.env.JOBS) || 5 }, async () => { while (queue.length) results.push(await attempt(queue.shift())); }));
 async function attempt([name, run]) {
   const began = Date.now(), done = (pass, detail) => {
     console.log(pass ? 'pass' : 'FAIL', `${name} (${((Date.now() - began) / 1000).toFixed(1)} s):`, detail);
     return { name, pass, detail };
   };
   const limit = new Promise((_, no) => setTimeout(() => no(new Error('no result in 70 s')), 70000).unref());
-  try { return done(true, await Promise.race([run(), limit])); } catch (e) { return done(false, String(e.message).slice(0, 500)); }
+  const browsers = [];
+  try { return done(true, await Promise.race([checking.run(browsers, run), limit])); } catch (e) { return done(false, String(e.message).slice(0, 500)); }
+  finally { await Promise.all(browsers.map((b) => Promise.race([b.close().catch(() => {}), new Promise((r) => setTimeout(r, 5000))]).then(() => { b.process()?.kill('SIGKILL'); running.delete(b); }))); }
 }
-await Promise.all(browsers.map((b) => b.close()));
 for (const profile of profiles) await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 server.close();
 if (errors.length) console.log('page errors', [...new Set(errors)]);

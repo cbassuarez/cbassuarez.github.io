@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="red">
+<html lang="en" class="red loading">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -17,6 +17,26 @@
   <meta property="og:image:alt" content="On a red field, a crowned creature from a medieval manuscript plays a jawbone to a dancing dog. They stand on a staff of figured bass.">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ContinuoNet", "url": "https://cbassuarez.com/labs/continuonet/", "description": "Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.", "image": "https://cbassuarez.com/labs/continuonet/preview.png", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "keywords": "figured bass, basso continuo, thoroughbass, realization, neural network, harpsichord, organ", "creator": {"@type": "Person", "name": "seb suarez", "url": "https://cbassuarez.com/"}}</script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="./script.js?v=4">
+  <link rel="modulepreload" href="./music.js">
+  <link rel="modulepreload" href="./margins.js">
+  <link rel="modulepreload" href="./players.js?v=2">
+  <link rel="modulepreload" href="./parts.js">
+  <link rel="modulepreload" href="./numerals.js">
+  <link rel="modulepreload" href="./pens.js">
+  <link rel="modulepreload" href="./staff.js">
+  <link rel="modulepreload" href="./audio.js">
+  <link rel="modulepreload" href="./presets.js">
+  <link rel="modulepreload" href="./explain.js">
+  <link rel="modulepreload" href="./character.js">
+  <link rel="modulepreload" href="./address.js">
+  <link rel="modulepreload" href="./take.js">
+  <link rel="modulepreload" href="./figures.js">
+  <link rel="modulepreload" href="./glyphs.js">
+  <link rel="modulepreload" href="./ink.js">
+  <link rel="modulepreload" href="./signs.js">
+  <script>document.documentElement.classList.add('early');</script>
   <style>
     /* Two inks, as in a book of hours. Words are black, and a red bar, block or sign marks what can be used. Red all over is what has been chosen.
        The arrangement is the Hours of Jeanne d'Evreux's: a word, a bar that fills out its line, and a creature growing from the end of it. */
@@ -28,6 +48,17 @@
     html { height: 100%; }
     body { box-sizing: border-box; position: relative; display: flex; flex-direction: column; height: 100dvh; margin: 0; padding: 10px var(--margin) var(--under); color: var(--ink); background: #fff; font: 17px/1.25 Signs, 'Hoefler Text', Garamond, 'Times New Roman', serif; }
     [hidden] { display: none !important; }
+    /* Half a page would be shown out of place, so the first thing shown is the whole of it. */
+    .early body { visibility: hidden; }
+    /* Until Play will sound, whatever needs the player is gray and does not answer, and it all takes its color at once. Only the music
+       shows how far along the player is: a veil over it is drawn off to the right as the parts arrive. */
+    .loading :is(#choose, #play, #beside, #back, #note) { opacity: .3; filter: grayscale(1); }
+    #scroll::before { grid-area: 1 / 1; z-index: 1; pointer-events: none; }
+    .loading #scroll::before { content: ''; background: rgb(255 255 255 / .74); -webkit-backdrop-filter: grayscale(1); backdrop-filter: grayscale(1); transform: scaleX(calc(1 - var(--here, 0))); transform-origin: right; }
+    .loading #intro { z-index: 2; }
+    .loading #intro a { color: inherit; text-decoration: none; }
+    .loading footer [inert] { opacity: .3; filter: grayscale(1); }
+    #status button { min-height: 0; display: inline; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
     h1, h2 { margin: 0; font-weight: normal; line-height: 1.15; }
     h1 { font-size: 32px; font-style: italic; }
     h2 { font-size: 20px; }
@@ -59,6 +90,7 @@
     .art > span { position: absolute; left: 0; top: calc(24px - var(--at) * var(--k) * 1px); width: 100%; height: calc(var(--h) * var(--k) * 1px); }
     .art.stands > span { top: auto; bottom: 2px; }
     .art.stands::after { content: ''; position: absolute; right: -4px; bottom: 1px; left: -4px; border-top: 1px solid var(--ink); }
+    .art:not(.whole) { visibility: hidden; }
     .art img { position: absolute; inset: 0; width: 100%; height: 100%; }
     .swing { position: absolute; inset: 0; }
     :disabled > .art { filter: grayscale(1); opacity: .36; }
@@ -193,6 +225,8 @@
     }
     /* The creature does what the button does. */
     @media (prefers-reduced-motion: no-preference) {
+      .loading #scroll::before { transition: transform .4s linear; }
+      #choose, #play, #beside, #back, #note { transition: opacity .3s, filter .3s; }
       .choices label, .w, #tabs button, .pull { transition: background-color .14s, color .14s; }
       .sheet { transition: opacity .16s, translate .16s, overlay .16s allow-discrete, display .16s allow-discrete; opacity: 0; translate: 0 10px; }
       .sheet:popover-open { opacity: 1; translate: 0 0; }
@@ -268,6 +302,8 @@
       #choices { min-height: 236px; }
       footer output { visibility: hidden; }
     }
+    /* These have a row to themselves here, which is kept until they are drawn. */
+    @media (min-width: 761px) and (max-width: 999px) { #alters { min-width: 156px; min-height: 44px; } }
     @media (max-width: 860px) { :root { --k: .2; } #choose { gap: 10px; } #preset { width: 102px; } footer { column-gap: 14px; } }
     /* A phone keeps the score and the note's own controls in place, and the open drawer scrolls inside itself. */
     @media (max-width: 760px) {
@@ -332,43 +368,43 @@
       #status { height: auto; white-space: normal; }
       #note, #choices { flex: none; overflow: visible; }
     }
-    @media (max-width: 349px) { #top { grid-template: 'title' auto 'choose' auto 'play' auto 'beside' auto 'back' auto 'status' auto / 1fr; } #choose { align-items: flex-start; } #back { grid-area: back; place-self: start; } #which, .tiles { flex: 1 0 100%; } .tiles { justify-content: flex-start; } #tabs, .drawer { flex-wrap: wrap; } #setting span { white-space: normal; } }
+    @media (max-width: 349px) { #status { min-height: 20px; } #top { grid-template: 'title' auto 'choose' auto 'play' auto 'beside' auto 'back' auto 'status' auto / 1fr; } #choose { align-items: flex-start; } #back { grid-area: back; place-self: start; } #which, .tiles { flex: 1 0 100%; } .tiles { justify-content: flex-start; } #tabs, .drawer { flex-wrap: wrap; } #setting span { white-space: normal; } }
   </style>
 </head>
-<body>
+<body aria-busy="true">
   <div id="top">
   <header>
     <h1>ContinuoNet</h1>
     <p>A recurrent neural network that realizes figured bass, trained by imitation, then by reinforcement on its own playing. <span>Each chord is sampled given the keys already down, and kept only if a hand can play it.</span></p>
-    <div id="choose">
-      <label data-art="tray"><span class="say">Start from</span><select id="preset" aria-label="Start from"></select></label>
-      <label data-art="king"><span class="say">Instrument</span><select id="instrument" aria-label="Instrument"><option value="organ">organ</option><option value="harpsichord">harpsichord</option></select></label>
+    <div id="choose" inert>
+      <label data-art="tray"><span class="say">Start from</span><select id="preset" aria-label="Start from"><option value="">a bass</option></select><span class="art tray" aria-hidden="true" style="--w:511;--h:318;--at:146"><span><img class="plate" src="margins/tray-plate.webp" alt="" draggable="false"><img class="base" src="margins/tray-base.webp" alt="" draggable="false"></span></span></label>
+      <label data-art="king"><span class="art king stands" aria-hidden="true" style="--w:370;--h:321;--at:321"><span><img class="base" src="margins/king-base.webp" alt="" draggable="false"><img class="jaw" src="margins/king-jaw.webp" alt="" draggable="false"></span></span><span class="say">Instrument</span><select id="instrument" aria-label="Instrument"><option value="organ">organ</option><option value="harpsichord">harpsichord</option></select></label>
     </div>
   </header>
-  <div id="transport">
-    <button id="play" type="button" data-art="piper">Play</button>
+  <div id="transport" inert>
+    <button id="play" type="button" data-art="piper" disabled data-shown="play Play"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.18 .08L.92 .5L.18 .92Z"></path></svg><span>Play</span></span><span class="art piper" aria-hidden="true" style="--w:692;--h:481;--at:321"><span><img class="base" src="margins/piper-base.webp" alt="" draggable="false"><img class="drone" src="margins/piper-drone.webp" alt="" draggable="false"><img class="bag" src="margins/piper-bag.webp" alt="" draggable="false"></span></span></button>
     <div id="beside">
-      <div id="setting">in <select id="key" aria-label="Key"></select> and <select id="meter" aria-label="Meter"></select> time, <span><select id="passes" aria-label="How many times"></select></span></div>
+      <div id="setting">in <select id="key" aria-label="Key"><option value="C">C major</option><option value="G">G major</option><option value="D">D major</option><option value="A">A major</option><option value="E">E major</option><option value="F">F major</option><option value="Bb">B♭ major</option><option value="Eb">E♭ major</option><option value="Am">A minor</option><option value="Em">E minor</option><option value="Bm">B minor</option><option value="F#m">F♯ minor</option><option value="Dm">D minor</option><option value="Gm">G minor</option><option value="Cm">C minor</option><option value="Fm">F minor</option></select> and <select id="meter" aria-label="Meter"><option value="4/4">C (4/4)</option><option value="2/2">₵ (2/2)</option><option value="2/4">2 (2/4)</option><option value="3/4">3 (3/4)</option><option value="3/2">3/2</option><option value="3/8">3/8</option><option value="6/8">6 (6/8)</option><option value="6/4">6/4</option><option value="12/8">12/8</option></select> time, <span><select id="passes" aria-label="How many times"><option value="0">until I stop it</option><option value="1">once</option><option value="2">twice</option><option value="3">3 times</option><option value="4">4 times</option><option value="5">5 times</option><option value="6">6 times</option><option value="7">7 times</option><option value="8">8 times</option></select></span></div>
       <div id="during" hidden>
-        <button id="stop" class="does" type="button" data-icon="stop" disabled>Stop</button>
-        <button id="last" class="does" type="button" data-icon="flag" disabled>Last round</button>
+        <button id="stop" class="does" type="button" data-icon="stop" disabled data-shown="stop Stop"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.14 .14H.86V.86H.14Z"></path></svg><span>Stop</span></span></button>
+        <button id="last" class="does" type="button" data-icon="flag" disabled data-shown="flag Last round"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.16 .02H.28V.98H.16ZM.28 .08H.95L.74 .32L.95 .56H.28Z"></path></svg><span>Last round</span></span></button>
       </div>
     </div>
     <div id="back">
-      <button id="undo" class="does" type="button" data-art="ape" data-icon="undo" disabled>Undo</button>
-      <button id="clear" class="does" type="button" data-art="rake" data-icon="clear">Clear all notes</button>
+      <button id="undo" class="does" type="button" data-art="ape" data-icon="undo" disabled data-shown="undo Undo"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.4 .08V.3H.62C.86 .3 .98 .46 .98 .64C.98 .82 .84 .96 .62 .96H.3V.82H.6C.76 .82 .83 .74 .83 .63C.83 .52 .75 .45 .6 .45H.4V.68L.04 .38Z"></path></svg><span>Undo</span></span><span class="art ape stands" aria-hidden="true" style="--w:157;--h:235;--at:235"><span><img class="base" src="margins/ape-base.webp" alt="" draggable="false"></span></span></button>
+      <button id="clear" class="does" type="button" data-art="rake" data-icon="clear" disabled data-shown="clear Clear all"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.18 .08L.5 .4L.82 .08L.92 .18L.6 .5L.92 .82L.82 .92L.5 .6L.18 .92L.08 .82L.4 .5L.08 .18Z"></path></svg><span>Clear all</span></span><span class="art rake" aria-hidden="true" style="--w:523;--h:355;--at:54"><span><img class="tines" src="margins/rake-tines.webp" alt="" draggable="false"><img class="base" src="margins/rake-base.webp" alt="" draggable="false"></span></span></button>
     </div>
   </div>
-  <output id="status" aria-live="polite"></output>
+  <output id="status" aria-live="polite">Loading the player.</output>
   <div id="take" aria-live="polite" hidden><span id="taking"></span><button id="again" type="button"></button><span id="or"></span><button id="share" type="button">share it</button><span id="full">.</span></div>
   </div>
-  <div id="scroll">
-    <svg id="staff" fill="currentColor" tabindex="0" role="application" aria-label="Bass staff" aria-describedby="keys"></svg>
-    <svg id="hand" fill="currentColor" role="img" aria-label="The realization, as it is played"><g id="lines"></g><g id="keys-struck"></g></svg>
+  <div id="scroll" inert>
+    <svg id="staff" fill="currentColor" tabindex="0" role="application" aria-label="Bass staff" aria-describedby="keys"><g data-line="0" transform="translate(0 74)"><path data-cut transform="translate(7.8 57.2) scale(19.5)" d="M.79 -.86L.82 -.87L.99 -.87L1.09 -.84L1.2 -.77L1.25 -.68L1.25 -.51L1.23 -.46L1.23 -.36L1.19 -.21L1.17 .02L1.1 .11L1.06 .19L1.03 .32L.95 .41L.87 .55L.67 .75L.48 .89L.34 .94L.19 .95L.09 .92L.03 .86L-.01 .8L-.01 .7L0 .65L.02 .63L.04 .63L.08 .66L.14 .78L.17 .81L.21 .83L.36 .83L.52 .77L.69 .63L.73 .56L.84 .41L.94 .23L.98 .11L.99 -.04L1.05 -.12L1.07 -.23L1.09 -.46L1.11 -.51L1.11 -.59L1.09 -.65L1.01 -.73L.95 -.75L.74 -.76L.7 -.75L.5 -.65L.41 -.49L.41 -.3L.43 -.24L.44 -.22L.48 -.21L.53 -.21L.63 -.24L.65 -.24L.65 -.22L.61 -.17L.53 -.14L.36 -.12L.26 -.21L.24 -.24L.24 -.4L.24 -.43L.34 -.59L.48 -.73L.63 -.83ZM1.61 -.52L1.68 -.53L1.71 -.51L1.74 -.47L1.74 -.43L1.72 -.39L1.65 -.31L1.62 -.31L1.54 -.31L1.51 -.36L1.52 -.47L1.55 -.51ZM1.48 .25L1.5 .25L1.55 .27L1.59 .35L1.56 .42L1.49 .48L1.43 .49L1.39 .46L1.38 .44L1.42 .31Z" stroke="currentColor" stroke-width=".04" stroke-linejoin="round"/><path data-cut transform="translate(59.8 70.2) scale(14.95)" d="M.59 -.51L.66 -.52L.79 -.48L.84 -.41L.83 -.32L.79 -.31L.72 -.32L.69 -.39L.62 -.43L.59 -.43L.47 -.39L.38 -.28L.24 -.07L.23 .04L.2 .1L.2 .21L.26 .38L.32 .44L.42 .5L.49 .5L.59 .48L.72 .42L.78 .39L.81 .38L.82 .4L.8 .42L.64 .52L.45 .6L.36 .62L.28 .62L.25 .61L.11 .52L.04 .45L.01 .38L-.01 .27L.04 .1L.06 -.02L.12 -.05L.28 -.29L.42 -.42L.49 -.47Z" stroke="currentColor" stroke-width=".04" stroke-linejoin="round"/><path transform="scale(13)" d="M7.028 3.4L7.102 4.4L7.108 5.4L7.07 6.4L7.058 7.4L7.598 7.4L7.578 6.4L7.586 5.4L7.553 4.4L7.5 3.4Z" opacity="0.85"/><path transform="scale(13)" d="M7.974 3.28L7.984 4.128L7.966 4.976L7.944 5.824L7.932 6.672L7.925 7.52L8.034 7.52L8.041 6.672L8.049 5.824L8.065 4.976L8.077 4.128L8.064 3.28Z" opacity="0.817"/><path transform="translate(109.91 63.7) scale(13)" d="M0.403 -0.015C0.41 -0.123 0.325 -0.204 0.204 -0.207C0.082 -0.213 -0.012 -0.122 0 0C0.012 0.122 0.106 0.214 0.22 0.205C0.328 0.193 0.405 0.097 0.403 -0.015Z" stroke="currentColor" stroke-width=".07" stroke-linejoin="round" opacity="0.823"/><path transform="translate(109.91 76.7) scale(13)" d="M0.403 -0.015C0.41 -0.123 0.325 -0.204 0.204 -0.207C0.082 -0.213 -0.012 -0.122 0 0C0.012 0.122 0.106 0.214 0.22 0.205C0.328 0.193 0.405 0.097 0.403 -0.015Z" stroke="currentColor" stroke-width=".07" stroke-linejoin="round" opacity="0.949"/><path d="M0 44.2H9999M0 57.2H9999M0 70.2H9999M0 83.2H9999M0 96.2H9999" stroke="currentColor" stroke-width="1"/><path d="M0 -46V97.5" stroke="currentColor"/></g></svg>
+    <svg id="hand" fill="currentColor" role="img" aria-label="The realization, as it is played"><g id="lines"><g transform="translate(0 0) scale(0.7692307692307693)"><path data-cut transform="translate(10.14 75.4) scale(16.900000000000002)" d="M.96 -2.28L1.04 -2.28L1.12 -2.2L1.14 -2.11L1.14 -1.94L1.03 -1.71L.89 -1.5L.84 -1.41L.6 -1.11L.58 -1.07L.57 -.98L.53 -.95L.5 -.9L.51 -.65L.55 -.63L.66 -.65L.74 -.62L.82 -.54L.86 -.46L.86 -.41L.79 -.09L.78 .03L.74 .07L.66 .19L.61 .25L.53 .3L.4 .36L.23 .72L.09 .89L.02 .93L-.01 .91L0 .87L.1 .78L.19 .65L.27 .4L.25 .36L.09 .28L.01 .16L-.01 .1L-.01 -.01L.03 -.09L.05 -.26L.11 -.47L.2 -.68L.35 -.94L.35 -1.03L.38 -1.09L.4 -1.18L.41 -1.35L.42 -1.41L.43 -1.54L.47 -1.75L.53 -1.9L.54 -2.02L.55 -2.04L.57 -2.04L.59 -2.03L.6 -2L.6 -1.88L.52 -1.62L.52 -1.49L.5 -1.43L.5 -1.2L.53 -1.18L.55 -1.2L.78 -1.48L.97 -1.77L1.02 -1.9L1.04 -2.01L1.1 -2.07L1.11 -2.09L1.1 -2.13L1.07 -2.2L1.02 -2.24L.96 -2.25L.79 -2.17L.74 -2.12L.7 -2.05L.68 -1.96L.66 -1.96L.65 -1.98L.66 -2.11L.74 -2.2L.81 -2.25ZM.34 -.67L.26 -.5L.21 -.33L.16 -.15L.16 -.09L.18 -.03L.18 .1L.21 .18L.23 .2L.26 .23L.29 .21L.33 .06L.33 -.14L.35 -.22L.35 -.41L.38 -.6L.36 -.67ZM.51 -.52L.48 -.48L.48 -.22L.45 -.07L.44 .05L.41 .14L.41 .2L.43 .23L.55 .18L.63 .1L.65 .07L.66 -.03L.7 -.07L.71 -.27L.66 -.45L.65 -.46L.55 -.52Z" stroke="currentColor" stroke-width=".04" stroke-linejoin="round"/><path data-cut transform="translate(77.74 62.4) scale(14.95)" d="M.59 -.51L.66 -.52L.79 -.48L.84 -.41L.83 -.32L.79 -.31L.72 -.32L.69 -.39L.62 -.43L.59 -.43L.47 -.39L.38 -.28L.24 -.07L.23 .04L.2 .1L.2 .21L.26 .38L.32 .44L.42 .5L.49 .5L.59 .48L.72 .42L.78 .39L.81 .38L.82 .4L.8 .42L.64 .52L.45 .6L.36 .62L.28 .62L.25 .61L.11 .52L.04 .45L.01 .38L-.01 .27L.04 .1L.06 -.02L.12 -.05L.28 -.29L.42 -.42L.49 -.47Z" stroke="currentColor" stroke-width=".04" stroke-linejoin="round"/><path d="M0 36.4H9999M0 49.4H9999M0 62.4H9999M0 75.4H9999M0 88.4H9999" stroke="currentColor" stroke-width="1"/></g></g><g id="keys-struck"></g></svg>
     <p id="intro">The model realizes a <a href="https://en.wikipedia.org/wiki/Figured_bass">figured bass</a> as written: an unfigured note is a plain triad. <span>Voicing, ornaments and timing are chosen afresh each time you press Play. A progression with no acceptable realization is declined.</span></p>
   </div>
 
-  <section id="note" aria-labelledby="name" hidden>
+  <section id="note" aria-labelledby="name" hidden inert>
     <div id="head">
       <div id="which">
         <h2 id="name">Pitch</h2>
@@ -383,8 +419,8 @@
         <output id="length"></output>
       </div>
       <div class="tiles">
-        <button id="more" class="does" type="button" data-icon="add" data-art="basket">Add a note</button>
-        <button id="delete" class="does" type="button" data-art="flail" data-icon="bin">Delete</button>
+        <button id="more" class="does" type="button" data-icon="add" data-art="basket" data-shown="add Add a note"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.43 .08H.57V.43H.92V.57H.57V.92H.43V.57H.08V.43H.43Z"></path></svg><span>Add a note</span></span><span class="art basket" aria-hidden="true" style="--w:535;--h:234;--at:146"><span><img class="bowl" src="margins/basket-bowl.webp" alt="" draggable="false"><img class="base" src="margins/basket-base.webp" alt="" draggable="false"></span></span></button>
+        <button id="delete" class="does" type="button" data-art="flail" data-icon="bin" data-shown="bin Delete"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.06 .16H.36V.04H.64V.16H.94V.28H.06ZM.14 .36H.86L.78 .98H.22Z"></path></svg><span>Delete</span></span><span class="art flail" aria-hidden="true" style="--w:553;--h:291;--at:231"><span><img class="base" src="margins/flail-base.webp" alt="" draggable="false"><span class="swing"><img class="arms" src="margins/flail-arms.webp" alt="" draggable="false"><img class="swipple" src="margins/flail-swipple.webp" alt="" draggable="false"></span></span></span></button>
       </div>
     </div>
     <div id="choices">
@@ -407,13 +443,46 @@
   </section>
 
   <footer>
-    <button type="button" data-icon="quill" popovertarget="manner">Style and notation</button>
-    <output id="summary"></output>
-    <button type="button" data-icon="keys" popovertarget="shortcuts" class="keyed">Keyboard shortcuts</button>
-    <button type="button" data-icon="caret" popovertarget="typing">Figures you can type</button>
-    <button type="button" data-icon="info" popovertarget="about">About</button>
+    <button type="button" data-icon="quill" popovertarget="manner" inert data-shown="quill Style and notation"><span class="w"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M20 3C12 4 7 9 6 18l-2 3M6 18c7 0 12-5 14-15M8 14h6"></path></svg><span>Style and notation</span></span></button>
+    <output id="summary" inert></output>
+    <button type="button" data-icon="keys" popovertarget="shortcuts" class="keyed" data-shown="keys Keyboard shortcuts"><span class="w"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 6h19v12h-19zM6 10h.5M10 10h.5M14 10h.5M18 10h.5M7 14h10"></path></svg><span>Keyboard shortcuts</span></span></button>
+    <button type="button" data-icon="caret" popovertarget="typing" data-shown="caret Figures you can type"><span class="w"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="currentColor" stroke="none" transform="translate(3 18) scale(12)" d="M.275 -.946L.295 -.944L.308 -.935L.33 -.89L.343 -.876L.409 -.865L.484 -.879L.541 -.881L.708 -.871L.862 -.909L.897 -.904L.912 -.875L.908 -.853L.873 -.792L.871 -.728L.822 -.694L.783 -.651L.716 -.545L.686 -.51L.662 -.462L.613 -.396L.564 -.303L.536 -.273L.487 -.194L.398 -.026L.374 -.004L.352 .003L.33 .001L.309 -.018L.307 -.088L.339 -.154L.462 -.368L.504 -.413L.579 -.519L.65 -.633L.663 -.673L.651 -.686L.541 -.71L.475 -.709L.418 -.695L.352 -.709L.264 -.699L.189 -.669L.136 -.621L.075 -.55L.015 -.506L.003 -.506L0 -.528L.044 -.629L.123 -.723L.174 -.827L.217 -.897L.255 -.936Z"></path><path d="M17 5h4M19 5v14M17 19h4"></path></svg><span>Figures you can type</span></span></button>
+    <button type="button" data-icon="info" popovertarget="about" data-shown="info About"><span class="w"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7v.6" stroke-width="2.2"></path></svg><span>About</span></span></button>
     <a href="/labs">labs</a>
   </footer>
+  <script>
+    // Until the page's own script arrives, the empty staff stands where that will draw it. This is castOff() in staff.js, for no notes.
+    (() => {
+      document.documentElement.classList.remove('early');
+      const $ = (id) => document.getElementById(id), PITCH = 256;
+      const short = (id, icon, word) => { $(id).dataset.shown = `${icon} ${word}`; $(id).querySelector('.w > span').textContent = word; };
+      if (matchMedia('(max-width: 760px)').matches) short('clear', 'clear', 'Clear');
+      if (matchMedia('(max-width: 1279px)').matches) short('more', 'add', 'Add');
+      // A bass sent in the address has a size of its own, and is drawn when the script is here.
+      if (location.hash) { $('staff').innerHTML = $('lines').innerHTML = ''; if (/[#&]b=/.test(location.hash)) $('intro').hidden = true; return; }
+      const wide = $('scroll').clientWidth, high = $('scroll').clientHeight, least = wide < 900 ? 0.6 : 0.48, big = Math.max(1, wide / 1500);
+      let best = { cost: Infinity, zoom: least, systems: 1, pitch: PITCH };
+      for (let systems = 1; systems <= 8; systems += 1) for (const zoom of [1.1 * big, 1.2, 1.1, 1.05, 1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.56, 0.52, 0.48, high / (systems * PITCH)]) {
+        if (zoom < least || zoom > 1.1 * big || systems * PITCH * zoom > high + 0.5) continue;
+        const pitch = Math.min(1.3 * PITCH, Math.floor(high / systems / zoom)), blank = 1 - systems * pitch * zoom / high;
+        const cost = 1.2 * Math.max(0, Math.log(0.8 / zoom)) + 0.4 * Math.max(0, Math.log(zoom / 0.9 / big)) + 2 * blank + 0.3 * (pitch / PITCH - 1) + 0.8 * (1 - 1 / systems) + 0.9 * Math.max(0, 0.65 - 3.6 / (Math.max(wide / zoom / 13, 30.05) - 12.05));
+        if (cost < best.cost) best = { cost, zoom, systems, pitch };
+      }
+      const { zoom, systems, pitch } = best;
+      for (const svg of [$('staff'), $('hand')]) {
+        const [first] = svg.querySelectorAll('g[transform]'), [, x, y] = /translate\((\S+) (\S+)\)/.exec(first.getAttribute('transform')), rules = [...first.children].filter((e) => e.getAttribute('stroke-width') === '1');
+        for (let i = 1; i < systems; i += 1) {
+          const more = first.cloneNode();
+          more.setAttribute('opacity', 0.45); more.setAttribute('transform', first.getAttribute('transform').replace(/translate\(.*?\)/, `translate(${x} ${+y + i * pitch})`));
+          more.append(...rules.map((e) => e.cloneNode()));
+          first.after(more);
+        }
+        svg.setAttribute('viewBox', `0 0 ${wide / zoom} ${systems * pitch}`);
+        svg.setAttribute('width', wide); svg.setAttribute('height', systems * pitch * zoom);
+      }
+      $('intro').style.top = `${191 * zoom}px`;
+    })();
+  </script>
 
   <section id="manner" class="sheet" popover aria-labelledby="mannerTitle">
     <div class="title"><h2 id="mannerTitle">Style and notation</h2><button type="button" class="does" data-icon="clear" popovertarget="manner" popovertargetaction="hide">Close</button></div>
@@ -472,6 +541,6 @@
     <p>The figures on the buttons are line endings from the <a href="https://www.metmuseum.org/art/collection/search/470309">Hours of Jeanne d'Evreux</a>, painted by Jean Pucelle in Paris about 1324 to 1328 and now in The Met Cloisters. They were lifted from the museum's public domain photographs, and some of the limbs were cut free so that they can move.</p>
     <div id="flourish"></div>
   </section>
-  <script type="module" src="./script.js?v=3"></script>
+  <script type="module" src="./script.js?v=4" onerror="document.getElementById('status').textContent = 'The page could not load. Reload it to try again.'"></script>
 </body>
 </html>
