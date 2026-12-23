@@ -6,6 +6,7 @@ import TmaydLabsPage from './tmayd/TmaydLabsPage';
 import { fetchTmaydStatus } from './tmayd/tmaydApi';
 import { PortfolioIndexPage, NusCaseStudyPage } from './portfolio/PortfolioPages';
 import BoardPage from './board/BoardPage';
+import { pageAt } from './pages';
 
 const SITE_NAME = 'seb suarez';
 const OPERATOR_NAME = 'seb suarez';
@@ -3912,6 +3913,8 @@ export default function App() {
   const eye = useRef(null);
   useLayoutEffect(() => {
     eye.current = mountEye();
+    // The built page's own text has been replaced by now, and need not be held back.
+    document.getElementById('root').removeAttribute('data-static');
     return () => eye.current.dispose();
   }, []);
   useLayoutEffect(() => {
@@ -4035,20 +4038,8 @@ const isNotFoundRoute = !isKnownRoute;
   }, [locationKey, useSplitPaneShell, fullBleed, hash]);
 
   useLayoutEffect(() => {
-    const titles = {
-      '/': '', '/portfolio': 'portfolio', '/portfolio/nus': 'nus',
-      '/about': 'about', '/press': 'press', '/board': 'board',
-      '/works': 'works', '/recent': 'recent', '/events': 'recent',
-      '/contact': 'contact', '/contact/sent': 'contact',
-      '/colophon': 'colophon', '/access': 'access',
-      '/dma-2026': 'concerning human understanding', '/labs': 'labs',
-      '/labs/feed': 'seb feed', '/labs/guestbook': 'guestbook',
-      '/room': 'anteroom', '/chu': 'concerning human understanding'
-    };
-    const path = pathname.replace(/\/+$/, '').toLowerCase() || '/';
-    const title = titles[path] ?? (isTmaydLabsPage ? 'tell me about your day' : 'not found');
-    document.title = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
-  }, [pathname, isTmaydLabsPage]);
+    document.title = pageAt(pathname)?.title ?? `not found · ${SITE_NAME}`;
+  }, [pathname]);
 
   let page = isHomePage ? <HomePage shellMode={useSplitPaneShell} /> : <NotFoundPage />;
   if (isLabsWorksListPage) {
