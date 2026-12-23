@@ -1,6 +1,6 @@
 import { KEYS, LENGTHS, LETTERS, LONG, METERS, alterOf, barLength, chords, clean, forPlayer, inRange, keyAlter, layout, midiOf, repeats, restOf, signature, voicing, write } from './music.js';
 import margin from './margins.js';
-import { ask, drop, hurry, request, spare, start } from './players.js';
+import { ask, drop, hurry, request, spare, start, waiting } from './players.js?v=2';
 import NUMERALS from './numerals.js';
 import PENS from './pens.js';
 import { FIGURES_Y, SPACE, UNDER, castOff, cell, engrave, flourish, handNotes, handStaff, lineAt, stepAt } from './staff.js';
@@ -72,14 +72,74 @@ function undo() {
 let workerState = 'loading';
 function boot() {
   workerState = 'loading';
+  prepared = null;
+  lift();
+  getReady();
   start((state) => {
     // The later players only make it quicker, so their arrival is no news.
     if (state === workerState) return;
     workerState = state;
+    if (state === 'ready' && news === LOADING) say(WORKING);
+    if (state === 'failed' && !opened && !sent) fail();
     // A take that was sent can be heard without the player.
-    if (state === 'failed') sent && !taken ? prompt() : say('The player could not load. Press Play to try again.');
+    else if (state === 'failed') sent && !taken ? prompt() : say('The player could not load. Press Play to try again.');
     else { prepareSoon(); setTimeout(settle, 4000); }
   });
+}
+// ---- opening the page ----
+// The page has loaded when pressing Play will sound at once, and not before. Until then a veil lies over everything that needs the
+// player, and none of it answers. The veil is drawn off from the left as the player, its first performance and its sounds arrive.
+const LOADING = 'The player is loading, and will then begin.', WORKING = 'Working out how to play it.';
+const SOUNDS = 600000;                              // about what the keys of a first performance come to, in bytes
+let opened = false, more = { bytes: SOUNDS, seconds: 1 }, voiced = 0;
+function left() {
+  const { left: seconds } = waiting(opened ? undefined : more);
+  if (seconds === null || (sent && !opened)) return '';
+  return seconds < 5 ? ' A few seconds left.' : seconds < 55 ? ` About ${5 * Math.round(seconds / 5)} seconds left.` : seconds < 90 ? ' About a minute left.' : ` About ${Math.round(seconds / 60)} minutes left.`;
+}
+function lift() {
+  clearTimeout(lift.timer);
+  document.documentElement.style.setProperty('--here', opened ? 1 : sent ? voiced : waiting(more).share);
+  const line = status.querySelector('span'), text = left();
+  if (line && line.textContent !== text) line.textContent = text;
+  if (workerState === 'loading' || !opened) lift.timer = setTimeout(lift, 250);
+}
+const keysOf = ({ notes }) => [new Set(notes.map((note) => note[0])), notes.some((note) => note[3])];
+// Key by key, to know how many of them have come.
+async function sounds(reading) {
+  const [keys, octaves] = keysOf(reading), [first, ...rest] = keys, board = keyboard();
+  let come = 0;
+  const load = (key) => board.load([key], octaves).then(() => { come += 1; voiced = come / keys.size; more = { bytes: SOUNDS * (1 - voiced), seconds: 0 }; });
+  await load(first);
+  await Promise.all(rest.map(load));
+}
+async function getReady() {
+  const turn = getReady.turn = (getReady.turn ?? 0) + 1;
+  let mine;
+  do {
+    mine = piece;
+    more = { bytes: SOUNDS, seconds: 1 };
+    voiced = 0;
+    // A take that was sent needs only the instrument. An empty staff has the player try the pale note, since its first try is its slowest.
+    const reading = sent ?? await (mine.notes.length ? (prepared ??= stretch(10, { opening: true })).result : ask({ kind: 'realize', config: configuration({ of: seen(), passes: 1 }) }));
+    if (turn !== getReady.turn || reading.error === 'offline') return;
+    // Figures that cannot be played are for the reader to change, so the page opens on those too.
+    try { if (!reading.error) await sounds(reading); } catch (error) { console.warn(error); if (turn === getReady.turn) fail(); return; }
+    if (turn !== getReady.turn) return;
+  } while (mine !== piece);
+  opened = true;
+  document.documentElement.classList.remove('loading');
+  document.body.removeAttribute('aria-busy');
+  for (const part of document.querySelectorAll('[inert]')) part.inert = false;
+  lift();
+  prompt();
+}
+// Without the player the page stays shut, and says so.
+function fail() {
+  getReady.turn += 1;
+  workerState = 'failed';
+  clearTimeout(lift.timer);
+  prompt();
 }
 // Keep the page and the player on this device for the next visit, once this one is under way.
 async function settle() {
@@ -101,12 +161,23 @@ function prompt() {
   // The first few seconds of the first playing say what is being shown.
   if (performance) done.played ??= performance;
   const first = performance && done.played === performance && performance.now < 8 && !ending;
+  if (!opened) return shut();
   offer(news || performance || busy ? '' : sent && !taken ? 'sent' : !taken ? '' : taken.take === sent ? 'heard' : 'made');
   status.value = news || (performance ? (first && replaying === sent && sent ? 'This is the take you were sent. The upper staff shows the chords the player chose.'
     : replaying ? 'This is the same take again.' : first ? 'The upper staff shows the chords the player has chosen. Each playing chooses again.' : playing())
     : !note ? BEGIN(keys)
       : note.rest ? 'This is a rest. Type a letter to put a note here.'
         : whole && !looking ? whole.by : lesson(keys));
+  // The time left is only to look at: a screen reader would have to say every change of it.
+  if (news === LOADING) status.insertAdjacentHTML('beforeend', `<span aria-hidden="true">${left()}</span>`);
+}
+// The same line while the page is shut.
+function shut() {
+  const failed = workerState === 'failed', text = failed ? 'The player could not load.' : sent ? 'Loading the take you were sent.' : 'Loading the player.';
+  if (shut.said === text) return;
+  shut.said = status.value = text;
+  status.insertAdjacentHTML('beforeend', failed ? ' <button type="button">Try again</button>' : `<span aria-hidden="true">${left()}</span>`);
+  if (failed) status.lastChild.addEventListener('click', () => { boot(); prompt(); check(); });
 }
 // What the shaded note asks for, and then the next step, until each has been taken once.
 const done = { figured: false, several: false, played: null };
@@ -184,13 +255,13 @@ async function check() {
 
 // `seed` is this playing. The piece's own seed only settles its character. With `lead`, the music goes on into two notes of the
 // next round. With one note, or none, the player slows down as if to end.
-function configuration({ seed = piece.seed, passes = piece.passes || 4, lead = false } = {}) {
-  const { text, finish, silent, hands, light } = forPlayer(piece), [top, bottom] = piece.meter.split('/').map(Number);
+function configuration({ of = piece, seed = of.seed, passes = of.passes || 4, lead = false } = {}) {
+  const { text, finish, silent, hands, light } = forPlayer(of), [top, bottom] = of.meter.split('/').map(Number);
   // The player takes quarter meters as a count and the others as a signature.
-  const { bpm, region, florid, timing, closing } = characterOf(piece);
+  const { bpm, region, florid, timing, closing } = characterOf(of);
   const config = {
-    text, key: piece.key, meter: bottom === 4 && top < 5 ? top : piece.meter, passes, seed, tries: 4, silent,
-    instrument: piece.instrument, bpm, timing, closing, school: REGIONS[region].school, florid: piece.ornaments ? florid : 0,
+    text, key: of.key, meter: bottom === 4 && top < 5 ? top : of.meter, passes, seed, tries: 4, silent,
+    instrument: of.instrument, bpm, timing, closing, school: REGIONS[region].school, florid: of.ornaments ? florid : 0,
   };
   if (lead) config.finish = text.split(' ').filter((note) => note !== '|').slice(0, 2).join(' ');
   else if (finish) config.finish = finish;
@@ -480,6 +551,7 @@ function toFigures(text) {
 
 // Typing works anywhere on the page, except where a control needs the key for itself.
 document.addEventListener('keydown', (e) => {
+  if (!opened) return;
   const at = e.target;
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') { undo(); e.preventDefault(); return; }
   if (e.key === 'Escape' && document.querySelector(':popover-open')) return;
@@ -584,10 +656,10 @@ staff.addEventListener('pointerup', (e) => {
 
 // ---- controls ----
 const option = (value, label = value) => new Option(label, value);
-$('key').append(...KEYS.map((k) => option(k, k.replace('b', '♭').replace('#', '♯').replace('m', '') + (k.endsWith('m') ? ' minor' : ' major'))));
-$('meter').append(...METERS.map((m) => option(m)));
-$('passes').append(...['until I stop it', 'once', 'twice', '3 times', '4 times', '5 times', '6 times', '7 times', '8 times'].map((t, i) => option(i, t)));
-$('preset').append(option('', 'a bass'), ...Object.entries(PRESETS).map(([label, all]) => {
+$('key').replaceChildren(...KEYS.map((k) => option(k, k.replace('b', '♭').replace('#', '♯').replace('m', '') + (k.endsWith('m') ? ' minor' : ' major'))));
+$('meter').replaceChildren(...METERS.map((m) => option(m)));
+$('passes').replaceChildren(...['until I stop it', 'once', 'twice', '3 times', '4 times', '5 times', '6 times', '7 times', '8 times'].map((t, i) => option(i, t)));
+$('preset').replaceChildren(option('', 'a bass'), ...Object.entries(PRESETS).map(([label, all]) => {
   const group = document.createElement('optgroup');
   group.label = label;
   group.append(...all.map((p) => option(p.name)));
@@ -660,7 +732,9 @@ function label(at, icon, text) {
   button.firstChild.lastChild.textContent = text;
 }
 for (const b of document.querySelectorAll('[data-icon]')) label(b, b.dataset.icon, b.textContent.trim());
-for (const l of document.querySelectorAll('label[data-art]')) l.insertAdjacentHTML(l.dataset.art === 'king' ? 'afterbegin' : 'beforeend', margin(l.dataset.art));
+for (const l of document.querySelectorAll('label[data-art]')) if (!l.querySelector('.art')) l.insertAdjacentHTML(l.dataset.art === 'king' ? 'afterbegin' : 'beforeend', margin(l.dataset.art));
+// A creature is drawn in several pictures, and comes in whole.
+for (const art of document.querySelectorAll('.art')) Promise.allSettled([...art.querySelectorAll('img')].map((image) => image.decode())).then(() => art.classList.add('whole'));
 // The pictures follow the notation in use.
 function pictures() {
   const { old } = piece;
@@ -762,14 +836,15 @@ $('auto').addEventListener('click', () => { piece.set = {}; piece.ornaments = tr
 
 // ---- transport ----
 let context, prepared = null, later = null, ending = '', round = 0, performance = null, turns = 0, busy = false;
+// The context may be made before anything is pressed, to have the sounds ready. It is silent until then.
+const audio = () => (context ??= new AudioContext({ latencyHint: 'interactive' }));
 function wake() {
   // An iPhone set to silent plays music only from a page that says it is music.
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
-  context ??= new AudioContext({ latencyHint: 'interactive' });
-  return context.resume();
+  return audio().resume();
 }
 const keyboards = {};
-const keyboard = () => (keyboards[piece.instrument] ??= new Keyboard(context, piece.instrument));
+const keyboard = () => (keyboards[piece.instrument] ??= new Keyboard(audio(), piece.instrument));
 function transport() {
   const on = performance && context.state === 'running';
   label('play', on ? 'pause' : 'play', on ? 'Pause' : 'Play');
@@ -842,7 +917,10 @@ function stretch(length, { left = piece.passes || Infinity, opening = false } = 
       const job = request({ kind: 'realize', config: configuration({ seed: fresh(), passes: last || lead ? rounds : rounds + 1, lead }) }, {
         first: Boolean(all.first),
         // Now and then the player gets stuck for a long time. If another is free, it tries other notes, and whoever is done first plays.
-        onBegin: () => { if (jobs.length < 2) setTimeout(() => { if (jobs.every((j) => !j.settled) && spare()) attempt(); }, opening ? 3000 : 6000); },
+        onBegin: () => {
+          const help = () => { if (jobs.length > 1 || jobs.some((j) => j.settled)) return; if (spare()) attempt(); else setTimeout(help, 500); };
+          setTimeout(help, opening ? 3000 : 6000);
+        },
       });
       jobs.push(job);
       job.result.then((result) => {
@@ -861,7 +939,11 @@ function stretch(length, { left = piece.passes || Infinity, opening = false } = 
 // The opening of the next playing is worked out while nothing else is going on, so Play can start at once.
 function prepareSoon() {
   clearTimeout(prepareSoon.timer);
-  prepareSoon.timer = setTimeout(() => { if (workerState === 'ready' && piece.notes.length && !performance && !busy) prepared ??= stretch(10, { opening: true }); }, 900);
+  prepareSoon.timer = setTimeout(() => { if (workerState === 'ready' && piece.notes.length && !performance && !busy) {
+    prepared ??= stretch(10, { opening: true });
+    // Its sounds too, or Play would still have those to wait for.
+    prepared.result.then((reading) => { if (!reading.error) return keyboard().load(...keysOf(reading)); }).catch(() => {});
+  } }, 900);
 }
 async function play() {
   if (!piece.notes.length || busy) return;
@@ -871,7 +953,7 @@ async function play() {
   try {
     const awake = wake();
     if (workerState === 'failed') { prepared = null; boot(); }
-    say(workerState === 'ready' ? 'Working out how to play it.' : 'Working out how to play it, once the player has loaded.');
+    say(workerState === 'ready' ? WORKING : LOADING);
     const first = prepared ??= stretch(10, { opening: true });
     first.hurry();
     let left = (piece.passes || Infinity) - first.rounds, tries = 0;
@@ -950,6 +1032,7 @@ async function finishUp() {
   transport();
 }
 async function toggle() {
+  if (!opened) return undefined;
   if (!performance) return sent && !taken ? replay(sent) : play();
   await (context.state === 'running' ? context.suspend() : context.resume());
   return transport();
