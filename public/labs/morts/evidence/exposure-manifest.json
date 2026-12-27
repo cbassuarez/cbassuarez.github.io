@@ -1,7 +1,7 @@
 {
   "kind": "microwear-exposure-development-evidence",
   "createdAtUtc": "2026-12-02T22:58:57.995841+00:00",
-  "baseCommit": "4bfda71558984e8f2c1844d67fd9cfa629ac11c6",
+  "baseCommit": "8e2c74fc1ec0f8df402924118467f6609f6b7c58",
   "hardware": {
     "model": "Mac16,8",
     "osVersion": "27.2"

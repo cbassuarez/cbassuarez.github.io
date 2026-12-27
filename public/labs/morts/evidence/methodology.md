@@ -6,7 +6,7 @@ The browser accounts for actual completed work. A separate reference experiment 
 
 ## Audit of the preceding implementation
 
-The reviewed source was `public/labs/morts/index.html` at repository commit `8f40b7b745d7d97f9222afaf1e8fa7e9a78d78ed`.
+The reviewed source was `public/labs/morts/index.html` at repository commit `e428430884a7c7c105eafcc8195cf1fa0ac4958e`.
 
 | Step | What the implementation did | What it did not establish |
 | --- | --- | --- |

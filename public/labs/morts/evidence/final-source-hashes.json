@@ -11,9 +11,9 @@
     "public/labs/morts/evidence/reference-account.json": "4b280a044d8d0dd25e3bf086df4871fc3d4e9b1469b4a0b107cc3c74b3e382da"
   },
   "ui_reference": {
-    "repositoryRevision": "98b144620b908002eb116bb566f766f009d6b7fe",
+    "repositoryRevision": "89776db03753809d2d05b474c8dfa8694f81c748",
     "path": "public/labs/string/index.html",
     "sha256": "4643a29ed0cc3fa9453946d1880b36303d4aa082cd3c946224ff704e9d64b13b"
   },
-  "note": "After capture: interface aligned to String98b1446; definition/arithmetic copy and explicit reference battery-mort account restored; reference JSON loaded for reference-only accounting; page-exit/BFCache and zero-work handling corrected; accounting.js gained a pure unit-conversion helper. Workload engine and computation loop unchanged. Revised interface/exit paths were not physically remeasured. Exact measured HTML/controller/accounting snapshots preserved."
+  "note": "After capture: interface aligned to String89776db; definition/arithmetic copy and explicit reference battery-mort account restored; reference JSON loaded for reference-only accounting; page-exit/BFCache and zero-work handling corrected; accounting.js gained a pure unit-conversion helper. Workload engine and computation loop unchanged. Revised interface/exit paths were not physically remeasured. Exact measured HTML/controller/accounting snapshots preserved."
 }

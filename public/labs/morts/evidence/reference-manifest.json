@@ -28,11 +28,11 @@
     "public/labs/morts/evidence/reference-account.json"
   ],
   "ui_reference": {
-    "repositoryRevision": "98b144620b908002eb116bb566f766f009d6b7fe",
+    "repositoryRevision": "89776db03753809d2d05b474c8dfa8694f81c748",
     "path": "public/labs/string/index.html",
     "sha256": "4643a29ed0cc3fa9453946d1880b36303d4aa082cd3c946224ff704e9d64b13b"
   },
-  "post_capture_change": "After capture: interface aligned to String98b1446; definition/arithmetic copy and explicit reference battery-mort account restored; reference JSON loaded for reference-only accounting; page-exit/BFCache and zero-work handling corrected; accounting.js gained a pure unit-conversion helper. Workload engine and computation loop unchanged. Revised interface/exit paths were not physically remeasured. Exact measured HTML/controller/accounting snapshots preserved.",
+  "post_capture_change": "After capture: interface aligned to String89776db; definition/arithmetic copy and explicit reference battery-mort account restored; reference JSON loaded for reference-only accounting; page-exit/BFCache and zero-work handling corrected; accounting.js gained a pure unit-conversion helper. Workload engine and computation loop unchanged. Revised interface/exit paths were not physically remeasured. Exact measured HTML/controller/accounting snapshots preserved.",
   "measured_source_snapshots": {
     "measured-index.html": {
       "sha256": "f6e3b8ad0b92d669c11f9f9ee23f6a19e85e04a1aa6920f62469d96a70d53907",
@@ -51,13 +51,13 @@
   "tool_binary_sha256": "8cf0e3279505553e764fcb7f50c0aae15bfcd9866c8a63ac974081b99183bdf5",
   "official_release_archive_sha256": "e54ba1424a36f1128d7a2c7aa2ca156768bef456b920902b5b4fc7f8e82ab711",
   "artifacts_sha256": {
-    "README.md": "a863b6a450f17a99191720217833e9f8a13a86e0e31220d3e593a3d7a4b7e1fb",
-    "final-source-hashes.json": "aef11ea2f1e2e909e6409fbf8007cce0a619e03cfa196672df1b7473cb5aba2e",
+    "README.md": "f58b4a6f333138c06e5eabf732fff17d906b24746ba9d9d4ce9a86501903c243",
+    "final-source-hashes.json": "4b6a023bd7e75474310a6853a0a5a33a5f140815b0d889260c1d705184a3a202",
     "index.html": "2c85b78db4ca990bf79e3e0c4f366353a587e2360e0a3e6c3e5fedcb56e23bc8",
     "measured-accounting.js": "d7cdd4f54fd24ef81521921706ded5947b1a8d81699d9f1f98d6efc0b8f36b76",
     "measured-index.html": "f6e3b8ad0b92d669c11f9f9ee23f6a19e85e04a1aa6920f62469d96a70d53907",
     "measured-script.js": "731cb17b691b08d304b60e1c7d6fc86a0ca2c5862647303d733ed9a7f8aeadda",
-    "methodology.md": "4324f2b4cef481114fcbcc77dd877ff9c5951f2aed77251bafe1d3e3e14bb14c",
+    "methodology.md": "26cef0055c48b8902621224dfd42c756e1861d826851c27e5700e5b48e497f47",
     "reference-account.json": "4b280a044d8d0dd25e3bf086df4871fc3d4e9b1469b4a0b107cc3c74b3e382da",
     "reference-run-1.json": "7a9253a6d0dfcf61dcaa46b848c469381eff9cc5ca5a0b1e44c8e48b2190dbb3",
     "reference-run-2.json": "edcf2b495d0f5c2a082abbdc4ca063022bdebbfd005db1c79dc8de5079e6d22a",
