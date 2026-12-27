@@ -9,7 +9,7 @@ import vm from 'node:vm';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const enginePath = 'public/labs/string/bow-engine.js';
-const baselineRef = process.env.STRING_GLISS_BASELINE || '51bdf8c';
+const baselineRef = process.env.STRING_GLISS_BASELINE || 'ecc884e';
 const beforeSource = execFileSync('git', ['show', `${baselineRef}:${enginePath}`], { cwd: repo, encoding: 'utf8' });
 const afterSource = readFileSync(new URL('../' + enginePath, import.meta.url), 'utf8');
 const load = source => {

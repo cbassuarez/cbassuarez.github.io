@@ -26,7 +26,7 @@ RUN cargo build --release --locked
 FROM python:3.14-alpine3.22 AS continuonet
 RUN apk add --no-cache git ffmpeg && pip install --no-cache-dir --only-binary :all: numpy==2.4.2
 WORKDIR /src
-ARG CONTINUONET_COMMIT=b084de7
+ARG CONTINUONET_COMMIT=21b9454
 RUN git clone -q --filter=blob:none --no-checkout https://github.com/cbassuarez/cbassuarez.github.io site \
  && cd site && git sparse-checkout set --no-cone /public/labs/continuonet/ && git checkout -q "$CONTINUONET_COMMIT"
 COPY continuonet/prepare.py continuonet/perform.py ./

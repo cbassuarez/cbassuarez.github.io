@@ -114,6 +114,6 @@ test('focus wiring preserves the selected pluck synthesis byte for byte', () => 
   assert.ok(body);
   assert.equal(createHash('sha256').update(body).digest('hex'),
     'ab1acf332b9653e2405bbc0f4f8ba50b3606b835977d6e4c5470f2b0ba01b0a3',
-    'The clean-pluck function selected at 51bdf8c remains unchanged');
+    'The clean-pluck function selected at ecc884e remains unchanged');
   assert.match(source, /compressor\.connect\(focusGain\);\s*focusGain\.connect\(audioCtx\.destination\);/);
 });
