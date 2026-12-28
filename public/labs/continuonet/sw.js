@@ -10,7 +10,7 @@ async function current(request, store) {
     if (answer.ok) await store.put(request, answer.clone());
     return answer;
   } catch (error) {
-    const kept = await store.match(request, { ignoreSearch: true });
+    const kept = await store.match(request, { ignoreSearch: request.mode === 'navigate' });
     if (kept) return kept;
     throw error;
   }

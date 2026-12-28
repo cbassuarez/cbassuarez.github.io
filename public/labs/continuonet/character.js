@@ -1,6 +1,6 @@
 // What kind of piece is this? Guessed from the bass, its figures and the seed. Any answer can be set by hand.
 // The weights and tempo ranges are editorial. The tempos are for listening: well under the pendulum marks of the 1700s.
-import { alterOf, barLength, midiOf, repeats, signature, stacks } from './music.js';
+import { alterOf, barLength, upbeat, midiOf, repeats, signature, stacks } from './music.js?v=e2d43e880efc';
 
 // byHand: too close to another genre to tell from a bass, so it is only ever chosen, never guessed.
 // names: French, Italian, Spanish. tempo: quarters per minute for each meter the genre is usually in.
@@ -60,7 +60,7 @@ function hear(piece) {
   const body = (repeated && piece.finish && piece.notes.length > 1 ? piece.notes.slice(0, -1) : piece.notes).reduce(
     (all, n) => (n.rest && all.length ? [...all.slice(0, -1), { ...all.at(-1), dur: all.at(-1).dur + n.dur }] : [...all, n]), []);
   const length = body.reduce((sum, n) => sum + n.dur, 0), figures = body.flatMap((n) => stacks(n.fig));
-  let t = 0;
+  let t = upbeat(piece);
   let first = 0, second = 0;                          // bars leaning on the first or the second of three beats
   const strong = [];                                  // degrees on the barlines
   for (const n of body) {

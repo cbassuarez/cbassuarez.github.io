@@ -1,15 +1,18 @@
-import { KEYS, LENGTHS, LETTERS, LONG, METERS, alterOf, barLength, chords, clean, forPlayer, inRange, keyAlter, layout, midiOf, repeats, restOf, signature, voicing, write } from './music.js';
+import { KEYS, LENGTHS, LETTERS, LONG, METERS, alterOf, barLength, chords, clean, forPlayer, inRange, keyAlter, layout, midiOf, repeats, restOf, signature, voicing, write } from './music.js?v=e2d43e880efc';
 import margin from './margins.js';
-import { ask, drop, hurry, request, spare, start, waiting } from './players.js?v=2';
+import { ask, drop, hurry, request, spare, start, waiting } from './players.js?v=e2d43e880efc';
 import NUMERALS from './numerals.js';
 import PENS from './pens.js';
-import { FIGURES_Y, SPACE, UNDER, castOff, cell, engrave, flourish, handNotes, handStaff, lineAt, stepAt } from './staff.js';
-import { Keyboard, Performance } from './audio.js';
-import { PRESETS } from './presets.js';
-import { BEGIN, explain, next } from './explain.js';
-import { CLOSING, FLORID, REGIONS, TIMING, characterOf, genreName } from './character.js';
-import { CHOICES, address, open } from './address.js';
-import { body as roundOf, fitting, heard, inWriting, last as lastRounds, pack, placed, strike, unpack } from './take.js';
+import { FIGURES_Y, SPACE, UNDER, castOff, cell, engrave, flourish, handNotes, handStaff, lineAt, stepAt } from './staff.js?v=e2d43e880efc';
+import { Keyboard, Performance } from './audio.js?v=e2d43e880efc';
+import { PRESETS } from './presets.js?v=e2d43e880efc';
+import { compact, credited, encode, expand, passage, route, sections, spliceNotes } from './repeats.js?v=e2d43e880efc';
+import { editRepeats } from './repeat_menu.js?v=e2d43e880efc';
+import { formOf, atStrain } from './form.js?v=e2d43e880efc';
+import { BEGIN, explain, next } from './explain.js?v=e2d43e880efc';
+import { CLOSING, FLORID, REGIONS, TIMING, characterOf, genreName } from './character.js?v=e2d43e880efc';
+import { CHOICES, address, open } from './address.js?v=e2d43e880efc';
+import { body as roundOf, fitting, heard, inWriting, last as lastRounds, pack, placed, strike, unpack } from './take.js?v=e2d43e880efc';
 
 const $ = (id) => document.getElementById(id);
 const staff = $('staff'), scroll = $('scroll'), field = $('figure'), status = $('status');
@@ -148,7 +151,7 @@ async function settle() {
   try {
     await navigator.serviceWorker.register(new URL('./sw.js', import.meta.url));
     const { active } = await navigator.serviceWorker.ready, here = new URL('.', import.meta.url).href;
-    const parts = ['worker.js', 'bridge.py', 'player.zip', 'instrument.json'].map((name) => here + name);
+    const parts = ['worker.js?v=e2d43e880efc', 'bridge.py?v=e2d43e880efc', 'player.zip?v=e2d43e880efc', 'instrument.json', 'organ_return.py?v=e2d43e880efc', 'repeats.js?v=e2d43e880efc', 'repeat_menu.js?v=e2d43e880efc', 'form.js?v=e2d43e880efc', 'source.js?v=e2d43e880efc', 'source.css?v=e2d43e880efc'].map((name) => here + name);
     active.postMessage([...new Set([location.href.split('#')[0], ...parts, ...window.performance.getEntriesByType('resource').map(({ name }) => name).filter((name) => name.startsWith(here))])]);
   } catch { /* The page works as well without it. */ }
 }
@@ -164,10 +167,12 @@ function prompt() {
   if (!opened) return shut();
   offer(news || performance || busy ? '' : sent && !taken ? 'sent' : !taken ? '' : taken.take === sent ? 'heard' : 'made');
   status.value = news || (performance ? (first && replaying === sent && sent ? 'This is the take you were sent. The upper staff shows the chords the player chose.'
-    : replaying ? 'This is the same take again.' : first ? 'The upper staff shows the chords the player has chosen. Each playing chooses again.' : playing())
+    : replaying ? 'This is the same take again.' : first && !whole?.form && !sections(piece).length ? 'The upper staff shows the chords the player has chosen. Each playing chooses again.' : playing())
     : !note ? BEGIN(keys)
       : note.rest ? 'This is a rest. Type a letter to put a note here.'
         : whole && !looking ? whole.by : lesson(keys));
+  if (whole && status.value === whole.by && (status.scrollHeight > status.clientHeight ||
+      status.scrollWidth > status.clientWidth)) status.value = phoneCredit(whole);
   // The time left is only to look at: a screen reader would have to say every change of it.
   if (news === LOADING) status.insertAdjacentHTML('beforeend', `<span aria-hidden="true">${left()}</span>`);
 }
@@ -224,7 +229,7 @@ async function replay(take) {
     audition.bus?.gain.setTargetAtTime(0, context.currentTime, 0.03);
     round = 1;
     const mine = performance = new Performance(board, {
-      onBass: (i, n) => { sounding = i; round = n; draw({ follow: true }); },
+      onBass: (i, n) => { performed = i; sounding = route(piece)?.[i] ?? i; round = n; draw({ follow: true }); },
       onNeed() {},
       onEnd: () => { if (performance === mine) { performance = replaying = null; taken ??= { all: null, take }; } sounding = -1; draw(); transport(); prepareSoon(); },
     });
@@ -243,11 +248,11 @@ async function replay(take) {
 let checking = 0;
 async function check() {
   const turn = checking += 1, count = piece.notes.length;
-  const { text, finish } = forPlayer(piece);
+  const map = route(piece), { text, finish } = forPlayer(expand(piece));
   if (!count) { unreadable = new Set(); return; }
   const flags = await ask({ kind: 'read', text: finish ? `${text} ${finish}` : text, key: piece.key }, { first: true });
   if (turn !== checking || !Array.isArray(flags)) return;
-  unreadable = new Set(flags.flatMap((ok, i) => (ok ? [] : [i])));
+  unreadable = new Set(flags.flatMap((ok, i) => (ok ? [] : [map?.[i] ?? i])));
   draw();
   if (unreadable.size) say('The player cannot read the figures marked with a question mark. Pick another chord there.');
   else if (news.startsWith('The player cannot')) say('');
@@ -256,23 +261,32 @@ async function check() {
 // `seed` is this playing. The piece's own seed only settles its character. With `lead`, the music goes on into two notes of the
 // next round. With one note, or none, the player slows down as if to end.
 function configuration({ of = piece, seed = of.seed, passes = of.passes || 4, lead = false } = {}) {
+  of = expand(of);
   const { text, finish, silent, hands, light } = forPlayer(of), [top, bottom] = of.meter.split('/').map(Number);
   // The player takes quarter meters as a count and the others as a signature.
-  const { bpm, region, florid, timing, closing } = characterOf(of);
+  const { bpm, region, florid, timing, closing, genre } = characterOf(of);
   const config = {
     text, key: of.key, meter: bottom === 4 && top < 5 ? top : of.meter, passes, seed, tries: 4, silent,
-    instrument: of.instrument, bpm, timing, closing, school: REGIONS[region].school, florid: of.ornaments ? florid : 0,
+    instrument: of.instrument, bpm, timing, closing, style: genre, school: REGIONS[region].school, florid: of.ornaments ? florid : 0,
   };
   if (lead) config.finish = text.split(' ').filter((note) => note !== '|').slice(0, 2).join(' ');
   else if (finish) config.finish = finish;
+  else if (of.finish && of.passes === 1 && of.notes.length > 1) {
+    const split = text.lastIndexOf(' ');
+    config.finish = text.slice(split + 1);
+    config.text = text.slice(0, split).replace(/ [|]$/, '');
+  }
   if (hands.length) config.hands = hands;
   if (light.length) config.light = light;
+  const form = formOf(of);
+  if (form) config.form = form;
   return config;
 }
 
 // ---- drawing ----
 const narrow = matchMedia('(max-width: 999px)'), phone = matchMedia('(max-width: 760px)'), close = matchMedia('(max-width: 1279px)');
-const box = $('note'), PIECES = Object.values(PRESETS).flat();
+const box = $('note'), originals = Object.values(PRESETS).flat();
+const PIECES = [...originals.map(compact), ...originals.filter(p => p.form?.kind === 'binary')];
 let zoom = 1, rows = 1, cast = null;
 function draw({ follow = false, opened = false } = {}) {
   // Each piece is cast off to fill the page when it is opened, and again for another window. Edits never change its size.
@@ -304,7 +318,7 @@ function draw({ follow = false, opened = false } = {}) {
     label('clear', 'clear', phone.matches ? 'Clear' : 'Clear all');
     $('length').value = lengthName(note.dur) || `${note.dur} quarter notes`;
     pick('dur', note.dur);
-    $('after').hidden = !repeats(piece) || piece.notes.length < 2 || selected !== piece.notes.length - 1 || Boolean(note.rest);
+    $('after').hidden = sections(piece).at(-1)?.to === piece.notes.length - 1 || !repeats(piece) || piece.notes.length < 2 || selected !== piece.notes.length - 1 || Boolean(note.rest);
     $('finish').checked = piece.finish;
     if (note.rest) $('chord').value = '';
   }
@@ -319,8 +333,9 @@ function draw({ follow = false, opened = false } = {}) {
   }
   $('clear').disabled = $('delete').disabled = $('play').disabled = blank;
   $('undo').disabled = !past.length;
-  const { text, finish } = write(piece);
-  whole = PIECES.find((p) => p.k === piece.key && p.m === piece.meter && p.b === text && (p.f ?? '') === (finish ?? ''));
+  whole = credited(matchPreset(PIECES, piece), piece);
+  $('repeat-menu').disabled = blank;
+  showSource($('preset-source'), whole);
   $('preset').value = whole?.name ?? '';
   paint();
   reveal();
@@ -415,6 +430,7 @@ function record() {
   written = [];
   $('keys-struck').innerHTML = '';
   const step = () => { if (performance !== mine) return; struck(from); follow = requestAnimationFrame(step); };
+  mine.finishWriting = () => { if (performance === mine) struck(from); };
   step();
 }
 function erase() { written = []; $('keys-struck').innerHTML = ''; }
@@ -424,7 +440,7 @@ const SHORT_NOTES = { auto: 'up to the player', micro: 'even', inegal: 'unequal'
 const FINAL = { key: 'follows the key', italian: 'has a major third', open: 'has no third' };
 const article = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
 function describe() {
-  const c = characterOf(piece), names = {
+  const c = characterOf(expand(piece)), names = {
     genre: (v) => article(genreName(v, c.region)), region: (v) => REGIONS[v].label.replace(/ \(.*/, '').replace('Mixed', 'mixed'), florid: (v) => (v === '0' ? 'no' : FLORID[v]),
     timing: (v) => SHORT_NOTES[v] ?? TIMING[v], closing: (v) => FINAL[v] ?? CLOSING[v],
   };
@@ -449,14 +465,16 @@ function changed({ hear = false, record = true, opened = false } = {}) {
   prepared?.cancel();
   prepared = null;
   // A piece cannot begin with a rest or save one for the end.
-  while (piece.notes[0]?.rest) { piece.notes.shift(); selected -= 1; }
+  while (piece.notes[0]?.rest) { spliceNotes(piece, 0, 1); selected -= 1; }
   if (!piece.notes.length || piece.notes.at(-1).rest) piece.finish = false;
+  if (piece.finish && sections(piece).at(-1)?.to === piece.notes.length - 1) piece.finish = false;
   if (selected < 0 && piece.notes.length) selected = 0;
   if (selected >= piece.notes.length) selected = piece.notes.length - 1;
   save();
   if (record) remember();
   checking += 1;
   draw({ follow: true, opened });
+  if ($('repeats').matches(':popover-open')) refreshRepeats();
   if (hear) audition();
   clearTimeout(changed.timer);
   changed.timer = setTimeout(check, 150);
@@ -476,10 +494,10 @@ function insert(step) {
   if (near?.rest) {
     // Fill the rest, up to the longest single note.
     const dur = LENGTHS.findLast((d) => d <= near.dur);
-    piece.notes.splice(selected, 1, { ...note, dur }, ...(near.dur > dur ? [restOf(near.dur - dur)] : []));
+    spliceNotes(piece, selected, 1, { ...note, dur }, ...(near.dur > dur ? [restOf(near.dur - dur)] : []));
     return changed({ hear: true });
   }
-  piece.notes.splice(selected + 1, 0, note);
+  spliceNotes(piece, selected + 1, 0, note);
   selected += 1;
   changed({ hear: true });
 }
@@ -513,16 +531,16 @@ function setLength(dur) {
   const next = () => piece.notes[at];
   if (next() && more < 0) {
     if (next().rest && !note.rest) piece.notes[at] = restOf(next().dur - more);
-    else piece.notes.splice(at, 0, restOf(-more));
+    else spliceNotes(piece, at, 0, restOf(-more));
   } else if (next()) {
     while (more > 0 && next()?.rest) {
       const used = Math.min(more, next().dur);
-      if (used === next().dur) piece.notes.splice(at, 1);
+      if (used === next().dur) spliceNotes(piece, at, 1);
       else piece.notes[at] = restOf(next().dur - used);
       more -= used;
     }
     const bar = barLength(piece.meter), spare = Math.ceil(more / bar - 1e-9) * bar - more;
-    if (next() && spare > 0) piece.notes.splice(at, 0, restOf(spare));
+    if (next() && spare > 0) spliceNotes(piece, at, 0, restOf(spare));
   }
   piece.notes[selected] = { ...note, dur };
   changed();
@@ -530,7 +548,7 @@ function setLength(dur) {
 function remove() {
   if (!piece.notes[selected]) return;
   if (selected === piece.notes.length - 1) piece.finish = false;
-  piece.notes.splice(selected, 1);
+  spliceNotes(piece, selected, 1);
   selected = Math.max(selected - 1, piece.notes.length ? 0 : -1);
   changed();
 }
@@ -656,6 +674,16 @@ staff.addEventListener('pointerup', (e) => {
 
 // ---- controls ----
 const option = (value, label = value) => new Option(label, value);
+function refreshRepeats() {
+  editRepeats(piece, whole, selected, () => {
+    looking = false;
+    changed();
+    say('');
+  });
+}
+$('repeats').addEventListener('beforetoggle', e => {
+  if (e.newState === 'open') refreshRepeats();
+});
 $('key').replaceChildren(...KEYS.map((k) => option(k, k.replace('b', '♭').replace('#', '♯').replace('m', '') + (k.endsWith('m') ? ' minor' : ' major'))));
 $('meter').replaceChildren(...METERS.map((m) => option(m)));
 $('passes').replaceChildren(...['until I stop it', 'once', 'twice', '3 times', '4 times', '5 times', '6 times', '7 times', '8 times'].map((t, i) => option(i, t)));
@@ -686,6 +714,7 @@ function row(id, name, items, choose) {
 function paint() {
   const found = seen().notes[Math.max(0, selected)], note = found && !found.rest ? found : { step: 22, acc: null, fig: '' }, down = 7 * Math.floor((note.step - 17) / 7), sig = signature(piece.key);
   const wide = $('choices').clientWidth - parseFloat(getComputedStyle($('choices')).paddingRight) - 1 - (narrow.matches ? 0 : 190), labels = [...document.querySelectorAll('#choices .choices label')], lengths = $('lengths').children.length;
+  if (wide <= 0) return;
   const columns = wide > 680 ? 12 : wide > 300 ? 6 : 4, across = phone.matches ? 4 : narrow.matches ? (piece.old ? 7 : 5) : lengths;
   const widths = { lengths: Math.min(116, Math.floor(wide / across)), figures: Math.min(140, Math.floor(wide / columns)) };
   $('lengths').style.setProperty('--columns', across);
@@ -787,7 +816,7 @@ field.addEventListener('focus', () => unfold(drawer = 'figures'));
 $('undo').addEventListener('click', undo);
 $('delete').addEventListener('click', remove);
 $('more').addEventListener('click', () => insert(seen().notes[Math.max(0, selected)].step));
-$('clear').addEventListener('click', () => { piece.notes = []; piece.finish = false; selected = -1; show(); changed(); });
+$('clear').addEventListener('click', () => { piece.notes = []; piece.sections = []; piece.finish = false; selected = -1; show(); changed(); });
 $('key').addEventListener('change', (e) => {
   // Notes keep their place on the staff, unless the new signature pushes one off the keyboard.
   const sig = signature(e.target.value);
@@ -802,9 +831,10 @@ $('instrument').addEventListener('change', (e) => { piece.instrument = e.target.
 $('old').addEventListener('change', (e) => { piece.old = e.target.value === '1'; show(); save(); remember(); draw(); inscribe(); });
 $('preset').addEventListener('change', (e) => {
   const p = PIECES.find(({ name }) => name === e.target.value);
-  if (!p) return;
+  if (!p) { e.target.value = whole?.name ?? ''; return; }
   const { instrument, ornaments, old, seed } = piece;
   const params = new URLSearchParams({ k: p.k, m: p.m, n: p.n ?? 0, s: seed, b: p.b, g: p.g });
+  if (p.ranges) params.set('z', encode(p.ranges));
   if (p.f) params.set('f', p.f);
   if (p.r) params.set('r', p.r);
   if (p.q) params.set('q', p.q);
@@ -835,6 +865,7 @@ $('bpm').addEventListener('change', (e) => {
 $('auto').addEventListener('click', () => { piece.set = {}; piece.ornaments = true; changed(); });
 
 // ---- transport ----
+let performed = -1;
 let context, prepared = null, later = null, ending = '', round = 0, performance = null, turns = 0, busy = false;
 // The context may be made before anything is pressed, to have the sounds ready. It is silent until then.
 const audio = () => (context ??= new AudioContext({ latencyHint: 'interactive' }));
@@ -888,6 +919,7 @@ function halt() {
   later = null;
   ending = '';
   const playing = performance;
+  if (playing?.finishJob) drop(playing.finishJob);
   if (playing) { if (replaying) taken ??= { all: null, take: replaying }; else keep(heard(playing, true)); }
   replaying = null;
   performance = null;
@@ -898,6 +930,9 @@ function halt() {
 }
 // What the line above the staff says while the player plays.
 function playing() {
+  const where = sections(piece).length || whole?.ranges
+    ? passage(piece, whole, performed) : atStrain(whole, sounding);
+  if (where && piece.passes === 1) return where;
   if (piece.passes === 1) return 'Playing. The shaded note is the bass you are hearing.';
   if (piece.passes) return `Round ${round} of ${piece.passes}.`;
   if (ending === 'last') return `Round ${round}, the last.`;
@@ -906,15 +941,38 @@ function playing() {
 // Every playing has a seed of its own.
 const fresh = () => 1 + Math.floor(Math.random() * 999998);
 const body = () => roundOf(piece);
-const seconds = () => piece.notes.slice(0, body()).reduce((sum, n) => sum + n.dur, 0) * 60 / characterOf(piece).bpm;
-// A long piece is worked out a stretch at a time. The opening is short, so that it can start soon. Every later stretch has one
-// round too many: the player leads into that round, and the next stretch starts in its place.
-function stretch(length, { left = piece.passes || Infinity, opening = false } = {}) {
-  const rounds = Math.min(left, 8, Math.max(1, Math.ceil(length / seconds()))), last = rounds === left, lead = opening && !last;
+const seconds = () => expand(piece).notes.slice(0, body()).reduce((sum, n) => sum + n.dur, 0) * 60 / characterOf(expand(piece)).bpm;
+// Keep the native audio clock and include any verified rest before all incoming events.
+function appendReading(mine, reading, options) {
+  const hand = reading.join29;
+  if (hand) {
+    const { last, count, rounds } = options;
+    if (hand.before !== (mine.history?.digest ?? null) || last !== hand.after.body.closed ||
+        hand.keep !== (last ? null : count * rounds) ||
+        !Number.isInteger(hand.pause_ms) || hand.pause_ms < 0 || hand.pause_ms > 80)
+      throw new Error('Out-of-order performance');
+    if (mine.history && mine.length < mine.now + 0.12) {
+      mine.closed = true;
+      say('The next round was late. Press Play to try again.');
+      return;
+    }
+    mine.history = hand.after;
+    const d = hand.pause_ms / 1000;
+    if (d) reading = { ...reading, length: reading.length + d, bass: reading.bass.map(t => t + d),
+      notes: reading.notes.map(([m,a,b,u]) => [m,a+d,b+d,u]) };
+  } else if (mine.history || !options.last) throw new Error('Missing hand history');
+  mine.add(reading, options);
+}
+function stretch(length, { left = piece.passes || Infinity, opening = false, after = null } = {}) {
+  if (opening && Number.isSafeInteger(left) && left > 1 && left <= 8 &&
+      (left - 1) * body() + expand(piece).notes.length <= 32) length = Infinity;
+  if (length !== Infinity) length = 4;
+  const rounds = Math.min(left, 8, Math.max(1, Math.ceil(length / seconds()))), last = rounds === left, lead = !last;
   const jobs = [], all = { rounds, last, took: 0 };
   all.result = new Promise((resolve) => {
     const attempt = () => {
-      const job = request({ kind: 'realize', config: configuration({ seed: fresh(), passes: last || lead ? rounds : rounds + 1, lead }) }, {
+      const job = request({ kind: 'realize', config: { ...configuration({ seed: fresh(), passes: rounds, lead }),
+        ...(!last || after ? { continuation: { after, keep: last ? null : body() * rounds } } : {}) } }, {
         first: Boolean(all.first),
         // Now and then the player gets stuck for a long time. If another is free, it tries other notes, and whoever is done first plays.
         onBegin: () => {
@@ -957,50 +1015,78 @@ async function play() {
     const first = prepared ??= stretch(10, { opening: true });
     first.hurry();
     let left = (piece.passes || Infinity) - first.rounds, tries = 0;
-    if (!first.last) later = stretch(12, { left });      // Short too, so that it is there in time.
     const result = await first.result;
     if (turn !== turns) return;
     prepared = null;
     if (result.error) {
       later?.cancel();
       console.warn(result.error);
-      if (Number.isInteger(result.note)) { unreadable.add(result.note); select(result.note); }
+      if (Number.isInteger(result.note)) { const i = route(piece)?.[result.note] ?? result.note; unreadable.add(i); select(i); }
       if (result.error !== 'offline') say(Number.isInteger(result.note) ? 'The player cannot play the figures marked with a question mark.' : 'The player found no way to play this. Try other figures, or press Play again.');
       return;
     }
+    if (!first.last) later = stretch(12, { left, after: result.join29.after });
     const board = keyboard(), count = body();
     const load = (reading) => board.load(new Set(reading.notes.map((note) => note[0])), reading.notes.some((note) => note[3]));
-    // A slow computer has the rest of a counted piece ready before it begins. An open-ended one can go round again while it waits.
-    if (later && piece.passes && first.took > 0.6 * result.bass[count * first.rounds]) await later.result;
+    // Give a slow counted continuation a head start without blocking playback indefinitely.
+    if (later && piece.passes && first.took > 0.6 * result.bass[count * first.rounds]) await Promise.race([later.result, new Promise(done => setTimeout(done, 6000))]);
     await awake;
     await load(result);
     if (turn !== turns) return;
     say('');
     audition.bus?.gain.setTargetAtTime(0, context.currentTime, 0.03);
-    const join = (reading, { rounds, last }) => {
-      performance.add(reading, { count, rounds, last });
-      if (piece.passes) performance.again = null;      // It was asked for a number of rounds.
-    };
+    const join = (reading, { rounds, last }) => appendReading(performance, reading, { count, rounds, last });
     let asked = false;
     round = 1;
     const more = async () => {
-      if (asked || ending || (!later && performance.length > performance.now + 30)) return;
+      // add() immediately calls tick(). Disable its repeat shortcut before
+      // returning, even if there is already a worker job in flight.
+      performance.again = null;
+      // A worker can disappear without ever resolving. Never wait in
+      // silence beyond the last committed key or invent a repeated hand.
+      if (!performance.closed && performance.now >= performance.length) {
+        performance.closed = true;
+        later?.cancel();
+        later = null;
+        if (performance.finishJob) drop(performance.finishJob);
+        ending = '';
+        say('The next round was late. Press Play to try again.');
+        return;
+      }
+      if (asked || ending || performance.closed) return;
       asked = true;
-      const next = later ??= stretch(30, { left }), reading = await next.result;
-      if (turn !== turns || performance.closed) return;
-      later = null;
-      if (ending) { asked = false; return; }
-      if (!reading.error) {
+      const mine = performance;
+      const active = () => turn === turns && mine === performance && !mine.closed && !ending;
+      try {
+        const next = later ??= stretch(12, { left, after: mine.history });
+        const reading = await next.result;
+        if (later === next) later = null;
+        if (!active()) return;
+        if (reading.error) {
+          if (++tries > 2) {
+            mine.closed = true;
+            say('The player could not continue. Press Play to try again.');
+          }
+          return;
+        }
         await load(reading);
-        if (turn !== turns || performance.closed) return;
+        // Keep just the imminent round committed for an open performance.
+        while (active() && !piece.passes && mine.length - mine.now > 2.7)
+          await new Promise(resolve => setTimeout(resolve, 90));
+        if (!active()) return;
+        tries = 0;
         left -= next.rounds;
         join(reading, next);
-      } else if (!piece.passes) join(result, first);   // If the player gets stuck, the opening comes round again.
-      else if ((tries += 1) > 2) join(result, { rounds: first.rounds, last: true });
-      asked = false;
+      } catch (error) {
+        if (active()) {
+          mine.closed = true;
+          say('The player could not continue. Press Play to try again.');
+          console.warn(error);
+        }
+      } finally { asked = false; }
     };
     performance = new Performance(board, {
-      onBass: (i, n) => { if (ending && performance?.closed && n === performance.rounds.length) ending = 'last'; sounding = i; round = n; draw({ follow: true }); },
+      onBass: (i, n) => { if (ending && performance?.closed && n === performance.rounds.length) ending = 'last'; performed = i; sounding = route(piece)?.[i] ?? i; round = n; draw({ follow: true }); },
       onNeed: more,
       onEnd: () => { if (performance) keep(heard(performance)); performance = null; ending = ''; sounding = -1; draw(); transport(); prepareSoon(); },
     });
@@ -1015,21 +1101,29 @@ async function play() {
 }
 // Finish the round in progress, then play one more that closes the piece.
 async function finishUp() {
-  if (!performance || ending) return;
+  if (!performance || ending || performance.closed) return;
   const turn = turns, mine = performance, count = body();
   ending = 'asked';
   later?.cancel();
   transport();
   for (let tries = 0; tries < 3; tries += 1) {
-    const result = await ask({ kind: 'realize', config: configuration({ seed: fresh(), passes: 1 }) }, { first: true });
+    mine.finishJob = request({ kind: 'realize', config: { ...configuration({ seed: fresh(), passes: 1 }),
+      continuation: { after: mine.history, keep: null } } }, { first: true });
+    const result = await mine.finishJob.result;
+    mine.finishJob = null;
+    if (mine.closed || performance !== mine) return;
     if (turn !== turns) return;
     if (result.error) continue;
     await mine.instrument.load(new Set(result.notes.map((note) => note[0])), result.notes.some((note) => note[3]));
-    if (turn === turns) mine.end(result, count);
+    if (turn === turns && performance === mine && !mine.closed) appendReading(mine, result, { count, rounds: 1, last: true });
     return;
   }
-  ending = '';
-  transport();
+  if (performance === mine) {
+    mine.closed = true;
+    ending = '';
+    say('The player could not finish this round. Press Play to try again.');
+    transport();
+  }
 }
 async function toggle() {
   if (!opened) return undefined;
@@ -1121,3 +1215,5 @@ boot();
 check();
 
 export { configuration, ask, piece };
+
+import { matchPreset, showSource, phoneCredit } from './source.js?v=e2d43e880efc';

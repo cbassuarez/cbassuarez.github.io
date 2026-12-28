@@ -18,20 +18,24 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ContinuoNet", "url": "https://cbassuarez.com/labs/continuonet/", "description": "Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.", "image": "https://cbassuarez.com/labs/continuonet/preview.png", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "keywords": "figured bass, basso continuo, thoroughbass, realization, neural network, harpsichord, organ", "creator": {"@type": "Person", "name": "seb suarez", "url": "https://cbassuarez.com/"}}</script>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="modulepreload" href="./script.js?v=4">
-  <link rel="modulepreload" href="./music.js">
+  <link rel="modulepreload" href="./script.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./music.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./repeats.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./repeat_menu.js?v=e2d43e880efc">
   <link rel="modulepreload" href="./margins.js">
-  <link rel="modulepreload" href="./players.js?v=2">
-  <link rel="modulepreload" href="./parts.js">
+  <link rel="modulepreload" href="./players.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./parts.js?v=e2d43e880efc">
   <link rel="modulepreload" href="./numerals.js">
   <link rel="modulepreload" href="./pens.js">
-  <link rel="modulepreload" href="./staff.js">
-  <link rel="modulepreload" href="./audio.js">
-  <link rel="modulepreload" href="./presets.js">
-  <link rel="modulepreload" href="./explain.js">
-  <link rel="modulepreload" href="./character.js">
-  <link rel="modulepreload" href="./address.js">
-  <link rel="modulepreload" href="./take.js">
+  <link rel="modulepreload" href="./staff.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./audio.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./presets.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./form.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./source.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./explain.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./character.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./address.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./take.js?v=e2d43e880efc">
   <link rel="modulepreload" href="./figures.js">
   <link rel="modulepreload" href="./glyphs.js">
   <link rel="modulepreload" href="./ink.js">
@@ -120,6 +124,18 @@
     #beside > * { grid-area: 1 / 1; }
     #setting { line-height: 34px; white-space: nowrap; }
     #setting span { white-space: nowrap; }
+    #repeat-menu { margin-left: 14px; vertical-align: middle; }
+    #repeats { inset: min(25vh, 160px) auto auto max(var(--margin), calc(50vw - 218px)); width: min(436px, calc(100vw - 2 * var(--margin))); max-height: 70dvh; overflow: auto; }
+    #repeats p { margin: 4px 0 10px; line-height: 1.25; }
+    #repeat-list > * { display: flex; align-items: center; gap: 9px; min-height: 38px; }
+    #repeat-list input { width: 18px; height: 18px; accent-color: var(--pen); margin: 0; }
+    #repeat-list button { color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
+    #repeat-new { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; }
+    #repeat-new label { white-space: nowrap; }
+    @media (max-width: 999px), (min-width: 1280px) and (max-width: 1859px) {
+      #repeat-menu { margin-left: 6px; min-width: 30px; }
+      #repeat-menu .w > span { display: none; }
+    }
     #setting.away { visibility: hidden; }
     #during { display: flex; gap: 22px; }
     /* Fields are as wide as their longest choice, so that choosing never moves the words around them. */
@@ -253,7 +269,7 @@
     @keyframes wheel { to { transform: rotate(360deg); } }
 
     /* Smaller windows have smaller creatures, all still to one size, and then fewer of them. */
-    @media (max-width: 1519px), (max-height: 859px) { :root { --k: .3; } }
+    @media (max-width: 1599px), (max-height: 859px) { :root { --k: .3; } }
     @media (max-width: 1359px), (max-height: 779px) { :root { --k: .26; } }
     @media (max-height: 719px) { :root { --k: .2; } #intro { max-width: none; } }
     /* A long line about a bass turns before it reaches the leg of the servant. */
@@ -265,6 +281,10 @@
     @media (max-height: 719px) { #top p span { display: none; } }
     @media (max-width: 999px) and (max-height: 859px) { #intro span { display: none; } }
     @media (max-width: 1379px) { #top p, .tray { display: none; } #preset { width: 168px; } }
+    @media (min-width: 1280px) and (max-width: 1479px) {
+      .tray { display: none; }
+      #preset { width: 124px; }
+    }
     @media (max-width: 1359px) { #length { display: none; } #lengthDrawer { flex: none; } #lengths label { font-size: 13px; } }
     @media (max-width: 1279px) { #more .w { min-width: 0; } }
     /* The creatures and their signs change places. */
@@ -370,6 +390,7 @@
     }
     @media (max-width: 349px) { #status { min-height: 20px; } #top { grid-template: 'title' auto 'choose' auto 'play' auto 'beside' auto 'back' auto 'status' auto / 1fr; } #choose { align-items: flex-start; } #back { grid-area: back; place-self: start; } #which, .tiles { flex: 1 0 100%; } .tiles { justify-content: flex-start; } #tabs, .drawer { flex-wrap: wrap; } #setting span { white-space: normal; } }
   </style>
+<link rel="stylesheet" href="./source.css?v=e2d43e880efc">
 </head>
 <body aria-busy="true">
   <div id="top">
@@ -377,14 +398,15 @@
     <h1>ContinuoNet</h1>
     <p>A recurrent neural network that realizes figured bass, trained by imitation, then by reinforcement on its own playing. <span>Each chord is sampled given the keys already down, and kept only if a hand can play it.</span></p>
     <div id="choose" inert>
-      <label data-art="tray"><span class="say">Start from</span><select id="preset" aria-label="Start from"><option value="">a bass</option></select><span class="art tray" aria-hidden="true" style="--w:511;--h:318;--at:146"><span><img class="plate" src="margins/tray-plate.webp" alt="" draggable="false"><img class="base" src="margins/tray-base.webp" alt="" draggable="false"></span></span></label>
+      <div id="preset-choice"><label data-art="tray"><span class="say">Start from</span><select id="preset" aria-label="Start from"><option value="">a bass</option></select><span class="art tray" aria-hidden="true" style="--w:511;--h:318;--at:146"><span><img class="plate" src="margins/tray-plate.webp" alt="" draggable="false"><img class="base" src="margins/tray-base.webp" alt="" draggable="false"></span></span></label>
+      <a id="preset-source" hidden target="_blank" rel="noopener noreferrer">Source</a></div>
       <label data-art="king"><span class="art king stands" aria-hidden="true" style="--w:370;--h:321;--at:321"><span><img class="base" src="margins/king-base.webp" alt="" draggable="false"><img class="jaw" src="margins/king-jaw.webp" alt="" draggable="false"></span></span><span class="say">Instrument</span><select id="instrument" aria-label="Instrument"><option value="organ">organ</option><option value="harpsichord">harpsichord</option></select></label>
     </div>
   </header>
   <div id="transport" inert>
     <button id="play" type="button" data-art="piper" disabled data-shown="play Play"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.18 .08L.92 .5L.18 .92Z"></path></svg><span>Play</span></span><span class="art piper" aria-hidden="true" style="--w:692;--h:481;--at:321"><span><img class="base" src="margins/piper-base.webp" alt="" draggable="false"><img class="drone" src="margins/piper-drone.webp" alt="" draggable="false"><img class="bag" src="margins/piper-bag.webp" alt="" draggable="false"></span></span></button>
     <div id="beside">
-      <div id="setting">in <select id="key" aria-label="Key"><option value="C">C major</option><option value="G">G major</option><option value="D">D major</option><option value="A">A major</option><option value="E">E major</option><option value="F">F major</option><option value="Bb">B♭ major</option><option value="Eb">E♭ major</option><option value="Am">A minor</option><option value="Em">E minor</option><option value="Bm">B minor</option><option value="F#m">F♯ minor</option><option value="Dm">D minor</option><option value="Gm">G minor</option><option value="Cm">C minor</option><option value="Fm">F minor</option></select> and <select id="meter" aria-label="Meter"><option value="4/4">C (4/4)</option><option value="2/2">₵ (2/2)</option><option value="2/4">2 (2/4)</option><option value="3/4">3 (3/4)</option><option value="3/2">3/2</option><option value="3/8">3/8</option><option value="6/8">6 (6/8)</option><option value="6/4">6/4</option><option value="12/8">12/8</option></select> time, <span><select id="passes" aria-label="How many times"><option value="0">until I stop it</option><option value="1">once</option><option value="2">twice</option><option value="3">3 times</option><option value="4">4 times</option><option value="5">5 times</option><option value="6">6 times</option><option value="7">7 times</option><option value="8">8 times</option></select></span></div>
+      <div id="setting">in <select id="key" aria-label="Key"><option value="C">C major</option><option value="G">G major</option><option value="D">D major</option><option value="A">A major</option><option value="E">E major</option><option value="F">F major</option><option value="Bb">B♭ major</option><option value="Eb">E♭ major</option><option value="Am">A minor</option><option value="Em">E minor</option><option value="Bm">B minor</option><option value="F#m">F♯ minor</option><option value="Dm">D minor</option><option value="Gm">G minor</option><option value="Cm">C minor</option><option value="Fm">F minor</option></select> and <select id="meter" aria-label="Meter"><option value="4/4">C (4/4)</option><option value="2/2">₵ (2/2)</option><option value="2/4">2 (2/4)</option><option value="3/4">3 (3/4)</option><option value="3/2">3/2</option><option value="3/8">3/8</option><option value="6/8">6 (6/8)</option><option value="6/4">6/4</option><option value="12/8">12/8</option></select> time, <span><select id="passes" aria-label="Whole piece" title="Whole piece"><option value="0">until I stop it</option><option value="1">once</option><option value="2">twice</option><option value="3">3 times</option><option value="4">4 times</option><option value="5">5 times</option><option value="6">6 times</option><option value="7">7 times</option><option value="8">8 times</option></select><button id="repeat-menu" type="button" class="does" aria-label="Repeat signs" title="Repeat signs" popovertarget="repeats"><span class="w"><svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M8 0h4v20H8zM5 0h1.4v20H5zm8.6 0H15v20h-1.4z"/><circle cx="2" cy="7" r="1.6"/><circle cx="2" cy="13" r="1.6"/><circle cx="18" cy="7" r="1.6"/><circle cx="18" cy="13" r="1.6"/></svg><span>Repeats</span></span></button></span></div>
       <div id="during" hidden>
         <button id="stop" class="does" type="button" data-icon="stop" disabled data-shown="stop Stop"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.14 .14H.86V.86H.14Z"></path></svg><span>Stop</span></span></button>
         <button id="last" class="does" type="button" data-icon="flag" disabled data-shown="flag Last round"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.16 .02H.28V.98H.16ZM.28 .08H.95L.74 .32L.95 .56H.28Z"></path></svg><span>Last round</span></span></button>
@@ -484,6 +506,16 @@
     })();
   </script>
 
+  <section id="repeats" class="sheet" popover aria-labelledby="repeat-title">
+    <div class="title"><h2 id="repeat-title">Repeat signs</h2><button type="button" class="does" data-icon="clear" popovertarget="repeats" popovertargetaction="hide">Close</button></div>
+    <p>Play each marked section twice. The count beside Play applies to the whole piece.</p>
+    <div id="repeat-list"></div>
+    <div id="repeat-new">
+      <label>From <select id="repeat-from" aria-label="First bass note"></select></label>
+      <label>through <select id="repeat-to" aria-label="Last bass note"></select></label>
+      <button type="button" id="repeat-add" class="does" data-icon="add">Add repeat</button>
+    </div>
+  </section>
   <section id="manner" class="sheet" popover aria-labelledby="mannerTitle">
     <div class="title"><h2 id="mannerTitle">Style and notation</h2><button type="button" class="does" data-icon="clear" popovertarget="manner" popovertargetaction="hide">Close</button></div>
     <p class="sentence">Play it like <select id="genre" aria-label="Type of piece"></select> in the <select id="region" aria-label="National style"></select> style, with <select id="florid" aria-label="Amount of ornament"></select> ornaments, at <input id="bpm" type="number" min="30" max="200" step="1" aria-label="Quarter notes a minute"> quarter notes a minute. Short notes are <span><select id="timing" aria-label="Short notes"></select>.</span> The final chord <span><select id="closing" aria-label="Final chord"></select>.</span></p>
@@ -537,10 +569,11 @@
     <p>The type of piece sets the speed and how much ornament to expect. The national style sets the ornaments themselves: François Couperin's for French, Girolamo Diruta's (around 1600) for Italian and Tomás de Santa María's (1565) for Spanish. The tempo ranges are this page's own suggestions.</p>
     <p>The line above the staff says what each figure asks for. It begins where Guillaume-Gabriel Nivers does in <a href="https://www.robertkelleyphd.com/home/nivers.pdf">L'Art d'accompagner sur la basse continue</a> (1689), with the third, fifth and octave of a plain note, and agrees with 28 of the 32 columns in the table of figures in Johann David Heinichen's <a href="https://archive.org/details/dergeneralbassin00hein_0">Der General-Bass in der Composition</a> (1728).</p>
     <p>The first visit downloads up to 20 MB. The player is then kept on your device, so later visits start sooner and need no connection. The basses under Start from name their sources when you choose one. Those from <a href="https://www.mutopiaproject.org/">Mutopia</a> were read from editions by Nicolas Sceaux, Hajo Dezelski and other contributors, under Creative Commons licenses. Your music is kept in this page's address, so copying the address copies the piece.</p>
-    <p>Models adapted from <a href="https://hdl.handle.net/11234/1-5963">ACoRD</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>) and <a href="https://github.com/jcdevaney/TAVERN">TAVERN</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with <a href="https://github.com/cbassuarez/continuo/blob/main/player/SOURCES.md">full credits and changes</a>. The player's models are shared for noncommercial use, and the credits list the other scores and recordings behind them. Harpsichord and organ recordings from the <a href="https://versilian-studios.com/vcsl/">Versilian Community Sample Library</a>, CC0. Music symbols from <a href="https://github.com/steinbergmedia/bravura">Bravura</a>, SIL Open Font License. The historical staff uses its white mensural signs. The knot at the end of the settings is redrawn from page 121 of Jean-Henry d'Anglebert's <a href="https://gallica.bnf.fr/ark:/12148/bpt6k1280279x">Pièces de clavecin</a> (1689), and the historical clefs, meter signs and figures are traced from his own, several of each because he cut every one by hand.</p>
+    <p>Models adapted from <a href="https://hdl.handle.net/11234/1-5963">ACoRD</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>) and <a href="https://github.com/jcdevaney/TAVERN">TAVERN</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a <a href="https://huggingface.co/cbassuarez/ContinuoNet">model card</a> and <a href="https://github.com/cbassuarez/continuonet/blob/main/player/SOURCES.md">full credits and changes</a>. Original ContinuoNet code is licensed under <a href="./LICENSE-APACHE-2.0.txt">Apache 2.0</a>. The ACoRD-derived keyboard models and demonstrations are for noncommercial use. Harpsichord and organ recordings from the <a href="https://versilian-studios.com/vcsl/">Versilian Community Sample Library</a>, CC0. Music symbols from <a href="https://github.com/steinbergmedia/bravura">Bravura</a>, SIL Open Font License. The historical staff uses its white mensural signs. The knot at the end of the settings is redrawn from page 121 of Jean-Henry d'Anglebert's <a href="https://gallica.bnf.fr/ark:/12148/bpt6k1280279x">Pièces de clavecin</a> (1689), and the historical clefs, meter signs and figures are traced from his own, several of each because he cut every one by hand.</p>
     <p>The figures on the buttons are line endings from the <a href="https://www.metmuseum.org/art/collection/search/470309">Hours of Jeanne d'Evreux</a>, painted by Jean Pucelle in Paris about 1324 to 1328 and now in The Met Cloisters. They were lifted from the museum's public domain photographs, and some of the limbs were cut free so that they can move.</p>
+    <p>For Lully’s <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1652">Phaéton</a> and <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=935">Armide</a>, the basses and figures come from Nicolas Sceaux’s Mutopia editions (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). Phaéton supplies the Chaconne and the opening strains of the Bourrée and Marche. Both dances have new second strains. The Bourrée begins with its pickup. The Passacaille from Armide omits the octave drops at cadences. The linked edition of <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=765">Le Bourgeois gentilhomme</a> is by Nicolas Sceaux (<a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>).</p>
     <div id="flourish"></div>
   </section>
-  <script type="module" src="./script.js?v=4" onerror="document.getElementById('status').textContent = 'The page could not load. Reload it to try again.'"></script>
+  <script type="module" src="./script.js?v=e2d43e880efc" onerror="document.getElementById('status').textContent = 'The page could not load. Reload it to try again.'"></script>
 </body>
 </html>

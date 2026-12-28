@@ -27,11 +27,24 @@ export const nameOf = (note, sig) => LETTERS[note.step % 7] + SIGN[alterOf(note,
 
 const token = (note, sig) => (note.rest ? 'r' : nameOf(note, sig) + (note.fig ? ':' + note.fig : '')) + '*' + note.dur;
 
-export function write(piece) {
+export function upbeat(piece) {
+  const bar = barLength(piece.meter);
+  const body = piece.finish && piece.notes.length > 1 ? piece.notes.slice(0, -1) : piece.notes;
+  let time = 0, head = 0;
+  for (const n of body) {
+    time += n.dur;
+    if (!n.barAfter) continue;
+    if (!head) head = time;
+    if (head >= bar || (time - head) % bar) return 0;
+  }
+  return head && time >= 2 * bar && !(time % bar) ? bar - head : 0;
+}
+
+export function write(piece, start = upbeat(piece)) {
   const sig = signature(piece.key), bar = barLength(piece.meter);
-  const final = piece.finish && repeats(piece) && piece.notes.length > 1;
+  const final = piece.finish && (start || repeats(piece)) && piece.notes.length > 1;
   const body = final ? piece.notes.slice(0, -1) : piece.notes;
-  let t = 0, text = '';
+  let t = start, text = '';
   body.forEach((note, i) => {
     if (i) text += Math.abs(t / bar - Math.round(t / bar)) < 1e-9 ? ' | ' : ' ';
     text += token(note, sig);
@@ -61,12 +74,12 @@ export function forPlayer(piece) {
     last = parts.at(-1).text === '_' ? '' : parts.at(-1).text;
     return { ...note, fig: parts.length === 1 ? last : parts.map((p) => p.text).join('-') };
   });
-  return { ...write({ ...piece, notes }), silent, hands, light };
+  return { ...write({ ...piece, notes }, upbeat(piece)), silent, hands, light };
 }
 
 export function parse(text, key) {
   const sig = signature(key);
-  return text.replace(/\|/g, ' ').split(/\s+/).filter(Boolean).map((word) => {
+  const notes = text.replace(/\|/g, ' ').split(/\s+/).filter(Boolean).map((word) => {
     const r = word.match(/^r\*([\d.]+)$/), whole = (d, most) => d >= 0.25 && d <= most && Number.isInteger(d * 4);
     if (r && whole(Number(r[1]), 64)) return restOf(Number(r[1]));
     const m = word.match(/^([A-G])([#b]?)([1-5])(?::([^*]+))?\*([\d.]+)$/);
@@ -76,6 +89,13 @@ export function parse(text, key) {
     if (!inRange(note, sig)) throw new Error('Out of range ' + word);
     return note;
   });
+  // Keep boundaries with the preceding note so duration edits re-evaluate them.
+  let at = 0;
+  if (!text.trimStart().startsWith('|')) for (const bar of text.split('|').slice(0, -1)) {
+    at += bar.split(/\s+/).filter(Boolean).length;
+    if (at && at < notes.length) notes[at - 1].barAfter = true;
+  }
+  return notes;
 }
 
 // The bass doubled comes first, unless its octave is what the figure names.

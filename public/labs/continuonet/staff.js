@@ -1,9 +1,10 @@
 // Engraves one bass staff, in modern or in historical signs. Distances are in staff spaces until the last moment.
+import { sections } from './repeats.js?v=e2d43e880efc';
 import G from './glyphs.js';
 import N from './numerals.js';
 import S from './signs.js';
 import { HAIR, inked, ruled, swelled, wet } from './ink.js';
-import { alterOf, barLength, keyAlter, layout, repeats, signature } from './music.js';
+import { alterOf, barLength, upbeat, keyAlter, layout, repeats, signature } from './music.js?v=e2d43e880efc';
 
 export const SPACE = 13;
 export const MIDDLE = 22;                         // D3, the middle line
@@ -216,19 +217,37 @@ function opening(piece, first) {
     x += 1.6 * (wide - 1);
   }
   x += 2.4;
-  if (repeats(piece)) { out += thick(x) + bars(x + 0.9) + colon(x + 1.4); x += 2; }
+  if (outerSigns(piece)) { out += thick(x) + bars(x + 0.9) + colon(x + 1.4); x += 2; }
   return { out, x: x + 1, meterAt };
 }
 const thick = (at) => rect(at, TOP, 0.5, 4), colon = (at) => glyph('dot', at, STAFF - 0.5) + glyph('dot', at, STAFF + 0.5);
+
+// The whole-piece pass control stays independent of written repeats.
+const outerSigns = (piece) => repeats(piece) && !sections(piece).length;
+// Place the heavy stroke at the same horizontal position on both staves. At
+// a shared boundary the second sign borrows it from the first, unless wrapped.
+function repeatSign({ x, start, joined, boundary }, upper = false) {
+  const at = x / SPACE / (upper ? SMALL : 1), top = upper ? HAND : TOP;
+  const thin = start ? at + 0.9 : at - 0.5, dots = start ? at + 1.4 : at - 1.3;
+  let ink = joined ? '' : rect(at, top, 0.5, 4);
+  ink += old ? rect(thin, top - 0.12, 0.1, 4.24) : rect(thin, top, 0.16, 4);
+  ink += glyph('dot', dots, top + 1.5) + glyph('dot', dots, top + 2.5);
+  return `<g data-${upper ? 'hand' : ''}repeat="${start ? 'start' : 'end'}" data-boundary="${boundary}">${ink}</g>`;
+}
 
 // The music as a row of parts, each with its natural width: the notes (cut where a barline cuts them), the barlines,
 // the sign before a saved last note, and the end.
 function partsOf(piece) {
   const sig = signature(piece.key), bar = barLength(piece.meter), last = piece.notes.length - 1;
-  const final = piece.finish && repeats(piece) && last > 0 ? last : -1, all = [];
-  let t = 0, accidentals = new Map();
+  const ranges = sections(piece), starts = new Set(ranges.map((s) => s.from)), stops = new Set(ranges.map((s) => s.to));
+  const final = piece.finish && (repeats(piece) || upbeat(piece)) && last > 0 ? last : -1, all = [];
+  let t = upbeat(piece), accidentals = new Map();
   piece.notes.forEach((note, i) => {
-    if (i === final) { all.push({ kind: 'final', i, wide: 2.4 }); t = 0; accidentals = new Map(); }
+    if (i === final) {
+      if (!stops.has(i - 1)) all.push({ kind: 'final', i, wide: 2.4 });
+      t = upbeat(piece); accidentals.clear();
+    }
+    if (starts.has(i)) { all.push({ kind: 'forward', i, wide: 2.9 }); accidentals.clear(); }
     const alter = alterOf(note, sig), { rest } = note;
     let left = note.dur, first = true;
     while (left > 1e-9) {
@@ -240,11 +259,15 @@ function partsOf(piece) {
       all.push({ kind: 'note', i, d, from: note.dur - left, first, filled, signed, lead, wide: lead + (rest ? 2.6 + 1.2 * Math.sqrt(d) : Math.max(2.6 + 2.2 * Math.sqrt(d), figures.length * gap(figures))) });
       if (!rest) accidentals.set(note.step, alter);
       left -= d; t += d; first = false;
-      const ends = left <= 1e-9 && (i === last || i === final - 1);
+      const ends = left <= 1e-9 && (i === last || i === final - 1 || stops.has(i) || starts.has(i + 1));
       if (Math.abs(t / bar - Math.round(t / bar)) < 1e-9 && !ends) { all.push({ kind: 'bar', i, wide: 1.2 }); accidentals = new Map(); }
     }
+    if (stops.has(i)) {
+      all.push({ kind: 'back', i, wide: starts.has(i + 1) || i === last ? 1.9 : 2.8 });
+      accidentals.clear();
+    }
   });
-  all.push({ kind: 'end', i: last, wide: 1.5 });
+  if (!stops.has(last)) all.push({ kind: 'end', i: last, wide: 1.5 });
   return all;
 }
 
@@ -264,7 +287,9 @@ export function breaks(all, measure, starts) {
     return 0.4 + 6 * loose ** 2 + (inside ? (old ? 3 : 8) : 0);
   };
   for (let b = 0; b < count; b += 1) {
-    if (b < count - 1 && all[b + 1].kind !== 'note' && !(all[b + 1].kind === 'final' && all[b].kind === 'bar')) continue;
+    // A closing sign travels with its last note, an opening with its first.
+    if (all[b].kind === 'forward') continue;
+    if (b < count - 1 && all[b + 1].kind !== 'forward' && all[b + 1].kind !== 'note' && !(all[b + 1].kind === 'final' && all[b].kind === 'bar')) continue;
     for (let a = 0; a <= b; a += 1) {
       if (a && !best[a - 1]) continue;
       const total = (a ? best[a - 1].total : 0) + cost(a, b);
@@ -304,7 +329,7 @@ export function castOff(piece, wide, high) {
 }
 export function engrave(piece, { selected, sounding, unreadable, ghost, width: least = 1200, tight = 1, airy = 0, systems = 1, pitch = PITCH }) {
   old = Boolean(piece.old);
-  const all = partsOf(piece), first = opening(piece, true), later = opening(piece, false), repeated = repeats(piece), sig = signature(piece.key);
+  const all = partsOf(piece), first = opening(piece, true), later = opening(piece, false), repeated = outerSigns(piece), sig = signature(piece.key);
   const measure = least / SPACE, spans = piece.notes.length ? breaks(all, measure * tight, [first.x, later.x]) : [[0, 0]];
   const columns = [], lines = [];
   let out = '', before = 0;
@@ -317,11 +342,17 @@ export function engrave(piece, { selected, sounding, unreadable, ghost, width: l
     const spread = end ? Math.min(before, Math.max(0, (measure - start.x - natural - ROOM) / (total || 1))) : Math.max(0, room / total);
     before = spread;
     let x = start.x, body = start.out, behind = '', group = '', at = -1, previous = null, done = null;
-    const barlines = [], close = () => { if (group) body += `<g data-${columns[at]?.line === row ? 'note' : 'more'}="${at}">${group}</g>`; group = ''; };
+    const turns = [], barlines = [], close = () => { if (group) body += `<g data-${columns[at]?.line === row ? 'note' : 'more'}="${at}">${group}</g>`; group = ''; };
     if (row && parts[0]?.from > 0) previous = -1;                  // a tie arrives from the line above
     for (const part of parts) {
       if (part.i !== at && part.kind === 'note') { close(); at = part.i; previous = part.from > 0 ? previous : null; }
-      if (part.kind === 'final') { close(); body += colon(x - 0.6) + bars(x + 0.2) + thick(x + 0.7); barlines.push(n(x + 0.2)); x += part.wide; }
+      if (part.kind === 'forward' || part.kind === 'back') {
+        close();
+        const start = part.kind === 'forward', joined = start && part !== parts[0] && turns.at(-1)?.boundary === part.i;
+        const turn = { start, joined, boundary: start ? part.i : part.i + 1, x: joined ? turns.at(-1).x : n(x + (start ? 0 : 1.3)) };
+        turns.push(turn); body += repeatSign(turn); x += part.wide;
+      }
+      else if (part.kind === 'final') { close(); body += (repeated ? colon(x - 0.6) : '') + bars(x + 0.2) + thick(x + 0.7); barlines.push(n(x + 0.2)); x += part.wide; }
       else if (part.kind === 'bar') { group += bars(x); barlines.push(n(x)); x += part.wide; }
       else if (part.kind === 'end') { close(); done = x + 0.4; x += part.wide; }
       else {
@@ -360,18 +391,21 @@ export function engrave(piece, { selected, sounding, unreadable, ghost, width: l
       }
     }
     close();
-    if (piece.notes.length && end) {
+    if (!end && parts.at(-1)?.kind === 'note' && all[b + 1].kind === 'forward') {
+      body += bars(x); barlines.push(n(x));
+    }
+    if (piece.notes.length && end && done !== null) {
       const shut = repeated && !all.some((p) => p.kind === 'final');
       body += (shut ? colon(done - 0.7) : '') + bars(done) + thick(done + 0.5);
       // The custos shows which note comes next: here the first, and at the end of a line the one below.
       if (old && shut && done + 3.5 < measure) body += glyph('custos', done + 1.6, y(piece.notes[0].step ?? MIDDLE), 0.8);
-    } else if (piece.notes.length && old) {
+    } else if (piece.notes.length && !end && old) {
       const next = piece.notes[all.slice(b + 1).find((p) => p.kind === 'note').i];
       if (!next.rest) body += glyph('custos', measure - 1.75, y(next.step), 0.8);
     }
     if (ghost?.line === row) body += `<g opacity=".35">${glyph(old ? 'mblack' : 'black', ghost.x / SPACE - 0.59, y(ghost.step))}</g>`;
     for (let i = 0; i < 5; i += 1) body += line(TOP + i, measure);
-    lines.push({ barlines, meterAt: row ? null : n(first.meterAt), end: done === null ? null : n(done), behind, body });
+    lines.push({ turns, barlines, meterAt: row ? null : n(first.meterAt), end: done === null ? null : n(done), behind, body });
   });
   // The rest of the page is ruled and left empty, ready to be written on.
   while (lines.length < systems) {
@@ -419,7 +453,7 @@ const high = (step) => HAND + 4 - (step - 30) / 2;
 export function handStaff(piece, { width, lines, pitch }) {
   old = Boolean(piece.old);
   const sig = signature(piece.key), w = width / SPACE / SMALL, at = (px) => px / SPACE / SMALL;
-  return lines.map(({ barlines, meterAt, end, spare }, row) => {
+  return lines.map(({ turns, barlines, meterAt, end, spare }, row) => {
     let out = '', x = at(0.6 * SPACE);
     for (let i = 0; i < 5; i += 1) out += (old ? rect(0, HAND + i - HAIR / 2, w, HAIR) : rect(0, HAND + i - 0.065, w, 0.13));
     if (spare) return `<g opacity=".45" transform="translate(0 ${row * pitch}) scale(${SMALL})">${out}</g>`;
@@ -427,6 +461,7 @@ export function handStaff(piece, { width, lines, pitch }) {
     x = at(4.1 * SPACE);
     for (let i = 0; i < Math.abs(sig); i += 1) { const name = sign(Math.sign(sig)); out += glyph(name, x, high(TREBLE[Math.sign(sig)][i])); x += old ? G[name].w + 0.15 : 1.05; }
     if (old && meterAt !== null) out += meter(piece, at(meterAt), HAND + 2, 23).out;
+    for (const turn of turns) out += repeatSign(turn, true);
     for (const px of barlines) out += rect(at(px), HAND, 0.12, 4);
     if (end !== null) out += rect(at(end), HAND, 0.12, 4) + rect(at(end) + 0.55, HAND, 0.5, 4);
     return `<g transform="translate(0 ${row * pitch}) scale(${SMALL})">${out}</g>`;

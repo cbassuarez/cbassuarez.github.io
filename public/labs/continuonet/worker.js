@@ -1,5 +1,5 @@
 // Runs the Python player away from the page so typing never waits for it.
-import { NUMPY, PYODIDE, SIZES } from './parts.js';
+import { NUMPY, PYODIDE, SIZES } from './parts.js?v=e2d43e880efc';
 
 const sum = Object.values(SIZES).reduce((all, [bytes]) => all + bytes, 0), got = {};
 let told = 0;
@@ -25,7 +25,7 @@ const lost = (name, why) => { if (SIZES[name] && name !== NUMPY) postMessage({ f
 // Python fetches its own parts, and a copy of each is counted as it comes in.
 const plain = self.fetch.bind(self);
 self.fetch = async (...request) => {
-  const name = String(request[0]?.url ?? request[0]).split('/').pop(), answer = await plain(...request).catch((error) => { lost(name, error); throw error; });
+  const name = new URL(request[0]?.url ?? request[0], self.location).pathname.split('/').pop(), answer = await plain(...request).catch((error) => { lost(name, error); throw error; });
   if (!answer.ok) lost(name, answer.status);
   if (answer.ok && answer.body && SIZES[name] && !(name in got)) { got[name] = 0; count(answer.clone().body, name).catch(() => {}); }
   return answer;
@@ -35,15 +35,22 @@ const ready = (async () => {
   // Pyodide would ask for numpy last, and hand it over in one piece. Fetched now, it comes with the rest and is in the cache by then.
   const numpy = fetch(PYODIDE + NUMPY).then((answer) => answer.arrayBuffer()).catch(() => {});
   const { loadPyodide } = await import(PYODIDE + 'pyodide.mjs');
-  const archive = fetch(new URL('./player.zip', import.meta.url));
-  const bridge = fetch(new URL('./bridge.py', import.meta.url));
+  const archive = fetch(new URL('./player.zip?v=e2d43e880efc', import.meta.url));
+  const bridge = fetch(new URL('./bridge.py?v=e2d43e880efc', import.meta.url));
   const py = await loadPyodide({ indexURL: PYODIDE });
   tell(1);
   await numpy;
   await py.loadPackage('numpy');
   for (const r of [await archive, await bridge]) if (!r.ok) throw new Error(`${r.url} ${r.status}`);
-  py.unpackArchive(await (await archive).arrayBuffer(), 'zip', { extractDir: '/player' });
+  const bytes = await (await archive).arrayBuffer();
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const hash = Array.from(digest, n => n.toString(16).padStart(2, '0')).join('');
+  if (hash !== '83c36fb0ada0b8db32fcabeb294490c05c0130bd9c6615272fef6ae52bfca919') throw new Error('Wrong ContinuoNet archive');
+  py.unpackArchive(bytes, 'zip', { extractDir: '/player' });
   py.FS.writeFile('/player/bridge.py', await (await bridge).text());
+  const organ = await fetch(new URL('./organ_return.py?v=e2d43e880efc', import.meta.url));
+  if (!organ.ok) throw new Error('Cannot load organ registration');
+  py.FS.writeFile('/player/organ_return.py', await organ.text());
   py.runPython("import sys,os\nsys.path.insert(0,'/player')\nos.chdir('/player')\nimport bridge");
   return py.pyimport('bridge');
 })();

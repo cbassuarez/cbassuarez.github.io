@@ -1,0 +1,26 @@
+#preset-choice { position: relative; display: flex; align-items: center; gap: 10px; }
+#preset-source { font-size: 15px; line-height: 26px; text-underline-offset: 3px; }
+@media (min-width: 1280px) {
+  #preset-source { position: absolute; left: 70px; bottom: 40px; font-size: 14px; line-height: 20px; padding-top: 4px; }
+}
+/* Reserve the credit column even when the selected bass has no source. */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  #preset-choice { display: grid; grid-template-columns: auto 3em; }
+}
+/* The credit replaces “Start from” beside the selector at tablet sizes. */
+@media (min-width: 761px) and (max-width: 999px) {
+  #preset-choice .say, #preset-source { position: absolute; right: calc(100% + 10px); bottom: auto; font-size: 15px; }
+}
+@media (max-width: 999px) {
+  #preset-source { order: -1; line-height: 38px; }
+  #preset-choice:has(a[href]) .say { display: none; }
+}
+/* Leave the full row to the piper and both menus on narrow phones. */
+@media (min-width: 350px) and (max-width: 460px) {
+  #preset-choice { position: static; }
+  #preset-source { position: absolute; top: 10px; left: calc(var(--margin) + 10em); line-height: 32px; }
+}
+/* At high zoom the menus start at the left edge. */
+@media (max-width: 349px) {
+  #preset-source { order: 0; }
+}

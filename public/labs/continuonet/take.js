@@ -1,11 +1,12 @@
 // A take is what was heard: the keys struck, and when. It is small enough for an address, and plays without the player.
-import { midiOf, signature, spell, voicing, write } from './music.js';
+import { midiOf, signature, spell, voicing, write } from './music.js?v=e2d43e880efc';
 
 const STEP = 200;                                  // times are kept to 5 ms
 const VERSION = 1, LONGEST = 600, MOST = 6000;     // seconds, and keys struck
 
 // How many of the piece's notes make a round. The last may be saved for the very end.
-export const body = (piece) => piece.notes.length - (write(piece).finish ? 1 : 0);
+import { expand, project } from './repeats.js?v=e2d43e880efc';
+export const body = (piece) => expand(piece).notes.length - (write(piece).finish ? 1 : 0);
 
 export function pack({ notes, bass, length, rounds }) {
   const out = [VERSION, rounds], put = (v) => { let x = Math.max(0, v); while (x > 127) { out.push((x & 127) | 128); x >>>= 7; } out.push(x); };
@@ -68,15 +69,21 @@ export const fitting = ({ starts, end }, most) => Math.max(1, starts.filter((t) 
 // ---- the realization, written out as it is played ----
 // Each bass note keeps the keys last struck over it, until the bass comes round to it again. `from` is how far the writing has got.
 export function strike(written, from, { notes, bass, length, now }, piece) {
+  bass = project(bass, piece, from);
   const sig = signature(piece.key);
   let changed = false;
-  while (from.bass + 1 < bass.length && bass[from.bass + 1][0] <= now + 0.02) {
-    from.bass += 1;
-    const [, i] = bass[from.bass];
-    if (i === 0) written.forEach((column) => column?.forEach((mark) => { mark.past = true; }));
-    written[i] = [];
-    changed = true;
-  }
+  // A single frame can span several bass changes or even a repeat. Merge by onset.
+  const advance = (time) => {
+    while (from.bass + 1 < bass.length && bass[from.bass + 1][0] <= time + 0.02) {
+      from.bass += 1;
+      const [, i] = bass[from.bass], previous = bass[from.bass - 1]?.[1];
+      if (i <= previous) {
+        for (let j = i; j <= previous; j++) written[j]?.forEach((mark) => { mark.past = true; });
+      }
+      written[i] = [];
+      changed = true;
+    }
+  };
   // Where a moment falls: in which bass note, and how far through it.
   const place = (t, k) => {
     while (k + 1 < bass.length && bass[k + 1][0] <= t && bass[k + 1][1] > bass[k][1]) k += 1;
@@ -84,6 +91,7 @@ export function strike(written, from, { notes, bass, length, now }, piece) {
     return [bass[k][1], Math.min(1, Math.max(0, (t - bass[k][0]) / (next - bass[k][0])))];
   };
   while (from.note < notes.length && notes[from.note][1] <= now) {
+    advance(notes[from.note][1]);
     const [m, on, off] = notes[from.note], k = from.bass, i = bass[k]?.[1], under = piece.notes[i];
     from.note += 1;
     if (!under) continue;
@@ -93,13 +101,13 @@ export function strike(written, from, { notes, bass, length, now }, piece) {
     written[i].push({ m, on: place(on, k), off: place(off, k), step, alter, sign: given || shown ? null : alter });
     changed = true;
   }
+  advance(now);
   return changed;
 }
 // A whole take at once, as it stands when it has ended.
 export function inWriting(take, piece) {
   const written = [], from = { bass: -1, note: 0 }, count = body(piece), stay = count * take.rounds;
   const bass = take.bass.map((t, i) => [t, i < stay ? i % count : count]), notes = [...take.notes].sort((a, b) => a[1] - b[1]);
-  for (const [t] of bass.slice(1)) strike(written, from, { ...take, notes, bass, now: t - 0.021 }, piece);
   strike(written, from, { ...take, notes, bass, now: take.length }, piece);
   return written;
 }
