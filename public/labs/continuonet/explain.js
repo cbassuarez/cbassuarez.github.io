@@ -1,6 +1,6 @@
 // Says what a figure asks for, over the bass note it stands under, and what to do next on a first visit.
 // The order is that of the French tutors of 1689: a plain note has its third, fifth and octave, and a figure changes that.
-import { LETTERS, alterOf } from './music.js?v=e2d43e880efc';
+import { LETTERS, alterOf } from './music.js?v=1a07b437a9e7';
 import { layout, realize } from './figures.js';
 
 const INTERVALS = { 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'octave', 9: 'ninth' };

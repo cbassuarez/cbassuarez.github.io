@@ -1,10 +1,10 @@
 // Engraves one bass staff, in modern or in historical signs. Distances are in staff spaces until the last moment.
-import { sections } from './repeats.js?v=e2d43e880efc';
+import { sections } from './repeats.js?v=1a07b437a9e7';
 import G from './glyphs.js';
 import N from './numerals.js';
 import S from './signs.js';
 import { HAIR, inked, ruled, swelled, wet } from './ink.js';
-import { alterOf, barLength, upbeat, keyAlter, layout, repeats, signature } from './music.js?v=e2d43e880efc';
+import { alterOf, barLength, upbeat, keyAlter, layout, repeats, signature } from './music.js?v=1a07b437a9e7';
 
 export const SPACE = 13;
 export const MIDDLE = 22;                         // D3, the middle line

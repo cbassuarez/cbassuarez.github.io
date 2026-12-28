@@ -1,6 +1,6 @@
 // What kind of piece is this? Guessed from the bass, its figures and the seed. Any answer can be set by hand.
 // The weights and tempo ranges are editorial. The tempos are for listening: well under the pendulum marks of the 1700s.
-import { alterOf, barLength, upbeat, midiOf, repeats, signature, stacks } from './music.js?v=e2d43e880efc';
+import { alterOf, barLength, upbeat, midiOf, repeats, signature, stacks } from './music.js?v=1a07b437a9e7';
 
 // byHand: too close to another genre to tell from a bass, so it is only ever chosen, never guessed.
 // names: French, Italian, Spanish. tempo: quarters per minute for each meter the genre is usually in.

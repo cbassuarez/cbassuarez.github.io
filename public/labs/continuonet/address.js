@@ -1,7 +1,7 @@
 // The piece, kept in the address.
-import { decode, encode, sections } from './repeats.js?v=e2d43e880efc';
-import { KEYS, METERS, parse, write } from './music.js?v=e2d43e880efc';
-import { CLOSING, FLORID, GENRES, REGIONS, TIMING } from './character.js?v=e2d43e880efc';
+import { decode, encode, sections } from './repeats.js?v=1a07b437a9e7';
+import { KEYS, METERS, parse, write } from './music.js?v=1a07b437a9e7';
+import { CLOSING, FLORID, GENRES, REGIONS, TIMING } from './character.js?v=1a07b437a9e7';
 
 const START = { k: 'C', m: '4/4', n: '0', s: '71102', b: '', f: '' };           // an empty staff
 export const CHOICES = { genre: GENRES, region: REGIONS, florid: FLORID, timing: TIMING, closing: CLOSING };

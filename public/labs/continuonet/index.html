@@ -18,24 +18,24 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ContinuoNet", "url": "https://cbassuarez.com/labs/continuonet/", "description": "Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.", "image": "https://cbassuarez.com/labs/continuonet/preview.png", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "keywords": "figured bass, basso continuo, thoroughbass, realization, neural network, harpsichord, organ", "creator": {"@type": "Person", "name": "seb suarez", "url": "https://cbassuarez.com/"}}</script>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="modulepreload" href="./script.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./music.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./repeats.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./repeat_menu.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./script.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./music.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./repeats.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./repeat_menu.js?v=1a07b437a9e7">
   <link rel="modulepreload" href="./margins.js">
-  <link rel="modulepreload" href="./players.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./parts.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./players.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./parts.js?v=1a07b437a9e7">
   <link rel="modulepreload" href="./numerals.js">
   <link rel="modulepreload" href="./pens.js">
-  <link rel="modulepreload" href="./staff.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./audio.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./presets.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./form.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./source.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./explain.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./character.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./address.js?v=e2d43e880efc">
-  <link rel="modulepreload" href="./take.js?v=e2d43e880efc">
+  <link rel="modulepreload" href="./staff.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./audio.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./presets.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./form.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./source.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./explain.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./character.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./address.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./take.js?v=1a07b437a9e7">
   <link rel="modulepreload" href="./figures.js">
   <link rel="modulepreload" href="./glyphs.js">
   <link rel="modulepreload" href="./ink.js">
@@ -389,8 +389,40 @@
       #note, #choices { flex: none; overflow: visible; }
     }
     @media (max-width: 349px) { #status { min-height: 20px; } #top { grid-template: 'title' auto 'choose' auto 'play' auto 'beside' auto 'back' auto 'status' auto / 1fr; } #choose { align-items: flex-start; } #back { grid-area: back; place-self: start; } #which, .tiles { flex: 1 0 100%; } .tiles { justify-content: flex-start; } #tabs, .drawer { flex-wrap: wrap; } #setting span { white-space: normal; } }
+    /* During a performance, give the editor's space to the music. */
+    body.listening { height: 100dvh; min-height: 0; overflow: hidden; }
+    .listening :is(#choose, #setting, #back, #note, footer) { display: none; }
+    .listening #top { grid-template: 'title title' 44px 'play beside' 48px 'status status' auto / auto 1fr; column-gap: 12px; }
+    .listening #follow { grid-area: 1 / 1 / 2 / -1; place-self: start end; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
+    .listening #beside { margin: 0; place-self: center end; }
+    .listening #during { gap: 16px; }
+    .listening #status { grid-area: status; margin: 8px 0 0; height: auto; line-height: 20px; white-space: normal; }
+    .listening #scroll { flex: 1 1 0; min-height: 0; margin-top: 4px; touch-action: pan-y pinch-zoom; overscroll-behavior-y: contain; user-select: none; -webkit-user-select: none; }
+    .listening #staff { pointer-events: none; }
+    /* Keep the editor selection, including its underline, out of every playback view. */
+    #staff.playing :is([data-selected], [data-selected] + rect) { display: none; }
+    @media (max-width: 479px) {
+      .listening #top { grid-template-columns: 1fr auto; }
+      .listening #top:has(#last:not([hidden])) .piper { display: none; }
+    }
+    @media (max-width: 359px) {
+      .listening #play .w { width: 92px; padding-left: 8px; font-size: 21px; }
+      .listening #during, .listening #during .w { gap: 6px; }
+      .listening .piper { display: none; }
+    }
+    @media (min-width: 616px) and (max-height: 540px) {
+      .listening #top { grid-template: 'title play beside follow' 48px 'status status status status' auto / auto auto auto 1fr; column-gap: 18px; }
+      .listening #follow { grid-area: follow; }
+      .listening :is(h1, #follow) { align-self: center; padding: 0; }
+      .listening .piper { display: none; }
+      .listening #status { margin-top: 4px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .listening :is(#note, footer) { opacity: 0; translate: 0 12px; pointer-events: none;
+        transition: opacity .16s ease-out, translate .16s ease-in, display .16s allow-discrete; }
+    }
   </style>
-<link rel="stylesheet" href="./source.css?v=e2d43e880efc">
+<link rel="stylesheet" href="./source.css?v=1a07b437a9e7">
 </head>
 <body aria-busy="true">
   <div id="top">
@@ -404,6 +436,7 @@
     </div>
   </header>
   <div id="transport" inert>
+    <button type="button" id="follow" aria-controls="scroll" aria-label="Follow music" hidden>Follow</button>
     <button id="play" type="button" data-art="piper" disabled data-shown="play Play"><span class="w"><svg viewBox="0 0 1 1" aria-hidden="true" fill="currentColor"><path d="M.18 .08L.92 .5L.18 .92Z"></path></svg><span>Play</span></span><span class="art piper" aria-hidden="true" style="--w:692;--h:481;--at:321"><span><img class="base" src="margins/piper-base.webp" alt="" draggable="false"><img class="drone" src="margins/piper-drone.webp" alt="" draggable="false"><img class="bag" src="margins/piper-bag.webp" alt="" draggable="false"></span></span></button>
     <div id="beside">
       <div id="setting">in <select id="key" aria-label="Key"><option value="C">C major</option><option value="G">G major</option><option value="D">D major</option><option value="A">A major</option><option value="E">E major</option><option value="F">F major</option><option value="Bb">B♭ major</option><option value="Eb">E♭ major</option><option value="Am">A minor</option><option value="Em">E minor</option><option value="Bm">B minor</option><option value="F#m">F♯ minor</option><option value="Dm">D minor</option><option value="Gm">G minor</option><option value="Cm">C minor</option><option value="Fm">F minor</option></select> and <select id="meter" aria-label="Meter"><option value="4/4">C (4/4)</option><option value="2/2">₵ (2/2)</option><option value="2/4">2 (2/4)</option><option value="3/4">3 (3/4)</option><option value="3/2">3/2</option><option value="3/8">3/8</option><option value="6/8">6 (6/8)</option><option value="6/4">6/4</option><option value="12/8">12/8</option></select> time, <span><select id="passes" aria-label="Whole piece" title="Whole piece"><option value="0">until I stop it</option><option value="1">once</option><option value="2">twice</option><option value="3">3 times</option><option value="4">4 times</option><option value="5">5 times</option><option value="6">6 times</option><option value="7">7 times</option><option value="8">8 times</option></select><button id="repeat-menu" type="button" class="does" aria-label="Repeat signs" title="Repeat signs" popovertarget="repeats"><span class="w"><svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M8 0h4v20H8zM5 0h1.4v20H5zm8.6 0H15v20h-1.4z"/><circle cx="2" cy="7" r="1.6"/><circle cx="2" cy="13" r="1.6"/><circle cx="18" cy="7" r="1.6"/><circle cx="18" cy="13" r="1.6"/></svg><span>Repeats</span></span></button></span></div>
@@ -574,6 +607,6 @@
     <p>For Lully’s <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1652">Phaéton</a> and <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=935">Armide</a>, the basses and figures come from Nicolas Sceaux’s Mutopia editions (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). Phaéton supplies the Chaconne and the opening strains of the Bourrée and Marche. Both dances have new second strains. The Bourrée begins with its pickup. The Passacaille from Armide omits the octave drops at cadences. The linked edition of <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=765">Le Bourgeois gentilhomme</a> is by Nicolas Sceaux (<a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>).</p>
     <div id="flourish"></div>
   </section>
-  <script type="module" src="./script.js?v=e2d43e880efc" onerror="document.getElementById('status').textContent = 'The page could not load. Reload it to try again.'"></script>
+  <script type="module" src="./script.js?v=1a07b437a9e7" onerror="document.getElementById('status').textContent = 'The page could not load. Reload it to try again.'"></script>
 </body>
 </html>

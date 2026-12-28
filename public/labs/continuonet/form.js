@@ -1,7 +1,7 @@
 // The address and the staff contain exactly what will be played, including each return.
 // Only recover a plan on an exact written match. Editing a note cannot leave a stale jump.
-import { write } from './music.js?v=e2d43e880efc';
-import { PRESETS } from './presets.js?v=e2d43e880efc';
+import { write } from './music.js?v=1a07b437a9e7';
+import { PRESETS } from './presets.js?v=1a07b437a9e7';
 
 const forms = new Map();
 for (const preset of Object.values(PRESETS).flat()) {

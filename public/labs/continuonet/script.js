@@ -1,18 +1,18 @@
-import { KEYS, LENGTHS, LETTERS, LONG, METERS, alterOf, barLength, chords, clean, forPlayer, inRange, keyAlter, layout, midiOf, repeats, restOf, signature, voicing, write } from './music.js?v=e2d43e880efc';
+import { KEYS, LENGTHS, LETTERS, LONG, METERS, alterOf, barLength, chords, clean, forPlayer, inRange, keyAlter, layout, midiOf, repeats, restOf, signature, voicing, write } from './music.js?v=1a07b437a9e7';
 import margin from './margins.js';
-import { ask, drop, hurry, request, spare, start, waiting } from './players.js?v=e2d43e880efc';
+import { ask, drop, hurry, request, spare, start, waiting } from './players.js?v=1a07b437a9e7';
 import NUMERALS from './numerals.js';
 import PENS from './pens.js';
-import { FIGURES_Y, SPACE, UNDER, castOff, cell, engrave, flourish, handNotes, handStaff, lineAt, stepAt } from './staff.js?v=e2d43e880efc';
-import { Keyboard, Performance } from './audio.js?v=e2d43e880efc';
-import { PRESETS } from './presets.js?v=e2d43e880efc';
-import { compact, credited, encode, expand, passage, route, sections, spliceNotes } from './repeats.js?v=e2d43e880efc';
-import { editRepeats } from './repeat_menu.js?v=e2d43e880efc';
-import { formOf, atStrain } from './form.js?v=e2d43e880efc';
-import { BEGIN, explain, next } from './explain.js?v=e2d43e880efc';
-import { CLOSING, FLORID, REGIONS, TIMING, characterOf, genreName } from './character.js?v=e2d43e880efc';
-import { CHOICES, address, open } from './address.js?v=e2d43e880efc';
-import { body as roundOf, fitting, heard, inWriting, last as lastRounds, pack, placed, strike, unpack } from './take.js?v=e2d43e880efc';
+import { FIGURES_Y, SPACE, UNDER, castOff, cell, engrave, flourish, handNotes, handStaff, lineAt, stepAt } from './staff.js?v=1a07b437a9e7';
+import { Keyboard, Performance } from './audio.js?v=1a07b437a9e7';
+import { PRESETS } from './presets.js?v=1a07b437a9e7';
+import { compact, credited, encode, expand, passage, route, sections, spliceNotes } from './repeats.js?v=1a07b437a9e7';
+import { editRepeats } from './repeat_menu.js?v=1a07b437a9e7';
+import { formOf, atStrain } from './form.js?v=1a07b437a9e7';
+import { BEGIN, explain, next } from './explain.js?v=1a07b437a9e7';
+import { CLOSING, FLORID, REGIONS, TIMING, characterOf, genreName } from './character.js?v=1a07b437a9e7';
+import { CHOICES, address, open } from './address.js?v=1a07b437a9e7';
+import { body as roundOf, fitting, heard, inWriting, last as lastRounds, pack, placed, strike, unpack } from './take.js?v=1a07b437a9e7';
 
 const $ = (id) => document.getElementById(id);
 const staff = $('staff'), scroll = $('scroll'), field = $('figure'), status = $('status');
@@ -151,7 +151,7 @@ async function settle() {
   try {
     await navigator.serviceWorker.register(new URL('./sw.js', import.meta.url));
     const { active } = await navigator.serviceWorker.ready, here = new URL('.', import.meta.url).href;
-    const parts = ['worker.js?v=e2d43e880efc', 'bridge.py?v=e2d43e880efc', 'player.zip?v=e2d43e880efc', 'instrument.json', 'organ_return.py?v=e2d43e880efc', 'repeats.js?v=e2d43e880efc', 'repeat_menu.js?v=e2d43e880efc', 'form.js?v=e2d43e880efc', 'source.js?v=e2d43e880efc', 'source.css?v=e2d43e880efc'].map((name) => here + name);
+    const parts = ['worker.js?v=1a07b437a9e7', 'bridge.py?v=1a07b437a9e7', 'player.zip?v=1a07b437a9e7', 'instrument.json', 'organ_return.py?v=1a07b437a9e7', 'repeats.js?v=1a07b437a9e7', 'repeat_menu.js?v=1a07b437a9e7', 'form.js?v=1a07b437a9e7', 'source.js?v=1a07b437a9e7', 'source.css?v=1a07b437a9e7'].map((name) => here + name);
     active.postMessage([...new Set([location.href.split('#')[0], ...parts, ...window.performance.getEntriesByType('resource').map(({ name }) => name).filter((name) => name.startsWith(here))])]);
   } catch { /* The page works as well without it. */ }
 }
@@ -166,7 +166,7 @@ function prompt() {
   const first = performance && done.played === performance && performance.now < 8 && !ending;
   if (!opened) return shut();
   offer(news || performance || busy ? '' : sent && !taken ? 'sent' : !taken ? '' : taken.take === sent ? 'heard' : 'made');
-  status.value = news || (performance ? (first && replaying === sent && sent ? 'This is the take you were sent. The upper staff shows the chords the player chose.'
+  status.value = news || (listening && performance ? listeningStatus() : performance ? (first && replaying === sent && sent ? 'This is the take you were sent. The upper staff shows the chords the player chose.'
     : replaying ? 'This is the same take again.' : first && !whole?.form && !sections(piece).length ? 'The upper staff shows the chords the player has chosen. Each playing chooses again.' : playing())
     : !note ? BEGIN(keys)
       : note.rest ? 'This is a rest. Type a letter to put a note here.'
@@ -283,6 +283,53 @@ function configuration({ of = piece, seed = of.seed, passes = of.passes || 4, le
   return config;
 }
 
+// A touch on the score belongs to the browser until Stop or the end of the take.
+const handset = matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 999px) and (max-height: 540px)');
+const followMusic = $('follow');
+let listening = false;
+function listen() {
+  const active = handset.matches && Boolean(performance || busy);
+  if (active === listening) return;
+  listening = active;
+  press = ghost = null;
+  followMusic.hidden = true;
+  if (active) {
+    for (const sheet of document.querySelectorAll(':popover-open')) sheet.hidePopover();
+    if (![$('play'), $('stop'), $('last')].includes(document.activeElement)) $('play').focus({ preventScroll: true });
+  }
+  box.inert = document.querySelector('footer').inert = active;
+  staff.setAttribute('tabindex', active ? '-1' : '0');
+  staff.setAttribute('role', active ? 'img' : 'application');
+  if (active) {
+    staff.removeAttribute('aria-describedby');
+    scroll.setAttribute('tabindex', '0');
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', 'Score');
+  } else {
+    staff.setAttribute('aria-describedby', 'keys');
+    for (const name of ['tabindex', 'role', 'aria-label']) scroll.removeAttribute(name);
+  }
+  document.body.classList.toggle('listening', active);
+  if (!active) requestAnimationFrame(() => { if (!listening) draw({ follow: true }); });
+}
+handset.addEventListener('change', listen);
+function listeningStatus() {
+  if (context.state !== 'running') return 'Paused.';
+  if (replaying) return replaying === sent ? 'Playing the shared take.' : 'Replaying this take.';
+  if (piece.passes === 1 && !sections(piece).length && !whole?.form) return 'Playing.';
+  return playing();
+}
+// A swipe detaches the score. Do not steal it back on the next bass attack.
+function browse() {
+  if (listening && scroll.scrollHeight > scroll.clientHeight + 1) followMusic.hidden = false;
+}
+for (const event of ['touchmove', 'wheel']) scroll.addEventListener(event, browse, { passive: true });
+followMusic.addEventListener('click', () => {
+  followMusic.hidden = true;
+  $('play').focus({ preventScroll: true });
+  draw({ follow: true });
+});
+
 // ---- drawing ----
 const narrow = matchMedia('(max-width: 999px)'), phone = matchMedia('(max-width: 760px)'), close = matchMedia('(max-width: 1279px)');
 const box = $('note'), originals = Object.values(PRESETS).flat();
@@ -342,13 +389,13 @@ function draw({ follow = false, opened = false } = {}) {
   describe();
   prompt();
   if (opened) scroll.scrollTo({ top: 0, behavior: 'instant' });
-  else if (follow) {
+  else if (follow && followMusic.hidden) {
     // Turn to the line in question, unless it can be seen already.
     const row = columns[sounding >= 0 ? sounding : selected]?.line, top = row * cast.pitch * zoom, bottom = top + cast.pitch * zoom;
     if (row !== undefined && (top < scroll.scrollTop - 1 || bottom > scroll.scrollTop + scroll.clientHeight + 1)) scroll.scrollTo({ top, behavior: calm.matches ? 'auto' : 'smooth' });
   }
 }
-new ResizeObserver(() => draw()).observe(scroll);
+new ResizeObserver(() => draw({ follow: listening && sounding >= 0 })).observe(scroll);
 
 // ---- motion ----
 // Every drawing replaces the last one. What moved travels from where it was, so that the eye can follow: the shading to
@@ -571,6 +618,10 @@ function toFigures(text) {
 document.addEventListener('keydown', (e) => {
   if (!opened) return;
   const at = e.target;
+  if (listening && e.key !== 'Escape' && e.key !== ' ') {
+    if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(e.key)) browse();
+    return;
+  }
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') { undo(); e.preventDefault(); return; }
   if (e.key === 'Escape' && document.querySelector(':popover-open')) return;
   if (e.metaKey || e.ctrlKey || e.altKey || at.matches('select, input:not([type=radio], [type=checkbox])')) return;
@@ -638,6 +689,7 @@ function hit({ x, line }) {
 }
 const onStaff = (y) => y > 0 && y < FIGURES_Y;
 staff.addEventListener('pointerdown', (e) => {
+  if (listening) return;
   const at = locate(e), i = hit(at);
   if (at.y < 0) return;                             // the player's own staff
   press = { ...at, i, step: piece.notes[i]?.step, moved: false };
@@ -647,6 +699,7 @@ staff.addEventListener('pointerdown', (e) => {
   select(i);
 });
 staff.addEventListener('pointermove', (e) => {
+  if (listening) return;
   const at = locate(e);
   if (press?.i >= 0 && onStaff(press.y) && !piece.notes[press.i]?.rest) {
     const step = press.step - Math.round((at.y - press.y) / (SPACE / 2));
@@ -662,6 +715,7 @@ staff.addEventListener('pointermove', (e) => {
 staff.addEventListener('pointerleave', () => { if (ghost) { ghost = null; draw(); } });
 staff.addEventListener('pointercancel', () => { press = null; });
 staff.addEventListener('pointerup', (e) => {
+  if (listening) return;
   const at = locate(e), was = press;
   press = null;
   if (!was || Math.abs(at.x - was.x) > 8) return;
@@ -877,6 +931,7 @@ function wake() {
 const keyboards = {};
 const keyboard = () => (keyboards[piece.instrument] ??= new Keyboard(audio(), piece.instrument));
 function transport() {
+  listen();
   const on = performance && context.state === 'running';
   label('play', on ? 'pause' : 'play', on ? 'Pause' : 'Play');
   $('play').dataset.on = Boolean(on);
@@ -884,6 +939,7 @@ function transport() {
   const during = Boolean(performance || busy);
   if (!during && $('during').contains(document.activeElement)) $('play').focus({ preventScroll: true });
   $('during').hidden = !during;
+  staff.classList.toggle('playing', during);
   $('setting').classList.toggle('away', during);
   $('last').hidden = piece.passes !== 0 || Boolean(replaying);
   $('last').disabled = !performance || Boolean(ending);
@@ -1216,4 +1272,4 @@ check();
 
 export { configuration, ask, piece };
 
-import { matchPreset, showSource, phoneCredit } from './source.js?v=e2d43e880efc';
+import { matchPreset, showSource, phoneCredit } from './source.js?v=1a07b437a9e7';

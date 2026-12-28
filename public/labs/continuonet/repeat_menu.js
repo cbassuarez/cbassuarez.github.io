@@ -1,5 +1,5 @@
-import { sections, sameRange, overlaps, writable } from './repeats.js?v=e2d43e880efc';
-import { write } from './music.js?v=e2d43e880efc';
+import { sections, sameRange, overlaps, writable } from './repeats.js?v=1a07b437a9e7';
+import { write } from './music.js?v=1a07b437a9e7';
 
 const get = id => document.getElementById(id);
 const notesIn = r => r.from === r.to ? 'note ' + (r.from + 1) : 'notes ' + (r.from + 1) + '–' + (r.to + 1);

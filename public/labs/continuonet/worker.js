@@ -1,5 +1,5 @@
 // Runs the Python player away from the page so typing never waits for it.
-import { NUMPY, PYODIDE, SIZES } from './parts.js?v=e2d43e880efc';
+import { NUMPY, PYODIDE, SIZES } from './parts.js?v=1a07b437a9e7';
 
 const sum = Object.values(SIZES).reduce((all, [bytes]) => all + bytes, 0), got = {};
 let told = 0;
@@ -35,8 +35,8 @@ const ready = (async () => {
   // Pyodide would ask for numpy last, and hand it over in one piece. Fetched now, it comes with the rest and is in the cache by then.
   const numpy = fetch(PYODIDE + NUMPY).then((answer) => answer.arrayBuffer()).catch(() => {});
   const { loadPyodide } = await import(PYODIDE + 'pyodide.mjs');
-  const archive = fetch(new URL('./player.zip?v=e2d43e880efc', import.meta.url));
-  const bridge = fetch(new URL('./bridge.py?v=e2d43e880efc', import.meta.url));
+  const archive = fetch(new URL('./player.zip?v=1a07b437a9e7', import.meta.url));
+  const bridge = fetch(new URL('./bridge.py?v=1a07b437a9e7', import.meta.url));
   const py = await loadPyodide({ indexURL: PYODIDE });
   tell(1);
   await numpy;
@@ -48,7 +48,7 @@ const ready = (async () => {
   if (hash !== '83c36fb0ada0b8db32fcabeb294490c05c0130bd9c6615272fef6ae52bfca919') throw new Error('Wrong ContinuoNet archive');
   py.unpackArchive(bytes, 'zip', { extractDir: '/player' });
   py.FS.writeFile('/player/bridge.py', await (await bridge).text());
-  const organ = await fetch(new URL('./organ_return.py?v=e2d43e880efc', import.meta.url));
+  const organ = await fetch(new URL('./organ_return.py?v=1a07b437a9e7', import.meta.url));
   if (!organ.ok) throw new Error('Cannot load organ registration');
   py.FS.writeFile('/player/organ_return.py', await organ.text());
   py.runPython("import sys,os\nsys.path.insert(0,'/player')\nos.chdir('/player')\nimport bridge");
