@@ -91,7 +91,7 @@
       "slug": "25hundred",
       "title": "25HUNDRED",
       "oneliner": "album project · demos",
-      "description": "Demos from 25HUNDRED. Track 00 is available below; the demo collection contains the other tracks.",
+      "description": "Demos from 25HUNDRED. Track 88, from Album 8 (Room Noise), is available below; the demo collection contains the other tracks.",
       "audio": null,
       "pdf": null,
       "cues": [],
@@ -109,16 +109,20 @@
           "href": "https://drive.google.com/drive/folders/1t8X41QD4gSIg3gknE42BvV9HfcEoteX_"
         },
         {
+          "label": "Listen to demo 88",
+          "href": "https://drive.google.com/file/d/1QPDF5g45mWWd-EjtapHSlU6IWlW1nNfx/view"
+        },
+        {
           "label": "Listen to demo 00",
           "href": "https://drive.google.com/file/d/1reCXbNPift7pM9g9JEbkg3JGirJfXlK_/view"
         }
       ],
       "media": {
         "kind": "drive",
-        "url": "https://drive.google.com/file/d/1reCXbNPift7pM9g9JEbkg3JGirJfXlK_/view",
-        "embedUrl": "https://drive.google.com/file/d/1reCXbNPift7pM9g9JEbkg3JGirJfXlK_/preview"
+        "url": "https://drive.google.com/file/d/1QPDF5g45mWWd-EjtapHSlU6IWlW1nNfx/view",
+        "embedUrl": "https://drive.google.com/file/d/1QPDF5g45mWWd-EjtapHSlU6IWlW1nNfx/preview"
       },
-      "mediaNote": "Track 00 · demo"
+      "mediaNote": "Track 88 · demo"
     },
     {
       "id": 4,

@@ -932,6 +932,12 @@ function showPdfPane(rawUrl, title){
     // Fallback
     initPage = computePdfPage(pageFollow.slug, pageFollow.audio?.currentTime || 0);
   }
+  // A link that names a score page (#work-n?t=…&p=…) opens there once.
+  const deepPage = window.__wcDeepPdfPage;
+  if (deepPage && wForUrl && deepPage.slug === wForUrl.slug){
+    initPage = deepPage.page;
+    window.__wcDeepPdfPage = null;
+  }
 
   // Strip any existing hash and boot the viewer already on the intended page
   const base = abs.split('#')[0];
@@ -1893,14 +1899,18 @@ function clearHud(){
     toastTimer = setTimeout(()=> t.classList.remove('in'), ms);
   }
 
-  // Deep-link: #work-<n>[?t=<sec>]
+  // Deep-link: #work-<n>[?t=<sec>][&p=<score page>]
   function handleHash(){
-    const m = location.hash.match(/^#work-(\d+)(?:\?t=(\d+))?$/);
+    const m = location.hash.match(/^#work-(\d+)(?:\?t=(\d+))?(?:[?&]p=(\d+))?$/);
     if(!m) return;
     const n = parseInt(m[1],10);
     const t = m[2] ? parseInt(m[2],10) : null;
+    const p = m[3] ? parseInt(m[3],10) : null;
+    const w = works[n];
+    window.__wcDeepPdfPage = (w && w.pdf && p > 0) ? { slug: w.slug, page: p } : null;
     openWork(n);
     if (Number.isFinite(t)) run(`play ${n} ${t}`);
+    else if (window.__wcDeepPdfPage) showPdfPane(w.pdf, w.title || `Work ${n}`);
   }
   window.addEventListener('hashchange', handleHash, { passive:true });
   handleHash();
