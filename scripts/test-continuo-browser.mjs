@@ -274,6 +274,27 @@ const checks = {
     await shot(page, 'preset.png');
     return `${count} presets`;
   },
+  async 'Phaéton loops from the closing downbeat through both pickup notes'() {
+    const page = await visit(BASS.replace('n=0', 'n=1'));
+    const name = 'Lully, Chaconne from Phaéton (excerpt)';
+    await page.select('#preset', name);
+    const score = await params(page);
+    assert.equal(score.n, '0', 'the ground should repeat until stopped');
+    assert.equal(score.f, undefined, 'the closing G belongs to every round');
+    assert.equal(score.p, undefined, 'an editable score has no recorded take');
+    await page.reload();
+    await open(page);
+    assert.equal(await page.$eval('#preset', (e) => e.value), name);
+    assert.equal(await page.$eval('#old', (e) => e.value), '1');
+    assert.equal(await page.$eval('#passes', (e) => e.value), '0');
+    await page.click('#play');
+    for (const i of [16, 0, 1, 2]) {
+      await page.waitForSelector(`#staff [data-sounding="${i}"]`, { timeout: i === 16 ? 45000 : 4000 });
+    }
+    assert.match(await page.$eval('#status', (e) => e.value), /^Round 2\./);
+    await page.click('#stop');
+    return 'the downbeat, both pickup notes and the next D played across the repeat';
+  },
   async 'the page is one screen at every size'() {
     // With a high note, a low one, a rest and a note that can be saved for the end.
     const page = await visit('#k=C&m=4/4&n=0&b=' + encodeURIComponent('E4*2 r*2 | B1:#742*2 C3:94-83*2'));
