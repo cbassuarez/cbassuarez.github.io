@@ -1,10 +1,10 @@
 // Engraves one bass staff, in modern or in historical signs. Distances are in staff spaces until the last moment.
-import { sections } from './repeats.js?v=1a07b437a9e7';
+import { sections } from './repeats.js?v=4e80dcf1b0ec';
 import G from './glyphs.js';
 import N from './numerals.js';
 import S from './signs.js';
 import { HAIR, inked, ruled, swelled, wet } from './ink.js';
-import { alterOf, barLength, upbeat, keyAlter, layout, repeats, signature } from './music.js?v=1a07b437a9e7';
+import { alterOf, barLength, upbeat, keyAlter, layout, repeats, signature } from './music.js?v=4e80dcf1b0ec';
 
 export const SPACE = 13;
 export const MIDDLE = 22;                         // D3, the middle line
@@ -141,7 +141,7 @@ export function cell({ step = MIDDLE, dur = 4, alter = null, fig = null, chords 
       const at = moving ? x + i * 3.9 + (hw - one) / 2 : (w - one) / 2;
       out += figureStack(part, at, TOP + under, scale);
       const hang = Math.max(0, ...(part.items ?? []).map((p) => (p.sign && !p.alone && !p.after ? signWidth(p.sign, scale) : 0)));
-      if (i) out += rect(at - hang - (3.9 - one - hang) / 2 - 0.35, TOP + under + 1.2, 0.7, 0.12);
+      if (i && !all[i - 1].blank) out += rect(at - hang - (3.9 - one - hang) / 2 - 0.35, TOP + under + 1.2, 0.7, 0.12);
     });
   }
   return `<svg aria-hidden="true" width="${wide}" height="${tall}" viewBox="0 ${n(TOP - above)} ${n(w)} ${n(tall / size)}" fill="currentColor">${out}</svg>`;
@@ -425,7 +425,7 @@ export function engrave(piece, { selected, sounding, unreadable, ghost, width: l
     parts?.forEach((part, k) => {
       const fx = c.x + 0.15 + k * width / parts.length;
       more += figureStack(part, fx, FIGURES - 1.2, size);
-      if (k && ![part, parts[k - 1]].some((p) => p.hold || p.items?.some((item) => item.hold))) more += rect(fx - 1.35, FIGURES - 0.5, 0.8, 0.13);
+      if (k && ![part, parts[k - 1]].some((p) => p.blank || p.hold || p.items?.some((item) => item.hold))) more += rect(fx - 1.35, FIGURES - 0.5, 0.8, 0.13);
     });
     if (more) more = `<g data-fig>${more}</g>`;
     if (unreadable.has(i)) more += `<text x="${n(c.x + 0.1)}" y="${n(FIGURES + 3.2)}" font-size="${n(1.6)}">?</text>`;

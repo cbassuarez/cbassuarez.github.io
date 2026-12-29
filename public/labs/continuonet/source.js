@@ -1,4 +1,4 @@
-import { write } from './music.js?v=1a07b437a9e7';
+import { write } from './music.js?v=4e80dcf1b0ec';
 
 export function matchPreset(presets, piece) {
   const match = ({ text, finish }) => presets.find(p =>
@@ -32,7 +32,7 @@ const shortCredits = new Map([
   ['Sarabanda', 'Corelli, Op. 4 No. 3. New B.'],
   ['Siciliana', 'Handel, HWV 369. Adapted A, new B.'],
   ['Lully, Passacaille from Armide', 'Lully, Armide. After Sceaux. Octave drops omitted.'],
-  ['Lully, Chaconne from Phaéton', 'Lully, Phaéton. Edition by Nicolas Sceaux.'],
+  ['Lully, Chaconne from Phaéton (excerpt)', 'Phaéton, eight-bar opening. Ed. N. Sceaux.'],
   ['Bach, Ciaccona in D minor', 'BWV 1004. Opening down an octave. Figures added.'],
   ['Bach, Toccata in D minor', 'BWV 565, bars 1–12. Bass reduction.'],
   ['Muffat, Toccata prima', 'Muffat, 1690. Opening pedal, figures added.'],

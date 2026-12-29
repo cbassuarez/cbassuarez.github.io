@@ -127,8 +127,10 @@ export const PRESETS = {
   'Chaconnes and passacailles': [
     { name: 'Lully, Passacaille from Armide', by: `Paris, 1686. ${LULLY}, without the bass’s drop of an octave at each cadence.`, k: 'Gm', m: '3/4', g: 'passacaille', r: 'french', b: 'G3*3 | F3:5-6*3 | Eb3:7-6*3 | D3:64-#*3 | G2*1 G3*2 | F3:5-6*3 | Eb3:7-6*3 | D3:64-#*3', f: 'G2*3',
       sourceUrl: mutopia(935), sourceLabel: 'Armide, edited by Nicolas Sceaux. Octave drops omitted.' },
-    { name: 'Lully, Chaconne from Phaéton', by: `Paris, 1683. ${LULLY}.`, k: 'G', m: '3/4', g: 'chaconne', r: 'french', b: 'G2*1 G3*2 | D3*2 D3*1 | E3:5-6*2 C3*1 | D3:7*1 D2:7*2 | G2*1 G3*2 | D3*2 D3*1 | E3:5-6*2 C3*1 | D3:64*1 D2*2', f: 'G2*3',
-      sourceUrl: PHAETON, sourceLabel: 'Phaéton, edited by Nicolas Sceaux.' },
+    { name: 'Lully, Chaconne from Phaéton (excerpt)', by: 'Paris, 1683. Eight-bar opening from the pickup through beat one of bar 9. Ed. Nicolas Sceaux.',
+      k: 'G', m: '3/4', g: 'chaconne', r: 'french',
+      b: 'G3*1 G3*1 | D3*2 D3*1 | E3:[]-6*2 C3*1 | D3:7*1 D2*2 | G2*1 G3*2 | D3*2 D3*1 | E3:[]-6*2 C3*1 | D3:64*1 D2*2 | G2*1',
+      sourceUrl: PHAETON, sourceLabel: 'Phaéton, Act II, scene V, no. 2-8. Opening ground from Nicolas Sceaux’s edition.' },
     { name: 'Lully, Chaconne from Le Bourgeois gentilhomme', by: `Paris, 1670, ${ADDED}.`, k: 'G', m: '3/4', g: 'chaconne', r: 'french', b: 'G2*1 G3*2 | F#3:6*3 | E3*2 C3*1 | D3*1 D2*2 | G2*1 G3*2 | F#3:6*2 D3*1 | E3*3 | C3*1 D3*1 D2*1', f: 'G2*3',
       sourceUrl: BOURGEOIS, sourceLabel: 'Le Bourgeois gentilhomme. Figures added.' },
     { name: 'Monteverdi, Ciaccona from Zefiro torna', by: 'Venice, 1632, read from the print, which has almost no figures.', k: 'G', m: '3/2', g: 'chaconne', r: 'italian', b: 'G2*2 G2*4 | G2*2 D3*4 | E3*2 B2*4 | C3*2 D3*4', f: 'G2*6',

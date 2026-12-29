@@ -196,3 +196,33 @@ test('the notes drawn for a figure are the ones named and sounded', () => {
   }
   assert.ok(count > 3000, String(count));
 });
+
+test('Phaéton pairs two pickup quarters with the closing downbeat and delays both sixths', () => {
+  const p = Object.values(PRESETS).flat().find(x => x.name.includes('Chaconne from Phaéton'));
+  assert.match(p.name, /excerpt/i);
+  assert.equal(p.f, undefined);
+  assert.equal(p.m, '3/4');
+  assert.equal(p.k, 'G');
+  const notes = parse(p.b, p.k);
+  const piece = { key: p.k, meter: p.m, notes, passes: 2 };
+  assert.equal(notes.length, 17);
+  assert.equal(notes.reduce((sum, n) => sum + n.dur, 0), 24);
+  assert.equal(write(piece).text, p.b);
+  assert.deepEqual(forPlayer(piece), {
+    text: 'G3*1 G3*1 | D3*2 D3*1 | E3:_-6*2 C3*1 | D3:7*1 D2*2 | G2*1 G3*2 | D3*2 D3*1 | E3:_-6*2 C3*1 | D3:64*1 D2*2 | G2*1',
+    finish: null, silent: [], hands: [], light: [],
+  });
+  assert.equal(sorted(over('G', 'D3 E3:[]-6')), sorted('E G B, E G C'));
+  assert.notEqual(over('G', 'D3 E3:[]-6'), over('G', 'D3 E3:_-6'));
+  assert.equal(layout('[]-'), null);
+  for (const old of [false, true]) {
+    const { svg } = engrave({ ...piece, old }, { selected: -1, sounding: -1, unreadable: new Set() });
+    const figures = [...svg.matchAll(/<g data-note="(\d+)"><g data-fig>(.*?)<\/g>/g)];
+    assert.deepEqual(figures.map(m => Number(m[1])), [4, 6, 12, 14]);
+    for (const [, , glyphs] of [figures[0], figures[2]]) {
+      assert.match(glyphs, /^<path data-pen="f?6"/);
+      assert.equal(glyphs.match(/<path /g).length, 1);
+      assert.doesNotMatch(glyphs, /<rect/);
+    }
+  }
+});

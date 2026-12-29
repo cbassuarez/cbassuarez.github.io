@@ -67,6 +67,12 @@ export function parse(fig) {
   if (/[a-z]/.test(text.replace(/[bnx]/g, ''))) fail('not a direction');
   if (text === '-') return { parts: [{ hold: true }] };
   const tokens = text.match(TOKEN) ?? [], parts = [];
+  // [] before a change leaves the first subdivision unfigured.
+  if (text.startsWith('[]-')) {
+    tokens.splice(0, 3);
+    if (!tokens.length) fail('missing change after blank');
+    parts.push({ blank: true, items: [] });
+  }
   let items = [], run = [], aside = null, slashed = false;          // slashed: a separator has just been read
   const endRun = () => { items.push(...bind(run)); run = []; };
   const endPart = () => {
@@ -110,7 +116,7 @@ export function parse(fig) {
   if (aside) fail('brackets do not match');
   if (run.length || items.length || slashed) endPart();
   for (const part of parts) {
-    if (part.hold) continue;
+    if (part.blank || part.hold) continue;
     if (part.items.every((x) => x.hold)) { delete part.items; part.hold = true; continue; }
     const only = part.items.length === 1 && !part.items[0].sign && !part.items[0].slash ? part.items[0].n : null;
     if (only === 0 || only === 1) { part.mode = only ? 'unison' : 'solo'; continue; }
@@ -249,7 +255,8 @@ export function realize(notes, sig) {
     try {
       return read.parts.map((part, i) => {
         let now, marks = null;
-        if (part.mode) { now = silent(part.mode); if (part.word) direction = part.mode; }
+        if (part.blank) now = plain();
+        else if (part.mode) { now = silent(part.mode); if (part.word) direction = part.mode; }
         else if (part.hold) {
           if (!harmony) now = plain();
           else if (harmony.mode !== 'chord') { now = silent(harmony.mode); if (i === 0 && read.parts.length === 1) direction = harmony.lasting ?? null; }

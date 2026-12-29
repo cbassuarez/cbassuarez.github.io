@@ -18,25 +18,25 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ContinuoNet", "url": "https://cbassuarez.com/labs/continuonet/", "description": "Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.", "image": "https://cbassuarez.com/labs/continuonet/preview.png", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "keywords": "figured bass, basso continuo, thoroughbass, realization, neural network, harpsichord, organ", "creator": {"@type": "Person", "name": "seb suarez", "url": "https://cbassuarez.com/"}}</script>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="modulepreload" href="./script.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./music.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./repeats.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./repeat_menu.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./script.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./music.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./repeats.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./repeat_menu.js?v=4e80dcf1b0ec">
   <link rel="modulepreload" href="./margins.js">
-  <link rel="modulepreload" href="./players.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./parts.js?v=1a07b437a9e7">
+  <link rel="modulepreload" href="./players.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./parts.js?v=4e80dcf1b0ec">
   <link rel="modulepreload" href="./numerals.js">
   <link rel="modulepreload" href="./pens.js">
-  <link rel="modulepreload" href="./staff.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./audio.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./presets.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./form.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./source.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./explain.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./character.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./address.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./take.js?v=1a07b437a9e7">
-  <link rel="modulepreload" href="./figures.js">
+  <link rel="modulepreload" href="./staff.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./audio.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./presets.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./form.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./source.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./explain.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./character.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./address.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./take.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./figures.js?v=4e80dcf1b0ec">
   <link rel="modulepreload" href="./glyphs.js">
   <link rel="modulepreload" href="./ink.js">
   <link rel="modulepreload" href="./signs.js">
@@ -422,7 +422,7 @@
         transition: opacity .16s ease-out, translate .16s ease-in, display .16s allow-discrete; }
     }
   </style>
-<link rel="stylesheet" href="./source.css?v=1a07b437a9e7">
+<link rel="stylesheet" href="./source.css?v=4e80dcf1b0ec">
 </head>
 <body aria-busy="true">
   <div id="top">
@@ -587,6 +587,7 @@
       <tr><td nowrap>6+, 6-</td><td>A half step above or below the signature's note. An interval already augmented or diminished stays as it is.</td></tr>
       <tr><td nowrap>6/, 6\, 6*</td><td>A stroke through the number raises it. 5/ and 7/ are the diminished fifth and seventh. A slashed 6 over a 4 is 6//4.</td></tr>
       <tr><td nowrap>4-3, 7/4-3</td><td>Voices moving while the bass holds.</td></tr>
+      <tr><td nowrap>[]-6</td><td>Start with the plain chord. The 6 enters halfway through the held bass note.</td></tr>
       <tr><td nowrap>_</td><td>Keep the last harmony over this bass note.</td></tr>
       <tr><td nowrap>(6), 6^</td><td>Passing or optional, played without added ornaments. ^ draws Telemann's arc.</td></tr>
       <tr><td nowrap>[6]</td><td>An editor's figure, played like any other.</td></tr>
@@ -604,9 +605,9 @@
     <p>The first visit downloads up to 20 MB. The player is then kept on your device, so later visits start sooner and need no connection. The basses under Start from name their sources when you choose one. Those from <a href="https://www.mutopiaproject.org/">Mutopia</a> were read from editions by Nicolas Sceaux, Hajo Dezelski and other contributors, under Creative Commons licenses. Your music is kept in this page's address, so copying the address copies the piece.</p>
     <p>Models adapted from <a href="https://hdl.handle.net/11234/1-5963">ACoRD</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>) and <a href="https://github.com/jcdevaney/TAVERN">TAVERN</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a <a href="https://huggingface.co/cbassuarez/ContinuoNet">model card</a> and <a href="https://github.com/cbassuarez/continuonet/blob/v1.0.0/player/SOURCES.md">full credits and changes</a>. Original ContinuoNet code is licensed under <a href="./LICENSE-APACHE-2.0.txt">Apache 2.0</a>. The ACoRD-derived keyboard models and demonstrations are for noncommercial use. Harpsichord and organ recordings from the <a href="https://versilian-studios.com/vcsl/">Versilian Community Sample Library</a>, CC0. Music symbols from <a href="https://github.com/steinbergmedia/bravura">Bravura</a>, SIL Open Font License. The historical staff uses its white mensural signs. The knot at the end of the settings is redrawn from page 121 of Jean-Henry d'Anglebert's <a href="https://gallica.bnf.fr/ark:/12148/bpt6k1280279x">Pièces de clavecin</a> (1689), and the historical clefs, meter signs and figures are traced from his own, several of each because he cut every one by hand.</p>
     <p>The figures on the buttons are line endings from the <a href="https://www.metmuseum.org/art/collection/search/470309">Hours of Jeanne d'Evreux</a>, painted by Jean Pucelle in Paris about 1324 to 1328 and now in The Met Cloisters. They were lifted from the museum's public domain photographs, and some of the limbs were cut free so that they can move.</p>
-    <p>For Lully’s <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1652">Phaéton</a> and <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=935">Armide</a>, the basses and figures come from Nicolas Sceaux’s Mutopia editions (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). Phaéton supplies the Chaconne and the opening strains of the Bourrée and Marche. Both dances have new second strains. The Bourrée begins with its pickup. The Passacaille from Armide omits the octave drops at cadences. The linked edition of <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=765">Le Bourgeois gentilhomme</a> is by Nicolas Sceaux (<a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>).</p>
+    <p>For Lully’s <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1652">Phaéton</a> and <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=935">Armide</a>, the basses and figures come from Nicolas Sceaux’s Mutopia editions (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). The Chaconne excerpt runs from the pickup to the first beat of bar 9. Phaéton also supplies the opening strains of the Bourrée and Marche. Both dances have new second strains. The Bourrée begins with its pickup. The Passacaille from Armide omits the octave drops at cadences. The linked edition of <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=765">Le Bourgeois gentilhomme</a> is by Nicolas Sceaux (<a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>).</p>
     <div id="flourish"></div>
   </section>
-  <script type="module" src="./script.js?v=1a07b437a9e7" onerror="document.getElementById('status').textContent = 'The page could not load. Reload it to try again.'"></script>
+  <script type="module" src="./script.js?v=4e80dcf1b0ec" onerror="document.getElementById('status').textContent = 'The page could not load. Reload it to try again.'"></script>
 </body>
 </html>

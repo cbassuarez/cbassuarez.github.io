@@ -1,18 +1,18 @@
-import { KEYS, LENGTHS, LETTERS, LONG, METERS, alterOf, barLength, chords, clean, forPlayer, inRange, keyAlter, layout, midiOf, repeats, restOf, signature, voicing, write } from './music.js?v=1a07b437a9e7';
+import { KEYS, LENGTHS, LETTERS, LONG, METERS, alterOf, barLength, chords, clean, forPlayer, inRange, keyAlter, layout, midiOf, repeats, restOf, signature, voicing, write } from './music.js?v=4e80dcf1b0ec';
 import margin from './margins.js';
-import { ask, drop, hurry, request, spare, start, waiting } from './players.js?v=1a07b437a9e7';
+import { ask, drop, hurry, request, spare, start, waiting } from './players.js?v=4e80dcf1b0ec';
 import NUMERALS from './numerals.js';
 import PENS from './pens.js';
-import { FIGURES_Y, SPACE, UNDER, castOff, cell, engrave, flourish, handNotes, handStaff, lineAt, stepAt } from './staff.js?v=1a07b437a9e7';
-import { Keyboard, Performance } from './audio.js?v=1a07b437a9e7';
-import { PRESETS } from './presets.js?v=1a07b437a9e7';
-import { compact, credited, encode, expand, passage, route, sections, spliceNotes } from './repeats.js?v=1a07b437a9e7';
-import { editRepeats } from './repeat_menu.js?v=1a07b437a9e7';
-import { formOf, atStrain } from './form.js?v=1a07b437a9e7';
-import { BEGIN, explain, next } from './explain.js?v=1a07b437a9e7';
-import { CLOSING, FLORID, REGIONS, TIMING, characterOf, genreName } from './character.js?v=1a07b437a9e7';
-import { CHOICES, address, open } from './address.js?v=1a07b437a9e7';
-import { body as roundOf, fitting, heard, inWriting, last as lastRounds, pack, placed, strike, unpack } from './take.js?v=1a07b437a9e7';
+import { FIGURES_Y, SPACE, UNDER, castOff, cell, engrave, flourish, handNotes, handStaff, lineAt, stepAt } from './staff.js?v=4e80dcf1b0ec';
+import { Keyboard, Performance } from './audio.js?v=4e80dcf1b0ec';
+import { PRESETS } from './presets.js?v=4e80dcf1b0ec';
+import { compact, credited, encode, expand, passage, route, sections, spliceNotes } from './repeats.js?v=4e80dcf1b0ec';
+import { editRepeats } from './repeat_menu.js?v=4e80dcf1b0ec';
+import { formOf, atStrain } from './form.js?v=4e80dcf1b0ec';
+import { BEGIN, explain, next } from './explain.js?v=4e80dcf1b0ec';
+import { CLOSING, FLORID, REGIONS, TIMING, characterOf, genreName } from './character.js?v=4e80dcf1b0ec';
+import { CHOICES, address, open } from './address.js?v=4e80dcf1b0ec';
+import { body as roundOf, fitting, heard, inWriting, last as lastRounds, pack, placed, strike, unpack } from './take.js?v=4e80dcf1b0ec';
 
 const $ = (id) => document.getElementById(id);
 const staff = $('staff'), scroll = $('scroll'), field = $('figure'), status = $('status');
@@ -151,7 +151,7 @@ async function settle() {
   try {
     await navigator.serviceWorker.register(new URL('./sw.js', import.meta.url));
     const { active } = await navigator.serviceWorker.ready, here = new URL('.', import.meta.url).href;
-    const parts = ['worker.js?v=1a07b437a9e7', 'bridge.py?v=1a07b437a9e7', 'player.zip?v=1a07b437a9e7', 'instrument.json', 'organ_return.py?v=1a07b437a9e7', 'repeats.js?v=1a07b437a9e7', 'repeat_menu.js?v=1a07b437a9e7', 'form.js?v=1a07b437a9e7', 'source.js?v=1a07b437a9e7', 'source.css?v=1a07b437a9e7'].map((name) => here + name);
+    const parts = ['worker.js?v=4e80dcf1b0ec', 'bridge.py?v=4e80dcf1b0ec', 'player.zip?v=4e80dcf1b0ec', 'instrument.json', 'organ_return.py?v=4e80dcf1b0ec', 'repeats.js?v=4e80dcf1b0ec', 'repeat_menu.js?v=4e80dcf1b0ec', 'form.js?v=4e80dcf1b0ec', 'source.js?v=4e80dcf1b0ec', 'source.css?v=4e80dcf1b0ec'].map((name) => here + name);
     active.postMessage([...new Set([location.href.split('#')[0], ...parts, ...window.performance.getEntriesByType('resource').map(({ name }) => name).filter((name) => name.startsWith(here))])]);
   } catch { /* The page works as well without it. */ }
 }
@@ -1272,4 +1272,4 @@ check();
 
 export { configuration, ask, piece };
 
-import { matchPreset, showSource, phoneCredit } from './source.js?v=1a07b437a9e7';
+import { matchPreset, showSource, phoneCredit } from './source.js?v=4e80dcf1b0ec';
