@@ -1,11 +1,11 @@
 // A take is what was heard: the keys struck, and when. It is small enough for an address, and plays without the player.
-import { midiOf, signature, spell, voicing, write } from './music.js?v=4e80dcf1b0ec';
+import { midiOf, signature, spell, voicing, write } from './music.js?v=6670e39ae20f';
 
 const STEP = 200;                                  // times are kept to 5 ms
 const VERSION = 1, LONGEST = 600, MOST = 6000;     // seconds, and keys struck
 
 // How many of the piece's notes make a round. The last may be saved for the very end.
-import { expand, project } from './repeats.js?v=4e80dcf1b0ec';
+import { expand, project } from './repeats.js?v=6670e39ae20f';
 export const body = (piece) => expand(piece).notes.length - (write(piece).finish ? 1 : 0);
 
 export function pack({ notes, bass, length, rounds }) {

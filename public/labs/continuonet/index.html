@@ -18,25 +18,25 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ContinuoNet", "url": "https://cbassuarez.com/labs/continuonet/", "description": "Write a figured bass and hear a neural network realize it on harpsichord or organ. A free basso continuo player that runs in your browser.", "image": "https://cbassuarez.com/labs/continuonet/preview.png", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "keywords": "figured bass, basso continuo, thoroughbass, realization, neural network, harpsichord, organ", "creator": {"@type": "Person", "name": "seb suarez", "url": "https://cbassuarez.com/"}}</script>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="modulepreload" href="./script.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./music.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./repeats.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./repeat_menu.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./script.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./music.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./repeats.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./repeat_menu.js?v=6670e39ae20f">
   <link rel="modulepreload" href="./margins.js">
-  <link rel="modulepreload" href="./players.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./parts.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./players.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./parts.js?v=6670e39ae20f">
   <link rel="modulepreload" href="./numerals.js">
   <link rel="modulepreload" href="./pens.js">
-  <link rel="modulepreload" href="./staff.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./audio.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./presets.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./form.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./source.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./explain.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./character.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./address.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./take.js?v=4e80dcf1b0ec">
-  <link rel="modulepreload" href="./figures.js?v=4e80dcf1b0ec">
+  <link rel="modulepreload" href="./staff.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./audio.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./presets.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./form.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./source.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./explain.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./character.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./address.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./take.js?v=6670e39ae20f">
+  <link rel="modulepreload" href="./figures.js?v=6670e39ae20f">
   <link rel="modulepreload" href="./glyphs.js">
   <link rel="modulepreload" href="./ink.js">
   <link rel="modulepreload" href="./signs.js">
@@ -422,7 +422,7 @@
         transition: opacity .16s ease-out, translate .16s ease-in, display .16s allow-discrete; }
     }
   </style>
-<link rel="stylesheet" href="./source.css?v=4e80dcf1b0ec">
+<link rel="stylesheet" href="./source.css?v=6670e39ae20f">
 </head>
 <body aria-busy="true">
   <div id="top">
@@ -598,16 +598,16 @@
   </section>
   <section id="about" class="sheet" popover aria-labelledby="aboutTitle">
     <div class="title"><h2 id="aboutTitle">About</h2><button type="button" class="does" data-icon="clear" popovertarget="about" popovertargetaction="hide">Close</button></div>
-    <p><a href="https://github.com/cbassuarez/continuonet/tree/v1.0.0">ContinuoNet 1.0.0 (R183)</a> runs entirely in this page. It is a sequence model: a small recurrent network reads back the keys it has struck and predicts the next gesture. The network first learned by imitating 105 takes by the seven continuo players of the ACoRD dataset, and its choices were then adjusted by reinforcement over 2,520 complete performances of its own. Each chord is sampled from the hand positions its figure allows, given the keys already down, and kept only if a hand can play it. The timing of its ornaments was measured in 693 recordings by 20 harpsichordists.</p>
+    <p><a href="https://github.com/cbassuarez/continuonet/tree/v1.0.1">ContinuoNet 1.0.1 (R183)</a> runs entirely in this page. It is a sequence model: a small recurrent network reads back the keys it has struck and predicts the next gesture. The network first learned by imitating 105 takes by the seven continuo players of the ACoRD dataset, and its choices were then adjusted by reinforcement over 2,520 complete performances of its own. Each chord is sampled from the hand positions its figure allows, given the keys already down, and kept only if a hand can play it. The timing of its ornaments was measured in 693 recordings by 20 harpsichordists.</p>
     <p>Voicing, ornaments and timing are decided anew each time you press Play. The upper staff shows the keys it strikes, with a line for as long as each is held. A rest silences both hands. Some basses have no realization the player will accept, and it says so. Both instruments are tuned to A 415 in quarter-comma meantone, so some keys have sour thirds.</p>
     <p>The type of piece sets the speed and how much ornament to expect. The national style sets the ornaments themselves: François Couperin's for French, Girolamo Diruta's (around 1600) for Italian and Tomás de Santa María's (1565) for Spanish. The tempo ranges are this page's own suggestions.</p>
     <p>The line above the staff says what each figure asks for. It begins where Guillaume-Gabriel Nivers does in <a href="https://www.robertkelleyphd.com/home/nivers.pdf">L'Art d'accompagner sur la basse continue</a> (1689), with the third, fifth and octave of a plain note, and agrees with 28 of the 32 columns in the table of figures in Johann David Heinichen's <a href="https://archive.org/details/dergeneralbassin00hein_0">Der General-Bass in der Composition</a> (1728).</p>
     <p>The first visit downloads up to 20 MB. The player is then kept on your device, so later visits start sooner and need no connection. The basses under Start from name their sources when you choose one. Those from <a href="https://www.mutopiaproject.org/">Mutopia</a> were read from editions by Nicolas Sceaux, Hajo Dezelski and other contributors, under Creative Commons licenses. Your music is kept in this page's address, so copying the address copies the piece.</p>
-    <p>Models adapted from <a href="https://hdl.handle.net/11234/1-5963">ACoRD</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>) and <a href="https://github.com/jcdevaney/TAVERN">TAVERN</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a <a href="https://huggingface.co/cbassuarez/ContinuoNet">model card</a> and <a href="https://github.com/cbassuarez/continuonet/blob/v1.0.0/player/SOURCES.md">full credits and changes</a>. Original ContinuoNet code is licensed under <a href="./LICENSE-APACHE-2.0.txt">Apache 2.0</a>. The ACoRD-derived keyboard models and demonstrations are for noncommercial use. Harpsichord and organ recordings from the <a href="https://versilian-studios.com/vcsl/">Versilian Community Sample Library</a>, CC0. Music symbols from <a href="https://github.com/steinbergmedia/bravura">Bravura</a>, SIL Open Font License. The historical staff uses its white mensural signs. The knot at the end of the settings is redrawn from page 121 of Jean-Henry d'Anglebert's <a href="https://gallica.bnf.fr/ark:/12148/bpt6k1280279x">Pièces de clavecin</a> (1689), and the historical clefs, meter signs and figures are traced from his own, several of each because he cut every one by hand.</p>
+    <p>Models adapted from <a href="https://hdl.handle.net/11234/1-5963">ACoRD</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>) and <a href="https://github.com/jcdevaney/TAVERN">TAVERN</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a <a href="https://huggingface.co/cbassuarez/ContinuoNet">model card</a> and <a href="https://github.com/cbassuarez/continuonet/blob/v1.0.1/player/SOURCES.md">full credits and changes</a>. Original ContinuoNet code is licensed under <a href="./LICENSE-APACHE-2.0.txt">Apache 2.0</a>. The ACoRD-derived keyboard models and demonstrations are for noncommercial use. Harpsichord and organ recordings from the <a href="https://versilian-studios.com/vcsl/">Versilian Community Sample Library</a>, CC0. Music symbols from <a href="https://github.com/steinbergmedia/bravura">Bravura</a>, SIL Open Font License. The historical staff uses its white mensural signs. The knot at the end of the settings is redrawn from page 121 of Jean-Henry d'Anglebert's <a href="https://gallica.bnf.fr/ark:/12148/bpt6k1280279x">Pièces de clavecin</a> (1689), and the historical clefs, meter signs and figures are traced from his own, several of each because he cut every one by hand.</p>
     <p>The figures on the buttons are line endings from the <a href="https://www.metmuseum.org/art/collection/search/470309">Hours of Jeanne d'Evreux</a>, painted by Jean Pucelle in Paris about 1324 to 1328 and now in The Met Cloisters. They were lifted from the museum's public domain photographs, and some of the limbs were cut free so that they can move.</p>
     <p>For Lully’s <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1652">Phaéton</a> and <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=935">Armide</a>, the basses and figures come from Nicolas Sceaux’s Mutopia editions (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). The Chaconne excerpt runs from the pickup to the first beat of bar 9. Phaéton also supplies the opening strains of the Bourrée and Marche. Both dances have new second strains. The Bourrée begins with its pickup. The Passacaille from Armide omits the octave drops at cadences. The linked edition of <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=765">Le Bourgeois gentilhomme</a> is by Nicolas Sceaux (<a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>).</p>
     <div id="flourish"></div>
   </section>
-  <script type="module" src="./script.js?v=4e80dcf1b0ec" onerror="document.getElementById('status').textContent = 'The page could not load. Reload it to try again.'"></script>
+  <script type="module" src="./script.js?v=6670e39ae20f" onerror="document.getElementById('status').textContent = 'The page could not load. Reload it to try again.'"></script>
 </body>
 </html>

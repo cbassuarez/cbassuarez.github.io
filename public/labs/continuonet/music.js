@@ -1,5 +1,5 @@
 // The piece, and the player's text notation for it. Passes is how many times it goes round, 0 for ever.
-import { clean, keyAlter, layout, realize, stacks } from './figures.js?v=4e80dcf1b0ec';
+import { clean, keyAlter, layout, realize, stacks } from './figures.js?v=6670e39ae20f';
 
 export { clean, keyAlter, layout, stacks };
 export const LETTERS = 'CDEFGAB';

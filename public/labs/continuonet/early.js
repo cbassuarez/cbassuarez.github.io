@@ -2,7 +2,7 @@
 // It is about 12 MB. Someone who reaches for the link gets it straight away. Someone who only has the link in view gets it
 // a file at a time while nothing else is going on, and only over a line that is known to be quick and not paid by the byte.
 // It all goes to the browser's own cache, where the page looks first.
-import { NUMPY, PYODIDE, SMALL, WORKER } from './parts.js?v=4e80dcf1b0ec';
+import { NUMPY, PYODIDE, SMALL, WORKER } from './parts.js?v=6670e39ae20f';
 
 const LINK = 'a[href^="/labs/continuonet"]', here = new URL('.', import.meta.url), line = navigator.connection;
 const at = (name) => new URL(name, here).href;
@@ -16,7 +16,7 @@ async function files() {
   const code = [...page.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map(([, href]) => at(href));
   const python = [...SMALL, 'pyodide.asm.wasm', 'python_stdlib.zip', NUMPY].map((name) => PYODIDE + name);
   const pipes = Array.from({ length: 15 }, (_, i) => at(`samples/organ8-${46 + 2 * i}.mp3`));
-  return [...code, at(WORKER), at('parts.js?v=4e80dcf1b0ec'), at('bridge.py?v=4e80dcf1b0ec'), at('organ_return.py?v=4e80dcf1b0ec'), at('source.css?v=4e80dcf1b0ec'), at('instrument.json'), ...python, at('player.zip?v=4e80dcf1b0ec'), ...pipes];
+  return [...code, at(WORKER), at('parts.js?v=6670e39ae20f'), at('bridge.py?v=6670e39ae20f'), at('organ_return.py?v=6670e39ae20f'), at('source.css?v=6670e39ae20f'), at('instrument.json'), ...python, at('player.zip?v=6670e39ae20f'), ...pipes];
 }
 async function take() {
   while (list.length) {

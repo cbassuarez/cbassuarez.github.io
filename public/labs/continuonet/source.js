@@ -1,4 +1,4 @@
-import { write } from './music.js?v=4e80dcf1b0ec';
+import { write } from './music.js?v=6670e39ae20f';
 
 export function matchPreset(presets, piece) {
   const match = ({ text, finish }) => presets.find(p =>

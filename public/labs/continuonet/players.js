@@ -1,4 +1,4 @@
-import { WORKER } from './parts.js?v=4e80dcf1b0ec';
+import { WORKER } from './parts.js?v=6670e39ae20f';
 
 // The players. Each is a worker with a Python of its own, so that one can go on with a piece while another starts the next.
 // They come up one after another, and only the first has to be waited for.

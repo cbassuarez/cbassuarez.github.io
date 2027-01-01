@@ -1,5 +1,5 @@
 // Runs the Python player away from the page so typing never waits for it.
-import { NUMPY, PYODIDE, SIZES } from './parts.js?v=4e80dcf1b0ec';
+import { NUMPY, PYODIDE, SIZES } from './parts.js?v=6670e39ae20f';
 
 const sum = Object.values(SIZES).reduce((all, [bytes]) => all + bytes, 0), got = {};
 let told = 0;
@@ -35,8 +35,8 @@ const ready = (async () => {
   // Pyodide would ask for numpy last, and hand it over in one piece. Fetched now, it comes with the rest and is in the cache by then.
   const numpy = fetch(PYODIDE + NUMPY).then((answer) => answer.arrayBuffer()).catch(() => {});
   const { loadPyodide } = await import(PYODIDE + 'pyodide.mjs');
-  const archive = fetch(new URL('./player.zip?v=4e80dcf1b0ec', import.meta.url));
-  const bridge = fetch(new URL('./bridge.py?v=4e80dcf1b0ec', import.meta.url));
+  const archive = fetch(new URL('./player.zip?v=6670e39ae20f', import.meta.url));
+  const bridge = fetch(new URL('./bridge.py?v=6670e39ae20f', import.meta.url));
   const py = await loadPyodide({ indexURL: PYODIDE });
   tell(1);
   await numpy;
@@ -45,10 +45,10 @@ const ready = (async () => {
   const bytes = await (await archive).arrayBuffer();
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   const hash = Array.from(digest, n => n.toString(16).padStart(2, '0')).join('');
-  if (hash !== '83c36fb0ada0b8db32fcabeb294490c05c0130bd9c6615272fef6ae52bfca919') throw new Error('Wrong ContinuoNet archive');
+  if (hash !== '34e0648f84da67b340328602cc2364629036ae890ae8fc84015ba07410394ab0') throw new Error('Wrong ContinuoNet archive');
   py.unpackArchive(bytes, 'zip', { extractDir: '/player' });
   py.FS.writeFile('/player/bridge.py', await (await bridge).text());
-  const organ = await fetch(new URL('./organ_return.py?v=4e80dcf1b0ec', import.meta.url));
+  const organ = await fetch(new URL('./organ_return.py?v=6670e39ae20f', import.meta.url));
   if (!organ.ok) throw new Error('Cannot load organ registration');
   py.FS.writeFile('/player/organ_return.py', await organ.text());
   py.runPython("import sys,os\nsys.path.insert(0,'/player')\nos.chdir('/player')\nimport bridge");
